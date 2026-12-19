@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#090909" />
+    <title>Личный архив · THE ARCHIVE</title>
+    <link rel="stylesheet" href="personal-wing.css" />
+    <script defer src="personal-wing.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#folio">К записям месяца</a>
+    <header class="bar">
+      <a class="wordmark" href="index.html"><i aria-hidden="true"></i>THE ARCHIVE</a
+      ><a href="index.html#wings" class="quiet">← Все крылья</a>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-type">
+          <p class="code flag">02 / PERSONAL WING</p>
+          <h1 id="page-title">Личный<br /><em>архив.</em></h1>
+          <p class="lead">
+            Не только то, что вы смотрели и читали.<br />Ещё и то, куда ходили и о чём думали.
+          </p>
+        </div>
+        <figure class="dial">
+          <svg id="dial" viewBox="0 0 270 270" aria-hidden="true" focusable="false"></svg>
+          <figcaption class="code">РИС. 02 <span>/</span> СЛЕДЫ ДНЕЙ</figcaption>
+        </figure>
+      </section>
+      <noscript
+        ><p class="warning">
+          Для работы личного архива включите JavaScript. Записи хранятся в этом браузере.
+        </p></noscript
+      >
+      <section id="folio" aria-labelledby="period-title">
+        <div class="sectionhead">
+          <span class="code flag">01 / ХРОНОЛОГИЯ</span><span id="mode" class="code tag">ЛИЧНЫЕ ЗАПИСИ</span>
+        </div>
+        <div class="period">
+          <div>
+            <h2 id="period-title">Хронология</h2>
+            <p id="month-stat" class="sub"></p>
+          </div>
+          <div class="pagers">
+            <button type="button" class="square" id="prev" aria-label="Предыдущий месяц">←</button
+            ><label class="month-label quiet"
+              >К месяцу<input
+                id="picker"
+                type="month"
+                min="0001-01"
+                max="9999-12"
+                aria-label="Выбрать месяц" /></label
+            ><button type="button" class="square" id="next" aria-label="Следующий месяц">→</button>
+          </div>
+        </div>
+        <nav class="month-index" id="month-index" aria-label="Указатель месяцев" hidden>
+          <label for="occupied" class="code">Указатель архива</label
+          ><select id="occupied" aria-label="Месяцы с записями"></select
+          ><button type="button" class="plain" id="today">Текущий месяц</button>
+        </nav>
+        <div id="demo-band" class="sample" hidden>
+          <span>Образец, не ваши записи. Здесь ничего нельзя изменить.</span
+          ><button type="button" id="leave-demo" class="plain">Вернуться в мой архив ↗</button>
+        </div>
+        <div class="tools">
+          <div class="switch" role="group" aria-label="Как показать записи">
+            <button id="by-day" type="button" aria-pressed="true">По дням</button
+            ><button id="by-kind" type="button" aria-pressed="false">По темам</button>
+          </div>
+          <button id="new" class="bright" type="button">＋ Новая запись</button>
+        </div>
+        <div class="searchbar">
+          <label
+            ><span class="code">Найти в месяце</span
+            ><input
+              id="search"
+              type="search"
+              placeholder="Слово или фраза"
+              maxlength="180"
+              autocomplete="off" /></label
+          ><label
+            ><span class="code">Раздел</span
+            ><select id="filter">
+              <option value="">Все разделы</option>
+            </select></label
+          >
+        </div>
+        <div id="timeline" class="timeline"></div>
+        <div id="archive-tail" class="sectionhead tail">
+          <span class="code">КОНЕЦ ЛИСТА</span><span id="folio-number" class="code"></span>
+        </div>
+      </section>
+      <section class="settings" aria-labelledby="cabinet">
+        <div>
+          <p class="code flag">02 / ХРАНЕНИЕ</p>
+          <h2 id="cabinet">Картотека</h2>
+          <p>
+            Дневник хранится в этом браузере на этом устройстве, без отправки на сервер и без привязки к
+            аккаунту. На общем устройстве его сможет открыть другой человек. При очистке данных сайта записи
+            исчезнут.
+          </p>
+        </div>
+        <div class="drawer">
+          <details>
+            <summary>Копия дневника</summary>
+            <p>
+              Скачайте незашифрованный JSON-файл и храните его в безопасном месте. В копию входят все ваши
+              личные записи, но не материалы других крыльев. При импорте добавляются только новые записи.
+            </p>
+            <div class="actions">
+              <button id="export" type="button">Скачать копию</button
+              ><button id="import" type="button">Импортировать</button
+              ><input id="file" type="file" accept="application/json,.json" hidden />
+            </div>
+          </details>
+          <details>
+            <summary>Из других крыльев</summary>
+            <p>
+              По желанию можно включить другие источники только для текущего просмотра. Они не копируются в
+              дневник и не попадают в его резервную копию.
+            </p>
+            <label class="check"><input id="research" type="checkbox" />Исследования на этом устройстве</label
+            ><label class="check"
+              ><input id="collection" type="checkbox" />Предметы коллекции на этом устройстве</label
+            ><label class="check"
+              ><input id="reviews" type="checkbox" />Мои оценки кино и игр из профиля</label
+            >
+            <p class="sub" id="source-note">
+              Для оценок нужен вход в профиль сайта. В хронологии появится дата оценки, а не просмотра или
+              игры.
+            </p>
+          </details>
+          <details>
+            <summary>Образец страницы</summary>
+            <p>
+              Открыть вымышленный январь: семь записей показывают, как разные части жизни складываются в один
+              лист.
+            </p>
+            <button id="demo" type="button">Посмотреть январь 2025 ↗</button>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="wordmark" href="index.html">THE ARCHIVE</a><span class="code">PERSONAL WING · 02</span>
+    </footer>
+    <dialog id="editor" aria-labelledby="editor-title" aria-describedby="entry-storage">
+      <form id="entry-form">
+        <header class="dhead">
+          <span class="code flag">PERSONAL / ЛИСТ УЧЁТА</span
+          ><button type="button" id="cancel" class="square" aria-label="Закрыть">×</button>
+        </header>
+        <h2 id="editor-title">Новая запись</h2>
+        <p class="sub" id="entry-storage">
+          Запись останется в этом браузере. В общем браузере её увидят и другие.
+        </p>
+        <div class="form-grid">
+          <label>Дата<input id="date" type="date" min="0001-01-01" max="9999-12-31" required /></label
+          ><label>Раздел<select id="kind" required></select></label>
+        </div>
+        <label
+          >Заголовок<input id="title" maxlength="160" placeholder="Что хочется сохранить?" required /></label
+        ><label
+          >Подробности <small>Необязательно</small
+          ><textarea
+            id="body"
+            rows="4"
+            maxlength="6000"
+            placeholder="Деталь, к которой захочется вернуться…"
+          ></textarea>
+        </label>
+        <p class="error" id="form-error" role="alert"></p>
+        <div class="actions end">
+          <button id="delete" type="button" class="danger" hidden>Удалить запись</button
+          ><button class="bright" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <p class="code flag">PERSONAL / ПОДТВЕРЖДЕНИЕ</p>
+      <h2 id="confirm-title">Удалить запись?</h2>
+      <p class="sub" id="confirm-copy"></p>
+      <div class="actions end">
+        <button id="keep" type="button">Оставить</button
+        ><button id="erase" type="button" class="bright">Удалить</button>
+      </div>
+    </dialog>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+  </body>
+</html>

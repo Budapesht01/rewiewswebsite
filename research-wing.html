@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080808">
+<title>Research Wing — THE ARCHIVE</title><meta name="description" content="Исследовательское крыло личного архива: вопросы, свидетельства и пересмотр выводов.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="museum-rooms.css">
+<script src="research-wing.js" defer></script></head><body class="museum research">
+<a class="skip" href="#ledger">Перейти к своим наблюдениям</a>
+<header class="station"><div class="rail"><a class="wordmark" href="index.html#wings"><i aria-hidden="true"></i> THE ARCHIVE</a><span class="coord">WING <b>/</b> 04</span><a class="rail-link" href="index.html#wings">Все крылья ↙</a></div></header>
+<main class="room-page"><div class="wing-hero">
+<div><p class="kicker"><span class="registration" aria-hidden="true">⌖</span> WING 04 <b>/</b> ИССЛЕДОВАНИЯ</p><h1 class="page-title">RESEARCH<br>WING<span>.</span></h1>
+<p class="hero-lead">Журнал открытых вопросов.</p><p class="hero-intro">Заметь повторение в собственной жизни. Запиши, что именно повторилось, и оставь место для другой версии.</p>
+<div class="threshold-actions"><a class="cta" id="hero-new" hidden href="#new-leaf">Задать вопрос <span aria-hidden="true">＋</span></a><a class="quiet-link" href="#ledger">Мои записи ↓</a></div></div>
+<figure class="specimen research-plate" aria-label="Три наложенных поля наблюдения"><div class="plate-head"><span>FIG. 04</span><span>FIELD NOTES</span></div>
+<svg viewBox="0 0 340 234" fill="none" aria-hidden="true" focusable="false"><defs><pattern id="r-grid" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" stroke="#31312b" stroke-width=".6"/></pattern><pattern id="r-hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 4 0" stroke="#a9a998" stroke-width=".6"/></pattern><clipPath id="r-clip"><circle cx="158" cy="99" r="52"/></clipPath></defs>
+<rect x="7" y="12" width="325" height="205" fill="url(#r-grid)"/><g stroke="#c1c1b6" stroke-width=".85"><circle cx="139" cy="137" r="52"/><circle cx="192" cy="137" r="52"/><circle cx="158" cy="99" r="52"/></g><circle cx="192" cy="137" r="52" fill="url(#r-hatch)" clip-path="url(#r-clip)"/><g stroke="#848477" stroke-width=".7"><path d="M62 171h29l20-13m48-112v-14h26m43 129 19 14h35"/><path d="M8 21V12h9m306 0h9v9M8 207v9h9m306 0h9v-9"/></g><g fill="#bcbcaf" font-family="monospace" font-size="8"><text x="43" y="174">01</text><text x="190" y="34">02</text><text x="288" y="178">03</text></g></svg>
+<figcaption><span>ПОЛЕ НАБЛЮДЕНИЯ</span><span>ПРОТОКОЛ 01</span></figcaption></figure></div>
+<section id="protocol" class="protocol"><div class="section-rule"><span>01 <b>/</b> Практика</span><span>METHOD</span></div>
+<h2 class="sr">Как вести исследование</h2><ol class="steps"><li><span>01 / Вопрос</span><p>Что ты хочешь понять?</p></li><li><span>02 / Свидетельство</span><p>Что ты действительно заметил?</p></li><li><span>03 / Пересмотр</span><p>Что могло бы изменить вывод?</p></li></ol></section>
+<noscript><p class="notice">Для ведения журнала включи JavaScript. Метод исследования и переходы по музею доступны без него.</p></noscript>
+<section class="ledger" id="ledger" aria-labelledby="ledger-title"><div class="section-rule"><span>02 <b>/</b> Картотека</span><span>FIELD REGISTER</span></div>
+<div class="ledger-title-line"><div><h2 class="display" id="ledger-title" tabindex="-1">FIELD REGISTER</h2><p class="section-intro">Твои вопросы и наблюдения.</p></div><button class="cta" id="open-new" type="button" hidden>Новая запись ＋</button></div>
+<p class="notice privacy"><strong>Локальный журнал.</strong> Сохраняется в браузере на этом устройстве и только на этом домене, без синхронизации с аккаунтом. Если устройством пользуются другие, они тоже могут его увидеть. Для копии скачай журнал ниже.</p>
+<div class="notice error" id="storage-warning" hidden></div>
+<div class="tools" id="tools" hidden><label>Найти запись<input type="search" id="look-for" maxlength="160" placeholder="Вопрос, заметка или источник"></label><label>Состояние<select id="choose-status"><option value="all">Все записи</option><option value="open">В работе</option><option value="closed">Завершены</option></select></label></div>
+<p id="count" class="kicker" role="status" aria-live="polite"></p><div id="leaves"></div>
+<div class="file-actions"><button type="button" id="export" class="quiet-link" hidden>Скачать журнал (.json) ↓</button><button type="button" id="import" class="quiet-link" hidden>Восстановить из копии ↑</button><input id="import-file" type="file" accept=".json,application/json" hidden></div>
+<p class="notice">Файл .json не зашифрован: любой, у кого есть копия, сможет прочитать записи.</p><p id="announce" class="notice feedback" role="status" aria-live="polite"></p></section>
+<section id="new-leaf" class="new-leaf" hidden aria-labelledby="form-title"><div class="section-rule"><span>03 <b>/</b> Формуляр</span><span>OBSERVATION SHEET</span></div>
+<h2 class="display" id="form-title" tabindex="-1">NEW INQUIRY</h2><p id="form-intro" class="section-intro">Достаточно одного вопроса. Остальное можно заполнить позже.</p>
+<details class="prompt-shelf"><summary>Не знаешь, с чего начать? Три вопроса для первого листа.</summary><div id="prompts"><button type="button" value="objects">Что связывает три вещи, которые я храню дольше всего?</button><button type="button" value="culture">Почему я возвращаюсь к одному и тому же произведению?</button><button type="button" value="memory">Какая деталь моего дня повторяется незаметно для меня?</button></div></details>
+<p class="notice privacy" style="margin-bottom:20px">Лист остаётся в этом браузере. На общем устройстве его могут открыть другие люди.</p><form id="inquiry-form"><div class="field-pair"><label>Дата наблюдения<input type="date" name="date" min="0001-01-01" max="9999-12-31" required></label><label>Тема<select name="topic"><option value="other">Другое</option><option value="culture">Культура и вкус</option><option value="objects">Вещи и связи</option><option value="memory">Память и места</option></select></label></div>
+<label>Вопрос <small>обязательно</small><input type="text" name="question" maxlength="180" required autocomplete="off"></label>
+<label>Наблюдение<textarea name="observation" maxlength="2400" rows="3" placeholder="Что произошло? Отдели факт от объяснения."></textarea></label>
+<label>Свидетельство или источник<textarea name="evidence" maxlength="1200" rows="2" placeholder="Название книги, дата заметки, деталь предмета…"></textarea></label>
+<label>Предположение и пересмотр<textarea name="reflection" maxlength="2400" rows="3" placeholder="Что это может значить? Есть ли пример, который этому противоречит?"></textarea></label>
+<label>Состояние<select name="status"><option value="open">В работе</option><option value="closed">Завершено</option></select></label>
+<p class="notice error" id="form-error" role="alert" hidden></p><div class="threshold-actions"><button class="cta" type="submit">Сохранить лист →</button><button class="quiet-link" id="cancel-edit" type="button">Отмена</button></div></form></section>
+<aside class="wayfinding"><span class="kicker">СОСЕДНИЕ КРЫЛЬЯ</span><p>Ищи свидетельства среди вещей и впечатлений. Возвращайся сюда, когда появится вопрос.</p><div class="threshold-actions"><a class="text-action" href="collector-wing.html">В коллекцию →</a><a class="text-action" href="personal-wing.html">В личную хронику →</a></div></aside></main>
+<footer class="terminal"><span>THE ARCHIVE <b>/</b> RESEARCH WING</span><a href="index.html#wings">В главный зал ↙</a></footer>
+</body></html>

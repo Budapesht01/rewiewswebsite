@@ -3037,6 +3037,16 @@ body.vhs-on {
 
 </style>
 <link rel="stylesheet" href="responsive.css"/>
+<style>
+.archive-seal-consent{display:flex;align-items:center;gap:12px;min-height:48px;max-width:100%;padding:10px 12px;border:1px solid #474747;color:var(--white);text-align:left}
+.archive-seal-consent input{appearance:auto;position:static;width:20px;height:20px;min-width:20px;margin:0;accent-color:#e3ddcf}
+.archive-seal-consent:focus-within{outline:2px solid #e3ddcf;outline-offset:3px}
+.archive-seal-consent b,.archive-seal-consent small{display:block;font-family:'DM Mono',monospace;font-weight:400}
+.archive-seal-consent b{font-size:12px;line-height:1.55}.archive-seal-consent small{margin-top:3px;color:#b1aea8;font-size:10px;line-height:1.55}
+.archive-seal-consent:has(input:checked){border-color:#b9b3a5;background:#171715}
+.review-sig-display,.review-card:hover .review-sig-display{width:80px;height:36px;opacity:.78;object-fit:contain}
+@media(max-width:480px){.modal-sig-row{flex-wrap:wrap;gap:12px}.modal-sig-row>.archive-seal-consent{flex:1 1 200px}}
+</style>
 </head>
 <body class="catalogue-app">
 
@@ -3173,7 +3183,7 @@ body.vhs-on {
         
           Канал связи: <input class="doc-inline" id="reg-email" type="email" placeholder="адрес для уведомлений" style="min-width:175px"/>
           <br>
-          Код доступа: <input class="doc-inline pw" id="reg-password" placeholder="••••••••" maxlength="64" autocomplete="new-password"/>
+          Код доступа: <input class="doc-inline pw" type="password" id="reg-password" placeholder="••••••••" maxlength="64" autocomplete="new-password"/>
         </div>
 
         <div class="modal-doc-art">
@@ -3184,31 +3194,26 @@ body.vhs-on {
         </div>
 
         <div class="modal-doc-art">
-          <span class="modal-art-num">§ 4 · Подпись как идентификатор</span>
-          Собственноручная подпись Наблюдателя фиксируется системой
-          и используется как фактор верификации при публикации
-          материалов в архиве.
+          <span class="modal-art-num">§ 4 · Личная печать</span>
+          При регистрации архив присвоит вам один из трёх геометрических знаков.
+          Им вы будете заверять записи. Печать видна рядом с опубликованными оценками.
         </div>
 
         <div class="modal-sig-section">
           <div class="modal-sig-row">
-            <div>
-              <div class="modal-sig-label">Подпись наблюдателя</div>
-              <canvas class="modal-sig-canvas" id="regSigCanvas"></canvas>
-              <div class="review-sig-row-controls">
-                <div class="modal-sig-hint">// распишитесь для подтверждения доступа</div>
-                <button class="modal-sig-clear" onclick="clearModalSig()">очистить</button>
-              </div>
-            </div>
+            <label class="archive-seal-consent">
+              <input type="checkbox" id="reg-seal-consent" onchange="document.getElementById('regSeal').classList.toggle('signed', this.checked)"/>
+              <span><b>Подписать договор</b><small>Принять условия и получить личную печать</small></span>
+            </label>
             <div style="text-align:center">
               <div class="modal-sig-label">Печать архива</div>
               <div class="modal-seal" id="regSeal">
                 <div class="modal-seal-logo">RATED</div>
-                <div class="modal-seal-text">Архив<br>// допуск подтверждён</div>
+                <div class="modal-seal-text">Архив<br>// личная печать</div>
               </div>
             </div>
           </div>
-          <div class="modal-error" id="modal-error-reg"></div>
+          <div class="modal-error" id="modal-error-reg" role="status" aria-live="polite"></div>
           <button class="submit-btn" id="modal-submit-reg" onclick="submitRegister()">
             ПОДТВЕРДИТЬ ДОСТУП
           </button>
@@ -3238,7 +3243,7 @@ body.vhs-on {
         <div class="modal-doc-art">
           <span class="modal-art-num">§ 2 · Учётные данные</span>
           Почта: <input class="doc-inline" id="login-email" type="email" placeholder="почта при регистрации" style="min-width:200px"/><br>
-          Код доступа: <input class="doc-inline pw" id="login-password" placeholder="••••••••" maxlength="64" autocomplete="current-password"/>
+          Код доступа: <input class="doc-inline pw" type="password" id="login-password" placeholder="••••••••" maxlength="64" autocomplete="current-password"/>
         </div>
 
         <div class="modal-doc-art">
@@ -3739,6 +3744,7 @@ function initIntro() {
   bar1.style.top = '30%'; bar2.style.top = '65%';
 
   let skipped = false;
+  let animId = null;
   function finish() {
     if (skipped) return;
     skipped = true;
@@ -3754,6 +3760,7 @@ function initIntro() {
 
   // Wait for browser layout before touching canvas
   requestAnimationFrame(() => {
+  if (skipped) return;
   const W = Math.max(window.innerWidth || document.documentElement.clientWidth || 800, 1);
   const H = Math.max(window.innerHeight || document.documentElement.clientHeight || 600, 1);
   noiseC.width = W; noiseC.height = H;
@@ -3781,7 +3788,7 @@ function initIntro() {
   }
 
   // Phase 1: noise (0–400ms)
-  let animId = setInterval(() => {
+  animId = setInterval(() => {
     const intensity = Math.max(0.05, 0.35 - frame * 0.015);
     drawNoise(intensity);
     frame++;
@@ -3789,6 +3796,7 @@ function initIntro() {
 
   // Tracking bars sweep in
   setTimeout(() => {
+    if (skipped) return;
     bar1.style.transform = 'translateY(0)';
     bar2.style.transform = 'translateY(0)';
     bar2.style.transitionDelay = '0.08s';
@@ -3796,6 +3804,7 @@ function initIntro() {
 
   // Phase 2: stabilise (400ms)
   setTimeout(() => {
+    if (skipped) return;
     clearInterval(animId);
     bar1.style.transition = 'transform 0.3s ease';
     bar2.style.transition = 'transform 0.3s ease';
@@ -3807,6 +3816,7 @@ function initIntro() {
 
   // Phase 3: show RATED (700ms)
   setTimeout(() => {
+    if (skipped) return;
     ctx.clearRect(0, 0, W, H);
     logoWrap.style.transition = 'opacity 0.3s ease';
     logoWrap.style.opacity = '1';
@@ -5439,8 +5449,7 @@ function renderMediaPage(media, type, reviews, criteriaList, imdbData = {}) {
   // init sliders
   if (!myReview) initSliders(criteriaList);
 
-  // init review signature canvas
-  requestAnimationFrame(() => initReviewSig());
+
 
 
 
@@ -5522,7 +5531,7 @@ function renderReviews(reviews, criteriaList) {
     return `
       <div class="review-card${r.totalScore > 100 ? ' gold-review' : ''}">
         <div class="review-header">
-          <span class="review-user" onclick="showPublicProfile('${escHtml(r.username)}')">@${escHtml(r.username)}</span>
+          <span class="review-user" data-observer="${escHtml(r.username)}" onclick="showPublicProfile(this.dataset.observer)">@${escHtml(r.username)}</span>
           <div class="review-score-big ${scoreTierClass(r.totalScore)}" data-score="${r.totalScore}">${r.totalScore}<span>/110</span></div>
         </div>
         <div class="review-criteria-named">
@@ -5538,7 +5547,7 @@ function renderReviews(reviews, criteriaList) {
             <span class="vhs-date-text">${dateUpper}</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px">
-            ${r.signatureData ? `<img class="review-sig-display" src="${r.signatureData}" alt="подпись"/>` : ''}
+            ${renderArchiveSeal(r.signatureData)}
           </div>
         </div>
       </div>${idx < reviews.length - 1 ? spliceHTML : ''}`;
@@ -5578,16 +5587,12 @@ function renderRatingForm(type, criteriaList, myReview) {
       <div class="live-score-num ${scoreClass(initial)}" id="live-score">${initial}</div>
       <div class="live-score-sub">/ 110</div>
     </div>
-    <textarea class="comment-input" id="review-comment" placeholder="Ваш комментарий (необязательно)…">${myReview ? escHtml(myReview.comment || '') : ''}</textarea>
+    <textarea class="comment-input" id="review-comment" maxlength="6000" placeholder="Ваш комментарий (необязательно)…">${myReview ? escHtml(myReview.comment || '') : ''}</textarea>
     <div class="review-sig-wrap">
-      <div class="review-sig-label">// подпись · верификация отчёта</div>
-      <canvas class="review-sig-canvas" id="reviewSigCanvas"></canvas>
-      <div class="review-sig-row-controls">
-        <div class="review-sig-hint">// та же подпись что при регистрации</div>
-        <button class="review-sig-clear-btn" onclick="clearReviewSig()">очистить</button>
-      </div>
-      <div class="sig-match-bar"><div class="sig-match-fill" id="sig-match-fill"></div></div>
-      <div class="sig-match-label" id="sig-match-label">// подпись не зафиксирована</div>
+      <label class="archive-seal-consent">
+        <input type="checkbox" id="review-seal-consent"/>
+        <span><b>Заверить запись</b><small>Поставить личную печать рядом с оценкой</small></span>
+      </label>
     </div>
     <button class="submit-btn" id="submit-review-btn" onclick="submitReview('${myReview ? myReview._id : ''}')">
       ${myReview ? 'ОБНОВИТЬ ОТЧЁТ' : 'ЗАФИКСИРОВАТЬ ОТЧЁТ'}
@@ -5779,264 +5784,20 @@ function scoreClass(v) {
   return 'high';
 }
 
-/* ── REVIEW SIGNATURE ENGINE ── */
-
-
-// ── Signature similarity engine ──────────────────────────────────────────────
-// Extracts a normalized vector of ink-pixel distribution from a canvas
-// Returns array of 64 bucket values (8x8 grid), each 0-1
-function extractSigFeatures(canvas) {
-  const W = canvas.width, H = canvas.height;
-  if (!W || !H) return null;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const data = ctx.getImageData(0, 0, W, H).data;
-  const GRID = 8;
-  const bw = Math.floor(W / GRID), bh = Math.floor(H / GRID);
-  const buckets = new Array(GRID * GRID).fill(0);
-  let total = 0;
-  for (let row = 0; row < GRID; row++) {
-    for (let col = 0; col < GRID; col++) {
-      let ink = 0, cells = 0;
-      for (let y = row * bh; y < (row + 1) * bh && y < H; y++) {
-        for (let x = col * bw; x < (col + 1) * bw && x < W; x++) {
-          const i = (y * W + x) * 4;
-          const alpha = data[i + 3];
-          const bright = (data[i] + data[i+1] + data[i+2]) / 3;
-          const v = (alpha / 255) * (bright / 255);
-          if (v > 0.05) { ink++; total++; }
-          cells++;
-        }
-      }
-      buckets[row * GRID + col] = cells > 0 ? ink / cells : 0;
-    }
-  }
-  // also get stroke density in horizontal slices (16 strips)
-  const strips = new Array(16).fill(0);
-  for (let row = 0; row < 16; row++) {
-    const y0 = Math.floor(row * H / 16), y1 = Math.floor((row+1) * H / 16);
-    let ink = 0, cells = 0;
-    for (let y = y0; y < y1 && y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const i = (y * W + x) * 4;
-        if (data[i+3] > 30 && (data[i] + data[i+1] + data[i+2]) / 3 > 40) ink++;
-        cells++;
-      }
-    }
-    strips[row] = cells > 0 ? ink / cells : 0;
-  }
-  return { buckets, strips, totalInk: total / (W * H) };
+// Only use the three museum-designed emblems, including for historical reviews.
+function renderArchiveSeal(value) {
+  const marks = ['/museum-seal-folio.svg', '/museum-seal-orbit.svg', '/museum-seal-index.svg'];
+  const src = marks.includes(value) ? value : marks[0];
+  return `<img class="review-sig-display" src="${src}" width="80" height="36" alt="Архивная печать"/>`;
 }
-
-// Load reference signature from localStorage OR from server
-async function loadRefSignature() {
-  if (!state.user) return null;
-  // Try localStorage first (set at registration time)
-  const local = localStorage.getItem('rated_sig_' + state.user.username);
-  if (local) return local;
-  // Fallback: fetch from server
-  try {
-    const resp = await api('/api/auth/signature');
-    if (resp && resp.signatureData) {
-      localStorage.setItem('rated_sig_' + state.user.username, resp.signatureData);
-      return resp.signatureData;
-    }
-  } catch(e) { /* ignore */ }
-  return null;
-}
-
-// Compare two canvas elements, returns similarity 0-1
-function compareSigCanvases(refDataUrl, newCanvas) {
-  return new Promise(resolve => {
-    if (!refDataUrl) { resolve(0); return; }
-    const refCanvas = document.createElement('canvas');
-    const NORM = 120; // normalize both to 120x60
-    refCanvas.width = NORM * 2; refCanvas.height = NORM;
-    const refCtx = refCanvas.getContext('2d');
-    const img = new Image();
-    img.onload = () => {
-      refCtx.drawImage(img, 0, 0, NORM * 2, NORM);
-      const refF = extractSigFeatures(refCanvas);
-
-      // Normalize new canvas too
-      const newNorm = document.createElement('canvas');
-      newNorm.width = NORM * 2; newNorm.height = NORM;
-      const newCtx = newNorm.getContext('2d');
-      newCtx.drawImage(newCanvas, 0, 0, NORM * 2, NORM);
-      const newF = extractSigFeatures(newNorm);
-
-      if (!refF || !newF) { resolve(0); return; }
-
-      // Cosine similarity on buckets
-      let dot = 0, magA = 0, magB = 0;
-      for (let i = 0; i < refF.buckets.length; i++) {
-        dot  += refF.buckets[i] * newF.buckets[i];
-        magA += refF.buckets[i] * refF.buckets[i];
-        magB += newF.buckets[i] * newF.buckets[i];
-      }
-      const cosBuckets = (magA > 0 && magB > 0) ? dot / (Math.sqrt(magA) * Math.sqrt(magB)) : 0;
-
-      // Cosine similarity on strips
-      let dot2 = 0, mag2A = 0, mag2B = 0;
-      for (let i = 0; i < refF.strips.length; i++) {
-        dot2  += refF.strips[i] * newF.strips[i];
-        mag2A += refF.strips[i] * refF.strips[i];
-        mag2B += newF.strips[i] * newF.strips[i];
-      }
-      const cosStrips = (mag2A > 0 && mag2B > 0) ? dot2 / (Math.sqrt(mag2A) * Math.sqrt(mag2B)) : 0;
-
-      // Ink density similarity (penalize if vastly different amount of ink)
-      const inkRatio = refF.totalInk > 0
-        ? Math.min(refF.totalInk, newF.totalInk) / Math.max(refF.totalInk, newF.totalInk)
-        : 0;
-
-      // Weighted final score
-      const score = cosBuckets * 0.5 + cosStrips * 0.35 + inkRatio * 0.15;
-      resolve(Math.min(1, score));
-    };
-    img.onerror = () => resolve(0);
-    img.src = refDataUrl;
-  });
-}
-
-const SIG_THRESHOLD = 0.75; // 75% similarity required
-const reviewSig = { ctx: null, drawing: false, hasData: false, canvas: null, _inited: false };
-// Store ref sig once loaded
-let _refSigDataUrl = null;
-let _sigVerified = false;  // true when current drawing passes threshold
-
-function updateSigMatchUI(score) {
-  const fill  = document.getElementById('sig-match-fill');
-  const label = document.getElementById('sig-match-label');
-  if (!fill || !label) return;
-  const pct = Math.round(score * 100);
-  fill.style.width = pct + '%';
-  if (score >= SIG_THRESHOLD) {
-    fill.style.background = 'rgba(242,242,240,0.7)';
-    label.textContent = '// верификация пройдена — совпадение ' + pct + '%';
-    label.className = 'sig-match-label ok';
-    _sigVerified = true;
-  } else if (score > 0.2) {
-    fill.style.background = 'var(--mid)';
-    label.textContent = '// похожесть ' + pct + '% — нужно ' + Math.round(SIG_THRESHOLD * 100) + '%';
-    label.className = 'sig-match-label fail';
-    _sigVerified = false;
-  } else {
-    fill.style.background = 'var(--mid)';
-    label.textContent = pct > 0 ? '// совпадение не достигнуто — повторите' : '// подпись не зафиксирована';
-    label.className = 'sig-match-label' + (score > 0 ? ' fail' : '');
-    _sigVerified = false;
-  }
-}
-
-let _sigCompareTimer = null;
-function scheduleCompare() {
-  clearTimeout(_sigCompareTimer);
-  _sigCompareTimer = setTimeout(async () => {
-    if (!reviewSig.hasData || !reviewSig.canvas) return;
-    const refUrl = _refSigDataUrl || await loadRefSignature();
-    if (!refUrl) {
-      // No reference — allow (user registered before this feature)
-      _sigVerified = true;
-      const label = document.getElementById('sig-match-label');
-      if (label) { label.textContent = '// подпись верифицирована'; label.className = 'sig-match-label ok'; }
-      return;
-    }
-    _refSigDataUrl = refUrl;
-    const score = await compareSigCanvases(refUrl, reviewSig.canvas);
-    updateSigMatchUI(score);
-  }, 600);
-}
-
-function initReviewSig() {
-  const canvas = document.getElementById('reviewSigCanvas');
-  if (!canvas) return;
-  reviewSig._inited = false;
-  reviewSig.canvas = canvas;
-  reviewSig.hasData = false;
-  _sigVerified = false;
-  const ctx = canvas.getContext('2d');
-  reviewSig.ctx = ctx;
-
-  // Pre-load reference signature
-  loadRefSignature().then(url => { _refSigDataUrl = url; });
-
-  function resize() {
-    canvas.width = canvas.offsetWidth;
-    canvas.height = canvas.offsetHeight;
-    ctx.strokeStyle = '#f2f2f0';
-    ctx.lineWidth = 1.6;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-  }
-
-  function getPos(e) {
-    const rect = canvas.getBoundingClientRect();
-    const src = e.touches ? e.touches[0] : e;
-    return [(src.clientX - rect.left) * (canvas.width / rect.width),
-            (src.clientY - rect.top)  * (canvas.height / rect.height)];
-  }
-
-  let lx = 0, ly = 0;
-  function start(e) {
-    e.preventDefault();
-    reviewSig.drawing = true;
-    canvas.classList.add('active');
-    [lx, ly] = getPos(e);
-    ctx.beginPath(); ctx.moveTo(lx, ly);
-  }
-  function move(e) {
-    if (!reviewSig.drawing) return;
-    e.preventDefault();
-    const [x, y] = getPos(e);
-    ctx.lineTo(x, y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x, y);
-    lx = x; ly = y;
-    reviewSig.hasData = true;
-  }
-  function end() {
-    reviewSig.drawing = false;
-    canvas.classList.remove('active');
-    if (reviewSig.hasData) scheduleCompare();
-  }
-
-  canvas.addEventListener('mousedown', start);
-  canvas.addEventListener('mousemove', move);
-  canvas.addEventListener('mouseup', end);
-  canvas.addEventListener('mouseleave', end);
-  canvas.addEventListener('touchstart', start, {passive:false});
-  canvas.addEventListener('touchmove', move, {passive:false});
-  canvas.addEventListener('touchend', end);
-
-  new ResizeObserver(resize).observe(canvas);
-  resize();
-}
-
-function clearReviewSig() {
-  if (!reviewSig.ctx) return;
-  reviewSig.ctx.clearRect(0, 0, reviewSig.canvas.width, reviewSig.canvas.height);
-  reviewSig.hasData = false;
-  _sigVerified = false;
-  updateSigMatchUI(0);
-}
-
 
 async function submitReview(existingId) {
   if (!state.user) { openModal('login'); return; }
-  if (!reviewSig.hasData) {
-    showToast('// подпись требуется для верификации записи', true);
-    document.getElementById('reviewSigCanvas')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const consent = document.getElementById('review-seal-consent');
+  if (!consent || !consent.checked) {
+    showToast('// поставьте печать, чтобы заверить запись', true);
+    consent?.focus();
     return;
-  }
-  // Verify signature matches registration signature
-  if (_refSigDataUrl && !_sigVerified) {
-    // Run one final comparison in case user drew without waiting for debounce
-    const score = await compareSigCanvases(_refSigDataUrl, reviewSig.canvas);
-    updateSigMatchUI(score);
-    if (score < SIG_THRESHOLD) {
-      showToast('// подпись не прошла верификацию — не совпадает с эталоном', true);
-      document.getElementById('reviewSigCanvas')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
   }
   const btn = document.getElementById('submit-review-btn');
   btn.disabled = true; btn.textContent = '…';
@@ -6044,15 +5805,14 @@ async function submitReview(existingId) {
     const scores   = getSliderValues();
     const comment  = document.getElementById('review-comment').value.trim();
     const criteria = state.criteria.map((c,i) => ({ name: c.name, score: scores[i], multiplier: c.multiplier }));
-    const signatureData = reviewSig.canvas ? reviewSig.canvas.toDataURL('image/png') : null;
     const { id, type } = state.currentMedia;
 
     if (existingId) {
-      await api(`/api/reviews/${existingId}`, 'PUT', { criteria, comment, signatureData });
+      await api(`/api/reviews/${existingId}`, 'PUT', { criteria, comment, sealAccepted: true });
       showToast('// отчёт обновлён');
       openMedia(id, type);
     } else {
-      await api('/api/reviews', 'POST', { tmdbId: id, mediaType: 'game', criteria, comment, signatureData });
+      await api('/api/reviews', 'POST', { tmdbId: id, mediaType: 'game', criteria, comment, sealAccepted: true });
       openMedia(id, type);
     }
   } catch(e) {
@@ -6092,7 +5852,7 @@ async function showPublicProfile(username) {
   const content = document.getElementById('profile-content');
   content.innerHTML = morseLoaderHTML();
   try {
-    const data = await api(`/api/profile/${username}?type=game`);
+    const data = await api(`/api/profile/${encodeURIComponent(username)}?type=game`);
     renderProfilePage(data.user, data.reviews.filter(r => r.mediaType === 'game'));
   } catch(e) {
     content.innerHTML = '<div class="empty-state"><p>Observer не найден</p></div>';
@@ -6121,7 +5881,7 @@ function renderProfilePage(user, reviews) {
 
   content.innerHTML = `
     <div class="profile-header fade-in">
-      <div class="avatar-circle">${(user.username || 'U')[0].toUpperCase()}</div>
+      <div class="avatar-circle">${escHtml((user.username || 'U')[0].toUpperCase())}</div>
       <div>
         <div class="profile-name">${escHtml(user.username)}</div>
         <div class="profile-observer-id">// OBSERVER #${String(user._id || user.id || '0000').slice(-4).toUpperCase().padStart(4,'0')}</div>
@@ -6256,8 +6016,8 @@ function openModal(mode) {
   if (mode === 'register') {
     document.getElementById('modal-register').style.display = 'block';
     document.getElementById('modal-login').style.display = 'none';
-    // init signature canvas after it becomes visible
-    setTimeout(() => initModalSig(), 50);
+    document.getElementById('reg-seal-consent').checked = false;
+    document.getElementById('regSeal').classList.remove('signed');
   } else {
     document.getElementById('modal-register').style.display = 'none';
     document.getElementById('modal-login').style.display = 'block';
@@ -6274,89 +6034,6 @@ function handleOverlayClick(e) {
   if (e.target === document.getElementById('modal-overlay')) closeModal();
 }
 
-/* ── MODAL SIGNATURE ENGINE ── */
-const modalSig = { ctx: null, drawing: false, hasData: false, canvas: null };
-
-function initModalSig() {
-  const canvas = document.getElementById('regSigCanvas');
-  if (!canvas || modalSig._inited) return;
-  modalSig.canvas = canvas;
-  const ctx = canvas.getContext('2d');
-  modalSig.ctx = ctx;
-  modalSig._inited = true;
-
-  function resize() {
-    const tmp = canvas.toDataURL();
-    canvas.width = canvas.offsetWidth;
-    canvas.height = canvas.offsetHeight;
-    ctx.strokeStyle = '#f2f2f0';
-    ctx.lineWidth = 1.8;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    if (modalSig.hasData) {
-      const img = new Image();
-      img.onload = () => ctx.drawImage(img, 0, 0);
-      img.src = tmp;
-    }
-  }
-
-  function getPos(e) {
-    const rect = canvas.getBoundingClientRect();
-    const src = e.touches ? e.touches[0] : e;
-    return [(src.clientX - rect.left) * (canvas.width / rect.width),
-            (src.clientY - rect.top)  * (canvas.height / rect.height)];
-  }
-
-  let lx = 0, ly = 0;
-  function start(e) {
-    e.preventDefault(); modalSig.drawing = true;
-    canvas.classList.add('active');
-    [lx, ly] = getPos(e);
-    ctx.beginPath(); ctx.moveTo(lx, ly);
-  }
-  function move(e) {
-    if (!modalSig.drawing) return;
-    e.preventDefault();
-    const [x, y] = getPos(e);
-    ctx.lineTo(x, y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x, y);
-    lx = x; ly = y;
-    modalSig.hasData = true;
-    updateRegSeal();
-  }
-  function end() { modalSig.drawing = false; canvas.classList.remove('active'); }
-
-  canvas.addEventListener('mousedown', start);
-  canvas.addEventListener('mousemove', move);
-  canvas.addEventListener('mouseup', end);
-  canvas.addEventListener('mouseleave', end);
-  canvas.addEventListener('touchstart', start, {passive:false});
-  canvas.addEventListener('touchmove', move, {passive:false});
-  canvas.addEventListener('touchend', end);
-
-  new ResizeObserver(resize).observe(canvas);
-  resize();
-}
-
-function clearModalSig() {
-  if (!modalSig.ctx) return;
-  modalSig.ctx.clearRect(0, 0, modalSig.canvas.width, modalSig.canvas.height);
-  modalSig.hasData = false;
-  updateRegSeal();
-}
-
-function updateRegSeal() {
-  const seal = document.getElementById('regSeal');
-  if (!seal) return;
-  if (modalSig.hasData) seal.classList.add('signed');
-  else seal.classList.remove('signed');
-}
-
-function getModalSigData() {
-  if (!modalSig.hasData || !modalSig.canvas) return null;
-  return modalSig.canvas.toDataURL('image/png');
-}
-
 async function submitRegister() {
   const btn = document.getElementById('modal-submit-reg');
   const errEl = document.getElementById('modal-error-reg');
@@ -6367,17 +6044,14 @@ async function submitRegister() {
   if (!username) { errEl.textContent = '// псевдоним обязателен'; return; }
   if (!email || !email.includes('@')) { errEl.textContent = '// укажите корректную почту'; return; }
   if (password.length < 6) { errEl.textContent = '// пароль минимум 6 символов'; return; }
-  if (!modalSig.hasData) { errEl.textContent = '// подпись обязательна для подтверждения доступа'; return; }
+  if (!document.getElementById('reg-seal-consent').checked) { errEl.textContent = '// подтвердите договор архивной печатью'; document.getElementById('reg-seal-consent').focus(); return; }
   btn.disabled = true; btn.textContent = '// ОБРАБОТКА...';
   try {
-    const signatureData = getModalSigData();
-    const data = await api('/api/auth/register', 'POST', { username, email, password, signatureData });
+    const data = await api('/api/auth/register', 'POST', { username, email, password, sealAccepted: true });
     state.token = data.token;
     state.user  = data.user;
     localStorage.setItem('rated_token', data.token);
     localStorage.setItem('rated_user', JSON.stringify(data.user));
-    // store signature locally for review use
-    if (signatureData) localStorage.setItem('rated_sig_' + data.user.username, signatureData);
     updateAuthUI();
     closeModal();
     showToast('Договор подписан. Добро пожаловать, ' + data.user.username + '!');
@@ -6407,12 +6081,6 @@ async function submitLogin() {
     updateAuthUI();
     closeModal();
     showToast('Добро пожаловать, ' + data.user.username + '!');
-    // Cache signature from server if not in localStorage
-    if (!localStorage.getItem('rated_sig_' + data.user.username)) {
-      api('/api/auth/signature').then(r => {
-        if (r && r.signatureData) localStorage.setItem('rated_sig_' + data.user.username, r.signatureData);
-      }).catch(() => {});
-    }
   } catch(e) {
     errEl.textContent = e.message || '// ошибка';
   } finally {

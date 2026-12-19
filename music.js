@@ -1,0 +1,127 @@
+/* THE ARCHIVE · Music Wing. Cover studies are generated geometry, not album sleeve reproductions. */
+(() => {
+'use strict';
+const data = [
+ ['kiasmos','Kiasmos','Kiasmos',2014,'Электроника','Looped','Заметь момент, когда повторяющийся рисунок перестаёт казаться повтором. Какой совсем маленький звук сменил настроение?','https://www.erasedtapes.com/releases/eratp062-kiasmos-kiasmos','#bcb7a5','#33372f',0],
+ ['pastel-blues','Nina Simone','Pastel Blues',1965,'Джаз и соул','Sinnerman','Следи не только за голосом, но и за промежутками между фразами. В какой из пауз напряжение ощущается сильнее всего?','https://www.ninasimone.com/albums/pastel-blues/','#bba8a0','#462e32',1],
+ ['in-rainbows','Radiohead','In Rainbows',2007,'Рок','Nude','Попробуй слушать бас как отдельную мелодию. Изменится ли картина, если во втором прослушивании вернуть внимание к голосу?','https://radiohead.bandcamp.com/album/in-rainbows','#c0b4a1','#3d3635',2],
+ ['donuts','J Dilla','Donuts',2006,'Хип-хоп','Time: The Donut of the Heart','Не ставь паузу после первого короткого фрагмента. Запиши переход, на котором соседние кусочки вдруг сложились для тебя в одну сцену.','https://www.stonesthrow.com/store/donuts/','#c3aa82','#423b32',3],
+ ['esja','Hania Rani','Esja',2019,'Фортепиано','Glass','Удержи внимание на хвосте последней ноты фразы. Послушай, как долго пространство комнаты остаётся участником мелодии.','https://haniarani.bandcamp.com/album/esja','#acaeab','#303a40',4],
+ ['black-sands','Bonobo','Black Sands',2010,'Электроника','Kiara','Выбери один короткий звук и попробуй не потерять его в следующих слоях. В какой момент он начинает восприниматься иначе?','https://ninjatune.net/release/bonobo/black-sands','#bab5a1','#3f4030',5],
+ ['shadow-work','Mammal Hands','Shadow Work',2017,'Джаз и соул','Boreal Forest','Поймай общий пульс трёх инструментов, а затем мысленно убери один из них. Как меняется ощущение движения?','https://mammalhands.bandcamp.com/album/shadow-work','#a8aba2','#353c35',6],
+ ['crush','Floating Points','Crush',2019,'Электроника','LesAlpx','Не ищи сразу мелодию. Отметь, какой звук кажется близким, а какой будто доносится из другого помещения.','https://ninjatune.net/release/floating-points/crush','#aba8be','#383444',7],
+ ['every-day','The Cinematic Orchestra','Every Day',2002,'Джаз и соул','All That You Give','Представь сцену фильма для первых тактов. Если закрыть глаза до следующей смены фразы, останется ли эта сцена той же?','https://ninjatune.net/release/the-cinematic-orchestra/every-day','#bbaea0','#423a33',8],
+ ['art-automation','Portico Quartet','Art in the Age of Automation',2017,'Джаз и соул','Endless','Прислушайся к границе между ритмом и фоном. Отметь точку, где то, что казалось декорацией, начинает вести музыку.','https://porticoquartet.bandcamp.com/album/art-in-the-age-of-automation','#a2b3ad','#273f3e',9]
+].map(([id,artist,title,year,genre,track,prompt,source,fg,bg,n]) => ({id,artist,title,year,genre,track,prompt,source,fg,bg,n}));
+const $=q=>document.querySelector(q), get=id=>document.getElementById(id);
+const byId=id=>data.find(x=>x.id===id);
+const pad=n=>String(n).padStart(2,'0'), code=x=>'MU / '+String(x.n+1).padStart(3,'0');
+const node=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
+const btn=(txt,fn,cls='secondary')=>{const b=node('button',cls,txt);b.type='button';b.addEventListener('click',fn);return b};
+const fold=s=>String(s).trim().toLocaleLowerCase('ru').replace(/ё/g,'е');
+const svgNS='http://www.w3.org/2000/svg';
+function art(x,badge=true){
+ const box=node('span','cover'),svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 240 192');svg.setAttribute('preserveAspectRatio','xMidYMid slice');svg.setAttribute('aria-hidden','true');
+ function add(tag,attrs){const a=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,String(v));svg.append(a);return a}
+ const line=(x1,y1,x2,y2,stroke,w=1)=>add('line',{x1,y1,x2,y2,stroke,'stroke-width':w});
+ const circ=(cx,cy,r,stroke,w=1,fill='none')=>add('circle',{cx,cy,r,stroke,'stroke-width':w,fill});
+ const path=(d,stroke,w=1,fill='none')=>add('path',{d,stroke,'stroke-width':w,fill});
+ const rect=(x,y,width,height,fill)=>add('rect',{x,y,width,height,fill});
+ rect(0,0,240,192,x.bg);const c=x.fg;
+ switch(x.n){
+ case 0:for(let k=0;k<23;k++){const a=35+k*3.4;add('ellipse',{cx:120,cy:97,rx:a,ry:27+k*2,stroke:c,'stroke-width':.85,fill:'none',transform:'rotate(-28 120 97)'})}break;
+ case 1:for(let k=0;k<25;k++)path('M '+(-50+k*11)+' 202 Q '+(162+k*1.6)+' 86 '+(39+k*7)+' -9',c,k%5===0?2.1:.7);break;
+ case 2:for(let k=0;k<24;k++){path('M -8 '+(144-k*2.7)+' L '+(44+k)+' '+(75-k*1.3)+' L '+(101+k*1.6)+' '+(125+k*.5)+' L '+(142+k*.7)+' '+(42+k*2.6)+' L 248 '+(102-k),c,1.15)}break;
+ case 3:for(let r=0;r<4;r++)for(let j=0;j<5;j++){const v=8+((r*3+j*5)%9);circ(26+j*48,25+r*48,v,c,r%2?1.4:2.4);circ(26+j*48,25+r*48,v-4,c,.8)}break;
+ case 4:for(let k=0;k<24;k++){const px=18+k*9;rect(px,24+Math.sin(k*.26)*20,3.8,130-Math.cos(k*.24)*21,c)}break;
+ case 5:for(let i=0;i<36;i++){const j=i*4;path('M -4 '+(59+j)+' Q 54 '+(23+j)+' 106 '+(66+j*.62)+' T 245 '+(37+j*.8),c,1)}break;
+ case 6:for(let i=0;i<54;i++){const y=178-(i%11)*4;line(-30+i*5.6,y,85+i*3,11+(i%7)*4,c,i%4?1:2.3)}break;
+ case 7:for(let i=0;i<24;i++){let p='M -3 '+(12+i*7);for(let t=0;t<=248;t+=5){const v=12+i*7 + Math.sin(t*.09+i*.65)*23*Math.exp(-((t-139)*(t-139))/1500);p+=' L '+t+' '+v}path(p,c,1)}break;
+ case 8:for(let i=0;i<22;i++)circ(60+i*2.6,88,7+i*4.1,c,1);rect(162,0,5,192,c);break;
+ case 9:for(let i=0;i<18;i++){for(let j=0;j<12;j++){let v=1+2.7*(1+Math.sin(i*.65+j*.38));circ(6+i*14,3+j*17,v,c,0,c)}}break;
+ }
+ svg.setAttribute('focusable','false');box.append(svg);if(badge)box.append(node('span','card-idx',code(x)));return box;
+}
+const search=get('search'),genre=get('genre'),order=get('order'),catalog=get('catalog'),journal=get('journal'),form=get('entry-form');
+const detail=get('detail'),editor=get('editor'),ask=get('confirm-delete'), list=get('journal-list'),KEY='ta.music.v1';
+let active='catalog',editing=null,removing=null,toastTimer, journalRows=[],readFault='';
+function today(){const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
+function prettyDate(s){const parts=s.split('-');return [parts[2],parts[1],parts[0]].join('.')}
+function isDay(s){return typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s+'T12:00:00Z')) && new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s}
+function validEntry(x){return x && typeof x==='object' && typeof x.id==='string' && typeof x.artist==='string' && x.artist.length<=100 && x.artist.trim() && typeof x.title==='string' && x.title.length<=150 && x.title.trim() && isDay(x.date) && typeof x.note==='string' && x.note.length<=1600 && (x.score===null || Number.isInteger(x.score)&&x.score>=0&&x.score<=100)}
+function checked(doc){
+ if(!doc||doc.version!==1||!Array.isArray(doc.entries)||!doc.entries.every(validEntry)||new Set(doc.entries.map(x=>x.id)).size!==doc.entries.length)throw Error('format');
+ return doc;
+}
+function portable(x){
+ const criteria=x.criteria && ['sound','craft','echo'].every(k=>Number.isInteger(x.criteria[k]) && x.criteria[k]>=0 && x.criteria[k]<=10)
+ ?{sound:x.criteria.sound,craft:x.criteria.craft,echo:x.criteria.echo}:null;
+ if(x.score!==null && (criteria===null || Math.round((criteria.sound*40+criteria.craft*35+criteria.echo*25)/10)!==x.score))throw Error('format');
+ if(!x.id.length||x.id.length>120)throw Error('format');
+ return {id:x.id,albumId:typeof x.albumId==='string' && byId(x.albumId)?x.albumId:null,artist:x.artist,title:x.title,date:x.date,note:x.note,score:x.score,criteria};
+}
+function read(){
+ try{const raw=localStorage.getItem(KEY);if(raw===null)return{version:1,entries:[]}; return checked(JSON.parse(raw));}catch(err){throw Error(err.message==='format'||err instanceof SyntaxError?'Не удалось прочитать формат журнала. Архив не изменён.':'Не удалось получить доступ к хранилищу браузера.')}
+}
+function refresh(){try{journalRows=read().entries;readFault=''}catch(e){readFault=e.message;journalRows=[]}get('journal-count').textContent=readFault?'?':pad(journalRows.length);if(active==='journal')drawJournal()}
+function write(action){try{const doc=read();action(doc.entries);localStorage.setItem(KEY,JSON.stringify(doc));refresh();return true}catch(e){const msg=e.name==='QuotaExceededError'?'Память браузера заполнена. Скачай резервную копию журнала.':e.message.startsWith('Не удалось')||e.message.startsWith('Запись уже')?e.message:'Сохранение недоступно. Проверь разрешение браузера на хранение данных.';if(editor.open)get('form-error').textContent=msg;else toast(msg);return false}}
+function toast(msg){const t=get('toast');clearTimeout(toastTimer);t.textContent=msg;toastTimer=setTimeout(()=>{t.textContent=''},4400)}
+function select(which){active=which;catalog.hidden=which!=='catalog';journal.hidden=which!=='journal';for(const id of ['catalog','journal']){const t=get(id+'-tab');t.classList.toggle('selected',which===id);t.setAttribute('aria-pressed',String(which===id))}if(which==='journal')refresh()}
+function draw(){
+ const text=fold(search.value),sel=genre.value;
+ const a=data.filter(x=>(!sel||x.genre===sel) && fold([x.artist,x.title,x.track,x.genre,x.year,code(x)].join(' ')).includes(text));
+ if(order.value==='recent')a.sort((x,y)=>y.year-x.year||x.n-y.n);
+ else if(order.value==='early')a.sort((x,y)=>x.year-y.year||x.n-y.n);
+ else if(order.value==='alpha')a.sort((x,y)=>x.title.localeCompare(y.title,'ru',{sensitivity:'base'}));
+ const grid=get('titles');grid.replaceChildren();for(const x of a){const b=btn('',()=>showDetail(x),'record-card');b.setAttribute('aria-label','Открыть: '+x.artist+' · '+x.title);b.append(art(x),node('span','card-title',x.title),node('span','card-sub',x.artist),node('span','card-foot',x.year+'  /  '+x.genre));grid.append(b)}
+ get('count').textContent='Найдено: '+a.length+' из '+data.length;get('empty-catalog').hidden=!!a.length;
+}
+function showDetail(x){
+ get('detail-code').textContent='ЭКСПОНАТ '+code(x);const c=get('detail-content'),summary=node('div','detail-top'),tags=node('div'),h=node('h2','',x.title);h.id='detail-title';tags.append(node('div','code',x.year+' / '+x.genre),h,node('p','',x.artist));summary.append(art(x,false),tags);
+ const note=node('div','catalogue-note');note.append(node('div','eyebrow','ТОЧКА ВХОДА'),node('p','',x.track),node('div','eyebrow','НА ЧТО ОБРАТИТЬ ВНИМАНИЕ'),node('p','note-copy',x.prompt));
+ const source=node('a','source','Страница релиза у артиста или издателя ↗');source.href=x.source;source.target='_blank';source.rel='noopener noreferrer';
+ const acts=node('div','actions'),timeline=node('a','secondary','В хронологию');timeline.href='personal-wing.html#'+new URLSearchParams({kind:'music',title:x.artist+' · '+x.title}).toString();acts.append(btn('Записать прослушивание',()=>{detail.close();openEditor(null,x)},'primary'),timeline);
+ c.replaceChildren(summary,note,acts,source,node('p','footnote','Графика на карточке создана архивом, это не оригинальная обложка.'));detail.showModal();detail.scrollTop=0;
+}
+function drawJournal(){
+ get('export').hidden=!journalRows.length;list.replaceChildren();
+ if(readFault||!journalRows.length){const d=node('div','empty');d.append(node('h3','',readFault?'Журнал недоступен':'На этой полке пока тихо.'),node('p','',readFault||'Запиши первое прослушивание из каталога или введи свой альбом.'));list.append(d);return}
+ const a=[...journalRows].reverse().sort((x,y)=>y.date.localeCompare(x.date));
+ for(const x of a){const e=node('article','entry'),date=node('time','',prettyDate(x.date));date.dateTime=x.date;const b=node('div','entry-body');b.append(node('h3','',x.title),node('p','',x.artist));
+ if(x.score!==null)b.append(node('span','score-mark','МОЯ ОЦЕНКА: '+x.score+' / 100'));if(x.note)b.append(node('p','entry-note',x.note));const tools=node('div','entry-tools');tools.append(btn('Изменить',()=>openEditor(x)),btn('Удалить',()=>{removing=x.id;get('delete-name').textContent=x.artist+' · '+x.title+', '+prettyDate(x.date);ask.showModal()}));e.append(date,b,tools);list.append(e)}
+}
+function score(){const s=form.elements;return Math.round((Number(s.sound.value)*40+Number(s.craft.value)*35+Number(s.echo.value)*25)/10)}
+function updateScore(){const rated=form.elements.rated.checked;$('.score-fields').hidden=!rated;for(const k of ['sound','craft','echo']){const el=form.elements[k];el.disabled=!rated;el.required=rated}const v=score();get('score').textContent=['sound','craft','echo'].every(k=>{const e=form.elements[k];return e.value!==''&&e.validity.valid})?v+' / 100':'—'}
+function openEditor(row=null,album=null){
+ if(editor.open)return;editing=row?{id:row.id,albumId:row.albumId||null}: {id:null,albumId:album?.id||null};const e=form.elements;form.reset();get('form-error').textContent='';get('edit-title').textContent=row?'Изменить прослушивание':'Новое прослушивание';
+ e.artist.value=row?.artist||album?.artist||'';e.title.value=row?.title||album?.title||'';e.date.value=row?.date||today();e.note.value=row?.note||'';e.rated.checked=row?.score!=null;
+ for(const k of ['sound','craft','echo'])e[k].value=row?.criteria?.[k]??8;updateScore();editor.showModal();editor.scrollTop=0;
+}
+form.addEventListener('submit',ev=>{ev.preventDefault();const e=form.elements;const artist=e.artist.value.trim(),title=e.title.value.trim();if(!artist||!title||!isDay(e.date.value)){get('form-error').textContent='Введи исполнителя, альбом и корректную дату.';return}
+ const rated=e.rated.checked,criteria=rated?{sound:Number(e.sound.value),craft:Number(e.craft.value),echo:Number(e.echo.value)}:null;let albumId=editing.albumId;
+ if(albumId){const a=byId(albumId);if(!a||fold(a.artist)!==fold(artist)||fold(a.title)!==fold(title))albumId=null}
+ const id=editing.id||(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+ const entry={id,albumId,artist,title,date:e.date.value,note:e.note.value.trim(),score:rated?score():null,criteria};
+ const ok=write(rows=>{if(editing.id){const i=rows.findIndex(x=>x.id===id);if(i<0)throw Error('Запись уже удалена в другой вкладке.');rows[i]=entry}else{rows.push(entry)}});
+ if(ok){editor.close();select('journal');get('journal-tab').focus();toast('Прослушивание сохранено в этом браузере.')}
+});
+get('remove-yes').addEventListener('click',()=>{const id=removing;ask.close();if(write(rows=>{const i=rows.findIndex(x=>x.id===id);if(i<0)throw Error('Запись уже удалена в другой вкладке.');rows.splice(i,1)})){get('new-entry').focus();toast('Запись удалена.')}});
+get('export').addEventListener('click',()=>{try{const blob=new Blob([JSON.stringify(read(),null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='archive-music-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){toast(e.message)}});
+// Restore is additive: never replace an existing listening entry or another type of archive.
+const importFile=get('import-file');get('import').addEventListener('click',()=>importFile.click());
+importFile.addEventListener('change',async()=>{
+ const file=importFile.files[0];if(!file)return;
+ try{if(file.size>5000000)throw Error('size');
+  const incoming=checked(JSON.parse(await file.text())).entries.map(portable);let added=0;
+  if(write(rows=>{const ids=new Set(rows.map(x=>x.id));for(const x of incoming)if(!ids.has(x.id)){rows.push(x);ids.add(x.id);added++}})){
+   toast(added?'Добавлено записей: '+added+'. Существующие записи не изменены.':'Новых записей нет. Журнал не изменён.');
+  }
+ }catch(e){toast(e.message==='size'?'Выбери копию журнала размером до 5 МБ.':'Это не копия музыкального журнала. Записи остались без изменений.')}finally{importFile.value=''}
+});
+for(const g of [...new Set(data.map(x=>x.genre))].sort((a,b)=>a.localeCompare(b,'ru'))){const o=node('option','',g);o.value=g;genre.append(o)}
+for(const [t,fn] of [[search,'input'],[genre,'change'],[order,'change']])t.addEventListener(fn,draw);
+get('catalog-tab').onclick=()=>select('catalog');get('journal-tab').onclick=()=>select('journal');get('new-entry').onclick=()=>openEditor();get('custom-empty').onclick=()=>openEditor();get('clear').onclick=()=>{search.value='';genre.value='';order.value='shelf';draw();search.focus()};
+for(const d of [detail,editor,ask]){for(const b of d.querySelectorAll('.close,.close-action'))b.addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
+for(const name of ['rated','sound','craft','echo'])form.elements[name].addEventListener('input',updateScore);
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});draw();refresh();
+})();

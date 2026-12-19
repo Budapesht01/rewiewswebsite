@@ -163,7 +163,8 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
 
 /* ── РЕКОМЕНДАЦИИ ── */
 .reco-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:16px;}
-.reco-card{border:1px solid var(--line);background:var(--grey);cursor:pointer;transition:border-color .2s,transform .2s;position:relative;overflow:hidden;}
+.reco-card{display:block;color:inherit;text-decoration:none;border:1px solid var(--line);background:var(--grey);cursor:pointer;transition:border-color .2s,transform .2s;position:relative;overflow:hidden;}
+.reco-card:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
 .reco-card:hover{border-color:var(--dim);transform:translateY(-4px);}
 .reco-poster{width:100%;aspect-ratio:2/3;background:#111;background-size:cover;background-position:center;position:relative;}
 .reco-poster::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(8,8,8,.9) 0%,transparent 50%);}
@@ -988,41 +989,51 @@ function loadRecos(){
     'Фэнтези':14,'Детектив':9648,'Романтика':10749,'История':36,
     'Боевик и приключения':10759,'Фантастика и фэнтези':10765
   };
-  var seenIds=new Set(archiveData.map(function(r){return r.tmdbId;}));
+  var seenIds=new Set(archiveData.filter(function(r){return r.mediaType==="movie";}).map(function(r){return String(r.tmdbId);}));
   var topGenreEntries=Object.entries(gc).sort(function(a,b){return b[1]-a[1];}).slice(0,2);
-  var genreIds=topGenreEntries.map(function(e){return KNOWN[e[0]];}).filter(Boolean);
+  var genrePairs=topGenreEntries.filter(function(e){return Object.prototype.hasOwnProperty.call(KNOWN,e[0]);});
   var el=document.getElementById('reco-grid');
 
-  if(!genreIds.length){el.innerHTML='<div style="color:var(--dim);font-family:DM Mono,monospace;font-size:11px">Недостаточно данных для рекомендаций</div>';return;}
+  if(!genrePairs.length){el.innerHTML='<div style="color:var(--dim);font-family:DM Mono,monospace;font-size:11px">Недостаточно данных для рекомендаций</div>';return;}
 
   // Fetch рекомендации для каждого жанра
-  var promises=genreIds.map(function(gid){
+  var promises=genrePairs.map(function(pair){
+    var gid=KNOWN[pair[0]];
     return fetch('/api/media/catalogue/movie?sort=popularity.desc&genre='+gid+'&page=1')
-      .then(function(r){return r.json();})
-      .then(function(d){return {results:d.results||[],genre:topGenreEntries[genreIds.indexOf(gid)][0]};});
+      .then(function(r){if(!r.ok)throw Error('catalogue');return r.json();})
+      .then(function(d){return {results:Array.isArray(d.results)?d.results:[],genre:pair[0]};});
   });
   Promise.all(promises).then(function(results){
     var seen=new Set();var items=[];
     results.forEach(function(r){
       r.results.forEach(function(m){
-        if(seenIds.has(m.id)||seen.has(m.id))return;
+        if(!m||typeof m.id!=='number'||!Number.isSafeInteger(m.id)||m.id<=0||seenIds.has(String(m.id))||seen.has(m.id))return;
+        var title=typeof m.title==='string' && m.title.trim() || typeof m.name==='string' && m.name.trim();
+        if(!title)return;
         seen.add(m.id);
-        items.push({id:m.id,title:m.title||m.name,poster:m.poster_path,year:(m.release_date||m.first_air_date||'').slice(0,4),vote:m.vote_average,genre:r.genre});
+        var date=typeof m.release_date==='string'?m.release_date:'';
+        var vote=Number.isFinite(m.vote_average) && m.vote_average>=0 && m.vote_average<=10?m.vote_average:null;
+        items.push({id:m.id,title:title,poster:m.poster_path,year:/^\d{4}(?:-|$)/.test(date)?date.slice(0,4):'',vote:vote,genre:r.genre});
       });
     });
-    items=items.sort(function(a,b){return b.vote-a.vote;}).slice(0,12);
+    items=items.sort(function(a,b){return (b.vote==null?-1:b.vote)-(a.vote==null?-1:a.vote);}).slice(0,12);
     if(!items.length){el.innerHTML='<div style="color:var(--dim);font-family:DM Mono,monospace;font-size:11px">Рекомендации недоступны</div>';return;}
-    el.innerHTML=items.map(function(m){
-      var ps=m.poster?'background-image:url(https://image.tmdb.org/t/p/w200'+m.poster+')':'background:#111';
-      return '<div class="reco-card" onclick="window.location.href=\'/?media=movie-'+m.id+'\'" title="'+escHtml(m.title)+'">'
-        +'<div class="reco-poster" style="'+ps+'"></div>'
-        +'<div class="reco-info">'
-          +'<div class="reco-title">'+escHtml(m.title)+'</div>'
-          +'<div class="reco-meta">'+m.year+' · '+m.vote.toFixed(1)+'</div>'
-          +'<div class="reco-reason">'+escHtml(m.genre)+'</div>'
-        +'</div>'
-      +'</div>';
-    }).join('');
+    var cards=document.createDocumentFragment();
+    items.forEach(function(m){
+      var card=document.createElement('a');card.className='reco-card';
+      card.href='cinema.html?media=movie-'+m.id;card.title=m.title;
+      var poster=document.createElement('div');poster.className='reco-poster';
+      if(typeof m.poster==='string' && /^\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(m.poster)){
+        poster.style.backgroundImage='url("https://image.tmdb.org/t/p/w200'+m.poster+'")';
+      }
+      var info=document.createElement('div');info.className='reco-info';
+      function label(cls,value){var child=document.createElement('div');child.className=cls;child.textContent=value;info.appendChild(child);}
+      label('reco-title',m.title);
+      label('reco-meta',[m.year,m.vote==null?'':m.vote.toFixed(1)].filter(Boolean).join(' · '));
+      label('reco-reason',m.genre);
+      card.append(poster,info);cards.appendChild(card);
+    });
+    el.replaceChildren(cards);
   }).catch(function(){
     el.innerHTML='<div style="color:var(--dim);font-family:DM Mono,monospace;font-size:11px">Ошибка загрузки рекомендаций</div>';
   });

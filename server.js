@@ -10,18 +10,42 @@ const { WebSocketServer, WebSocket } = require('ws');
 
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
-app.use(express.json());
-// Serve static files — works both locally (public/) and on Render
+const { archiveSeal, reviewView, signedBody, normalizeReview } = require('./museum-signing.cjs');
+const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.set('Content-Security-Policy', "base-uri 'self'; object-src 'none'");
+  const containsSignatures = req.path.startsWith('/api/reviews/') ||
+    (req.path.startsWith('/api/games/') && req.path.endsWith('/reviews'));
+  if (containsSignatures || req.path.startsWith('/api/auth/') || req.path.startsWith('/api/profile/') || req.headers.authorization) {
+    res.set('Cache-Control', 'private, no-store');
+  }
+  next();
+});
+app.use(express.json({ limit: '100kb' }));
+
+// Only browser-facing files are mounted; the deployment directory also contains server code.
 const publicDir = require('fs').existsSync(path.join(__dirname, 'public'))
   ? path.join(__dirname, 'public')
   : __dirname;
-app.use(express.static(publicDir));
+const pages = ['index', 'archive', 'cinema', 'game', 'cultural-wing', 'music',
+  'literature', 'personal-wing', 'collector-wing', 'research-wing'];
+const rootAssets = ['responsive.css', 'museum-rooms.css', 'museum-entry.js', 'museum-media-link.js',
+  'museum-seal-folio.svg', 'museum-seal-orbit.svg', 'museum-seal-index.svg',
+  ...['music', 'literature', 'personal-wing', 'collector-wing', 'research-wing'].flatMap(base => [base + '.css', base + '.js'])];
+const publicFiles = [...pages.map(base => base + '.html'), ...rootAssets,
+  ...['background.js', 'content.js', 'manifest.json', 'popup.html', 'popup.js'].map(name => 'extension/' + name)];
+for (const name of publicFiles) app.get('/' + name, (req, res) => res.sendFile(path.join(publicDir, name)));
+app.use('/museum-assets', express.static(path.join(publicDir, 'museum-assets'), {
+  dotfiles: 'deny', index: false, redirect: false,
+}));
 
 // ─── DB CONNECTION ────────────────────────────────────────────────────────────
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log('MongoDB connected'))
-  .catch(err => console.error('MongoDB error:', err));
+  .catch(() => console.error('MongoDB connection unavailable'));
 
 // ─── SCHEMAS ──────────────────────────────────────────────────────────────────
 
@@ -72,7 +96,7 @@ function genCode() {
 
 // In-memory state per room:
 // rooms[code] = { clients: Map<ws, { username, isHost }>, state: { paused, time, updatedAt } }
-const rooms = {};
+const rooms = Object.create(null);
 
 function getRoom(code) {
   if (!rooms[code]) rooms[code] = { clients: new Map(), state: { paused: true, time: 0, updatedAt: Date.now() } };
@@ -108,11 +132,12 @@ wss.on('connection', (ws) => {
   ws.on('message', (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
+    if (!msg || typeof msg !== 'object') return;
 
     // ── JOIN ──────────────────────────────────────────────────────────────────
     if (msg.type === 'join') {
       const { code, username } = msg;
-      if (!code || !username) return;
+      if (typeof code !== 'string' || !/^[A-Z0-9]{6}$/i.test(code) || typeof username !== 'string' || !username || username.length > 64) return;
       currentCode = code.toUpperCase();
       currentUser = username;
 
@@ -246,63 +271,58 @@ function auth(req, res, next) {
 
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { username, email, password, signatureData } = req.body;
-    if (!username || !email || !password)
-      return res.status(400).json({ error: 'Все поля обязательны' });
-    if (password.length < 6)
-      return res.status(400).json({ error: 'Минимум 6 символов' });
-
-    console.log('REGISTER BODY:', req.body);
-
-const exists = await User.findOne({
-  $or: [{ email }, { username }]
-});
-
-console.log('FOUND USER:', exists);
-
-if (exists) {
-  return res.status(400).json({
-    error: 'Пользователь уже существует'
-  });
-}
+    const { username: rawName, email: rawEmail, password } = req.body || {};
+    const username = typeof rawName === 'string' ? rawName.trim() : '';
+    const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+    if (!username || username.length > 32 || /[\u0000-\u001f\u007f]/u.test(username))
+      return res.status(400).json({ error: 'Имя наблюдателя: от 1 до 32 символов' });
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email))
+      return res.status(400).json({ error: 'Укажите корректную почту' });
+    if (typeof password !== 'string' || password.length < 6 || Buffer.byteLength(password, 'utf8') > 72)
+      return res.status(400).json({ error: 'Пароль: минимум 6 символов, максимум 72 байта' });
+    if (!signedBody(req.body))
+      return res.status(400).json({ error: 'Подтвердите договор архивной печатью. Обновите страницу, если видите поле для рисунка.' });
+    if (await User.exists({ $or: [{ email }, { username }] }))
+      return res.status(400).json({ error: 'Пользователь уже существует' });
     const hash = await bcrypt.hash(password, 12);
-    const user = await User.create({ username, email, password: hash, signatureData: signatureData || null });
+    const _id = new mongoose.Types.ObjectId();
+    const user = await User.create({ _id, username, email, password: hash, signatureData: archiveSeal(_id) });
     const token = jwt.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET, { expiresIn: '30d' });
     res.json({ token, user: { id: user._id, username: user.username, avatar: user.avatar } });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    if (e.code === 11000) return res.status(400).json({ error: 'Пользователь уже существует' });
+    res.status(500).json({ error: 'Регистрация сейчас недоступна' });
   }
 });
 
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
-    const user = await User.findOne({ email });
+    const { email, password } = req.body || {};
+    if (typeof email !== 'string' || typeof password !== 'string')
+      return res.status(400).json({ error: 'Неверный email или пароль' });
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
     if (!user || !(await bcrypt.compare(password, user.password)))
       return res.status(400).json({ error: 'Неверный email или пароль' });
 
     const token = jwt.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET, { expiresIn: '30d' });
     res.json({ token, user: { id: user._id, username: user.username, avatar: user.avatar } });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
 app.get('/api/auth/me', auth, async (req, res) => {
-  const user = await User.findById(req.user.id).select('-password');
-  res.json(user);
+  try {
+    const user = await User.findById(req.user.id).select('-password -signatureData');
+    res.json(user ? { ...user.toObject(), signatureData: archiveSeal(user._id) } : null);
+  } catch {
+    res.status(500).json({ error: 'Не удалось прочитать профиль' });
+  }
 });
 
-// Return only the signature hash (first 200 chars of base64) so client can compare
-// Full signature returned for canvas comparison
-app.get('/api/auth/signature', auth, async (req, res) => {
-  try {
-    const user = await User.findById(req.user.id).select('signatureData');
-    if (!user || !user.signatureData) return res.json({ signatureData: null });
-    res.json({ signatureData: user.signatureData });
-  } catch(e) {
-    res.status(500).json({ error: e.message });
-  }
+// Account-only compatibility endpoint; historical drawings are never transmitted.
+app.get('/api/auth/signature', auth, (req, res) => {
+  res.json({ signatureData: archiveSeal(req.user.id) });
 });
 
 // ─── TMDB PROXY ───────────────────────────────────────────────────────────────
@@ -339,7 +359,7 @@ app.get('/api/media/trending', async (req, res) => {
       tv:     tv.results?.slice(0, 12) || []
     });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -374,7 +394,7 @@ app.get('/api/media/genres/:type', async (req, res) => {
       animation:   animation.results?.slice(0, 20) || []
     });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -393,7 +413,7 @@ app.get('/api/media/catalogue/:type', async (req, res) => {
     const data = await tmdb(`/discover/${endpoint}?${qs}`);
     res.json({ results: data.results || [], total_pages: data.total_pages || 1, page: data.page || 1 });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -406,7 +426,6 @@ app.get('/api/media/imdb/:type/:id', async (req, res) => {
     const extIds = await tmdbRaw(`/${type}/${id}/external_ids`);
     const imdbId = extIds.imdb_id;
 
-    console.log(`[IMDb] type=${type} id=${id} imdbId=${imdbId} OMDB_KEY=${process.env.OMDB_KEY ? 'set' : 'MISSING'}`);
 
     if (!imdbId) return res.json({ imdbRating: null, reason: 'no_imdb_id' });
     if (!process.env.OMDB_KEY) return res.json({ imdbRating: null, reason: 'no_omdb_key' });
@@ -415,13 +434,11 @@ app.get('/api/media/imdb/:type/:id', async (req, res) => {
     const r = await fetch(omdbUrl);
     const d = await r.json();
 
-    console.log(`[IMDb] OMDB response: Response=${d.Response} imdbRating=${d.imdbRating} Error=${d.Error}`);
 
     const rating = d.imdbRating && d.imdbRating !== 'N/A' ? parseFloat(d.imdbRating) : null;
     res.json({ imdbRating: rating, imdbId });
   } catch (e) {
-    console.error('[IMDb] error:', e.message);
-    res.json({ imdbRating: null, error: e.message });
+    res.json({ imdbRating: null, error: 'Оценка IMDb временно недоступна' });
   }
 });
 
@@ -448,7 +465,7 @@ app.get('/api/media/:type/:id/criteria-avg', async (req, res) => {
 
     res.json({ criteria, avgTotal, count: reviews.length });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -467,7 +484,7 @@ app.get('/api/media/scores', async (req, res) => {
     });
     res.json(map);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -482,7 +499,7 @@ app.get('/api/media/search', async (req, res) => {
       .slice(0, 12);
     res.json(results);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -506,7 +523,7 @@ app.get('/api/media/:type/:id', async (req, res) => {
 
     res.json({ ...detail, credits, ourScore: avgScore, reviewCount: reviews.length });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -535,7 +552,13 @@ app.get('/api/criteria/:type', (req, res) => {
 
 app.post('/api/reviews', auth, async (req, res) => {
   try {
-    const { tmdbId, mediaType, criteria, comment, signatureData } = req.body;
+    if (!signedBody(req.body)) return res.status(400).json({ error: 'Заверьте запись архивной печатью' });
+    const { mediaType } = req.body;
+    const tmdbId = typeof req.body.tmdbId === 'number' || typeof req.body.tmdbId === 'string' ? Number(req.body.tmdbId) : NaN;
+    const entry = normalizeReview(req.body, typeof mediaType === 'string' && Object.hasOwn(CRITERIA, mediaType) ? CRITERIA[mediaType] : null);
+    if (!Number.isSafeInteger(tmdbId) || tmdbId <= 0 || !entry)
+      return res.status(400).json({ error: 'Проверьте материал, оценки и длину комментария (до 6000 символов)' });
+    const { criteria, comment } = entry;
 
     const existing = await Review.findOne({ userId: req.user.id, tmdbId, mediaType });
     if (existing) return res.status(400).json({ error: 'Вы уже оценили это произведение' });
@@ -545,11 +568,11 @@ app.post('/api/reviews', auth, async (req, res) => {
       userId: req.user.id,
       username: req.user.username,
       tmdbId, mediaType, criteria, comment, totalScore,
-      signatureData: signatureData || null
+      signatureData: archiveSeal(req.user.id)
     });
-    res.json(review);
+    res.json(reviewView(review));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -558,15 +581,17 @@ app.put('/api/reviews/:id', auth, async (req, res) => {
     const review = await Review.findOne({ _id: req.params.id, userId: req.user.id });
     if (!review) return res.status(404).json({ error: 'Не найдено' });
 
-    const { criteria, comment, signatureData } = req.body;
+    if (!signedBody(req.body)) return res.status(400).json({ error: 'Заверьте запись архивной печатью' });
+    const entry = normalizeReview(req.body, CRITERIA[review.mediaType]);
+    if (!entry) return res.status(400).json({ error: 'Проверьте оценки и длину комментария (до 6000 символов)' });
+    const { criteria, comment } = entry;
     review.criteria   = criteria;
     review.comment    = comment;
     review.totalScore = calcTotal(criteria);
-    if (signatureData) review.signatureData = signatureData;
     await review.save();
-    res.json(review);
+    res.json(reviewView(review));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -575,7 +600,7 @@ app.delete('/api/reviews/:id', auth, async (req, res) => {
     await Review.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
     res.json({ ok: true });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -585,9 +610,9 @@ app.get('/api/reviews/:type/:id', async (req, res) => {
       tmdbId: Number(req.params.id),
       mediaType: req.params.type
     }).sort({ createdAt: -1 });
-    res.json(reviews);
+    res.json(reviews.map(reviewView));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -608,7 +633,7 @@ app.get('/api/profile/reviews', auth, async (req, res) => {
         if (r.mediaType === 'game') {
           const data = await rawg(`/games/${r.tmdbId}`);
           return {
-            ...r.toObject(),
+            ...reviewView(r),
             title:            data.name,
             background_image: data.background_image,
             year:             (data.released || '').slice(0, 4)
@@ -616,19 +641,19 @@ app.get('/api/profile/reviews', auth, async (req, res) => {
         } else {
           const data = await tmdb(`/${r.mediaType}/${r.tmdbId}`);
           return {
-            ...r.toObject(),
+            ...reviewView(r),
             title:  data.title || data.name,
             poster: data.poster_path,
             year:   (data.release_date || data.first_air_date || '').slice(0, 4)
           };
         }
       } catch {
-        return r.toObject();
+        return reviewView(r);
       }
     }));
     res.json(enriched);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -675,19 +700,19 @@ app.get('/api/profile/archive', auth, async (req, res) => {
           director:   director || null
         };
       } catch {
-        return { ...r.toObject(), title: '???', year: '', genres: [], genreIds: [], director: null };
+        return { ...reviewView(r), title: '???', year: '', genres: [], genreIds: [], director: null };
       }
     }));
     res.json(enriched);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
 // Public profile — filtered by archive type
 app.get('/api/profile/:username', async (req, res) => {
   try {
-    const user = await User.findOne({ username: req.params.username }).select('-password -email');
+    const user = await User.findOne({ username: req.params.username }).select('_id username avatar createdAt');
     if (!user) return res.status(404).json({ error: 'Observer не найден' });
 
     const filter = { userId: user._id };
@@ -702,16 +727,16 @@ app.get('/api/profile/:username', async (req, res) => {
       try {
         if (r.mediaType === 'game') {
           const data = await rawg(`/games/${r.tmdbId}`);
-          return { ...r.toObject(), title: data.name, background_image: data.background_image, year: (data.released || '').slice(0,4) };
+          return { ...reviewView(r), title: data.name, background_image: data.background_image, year: (data.released || '').slice(0,4) };
         } else {
           const data = await tmdb(`/${r.mediaType}/${r.tmdbId}`);
-          return { ...r.toObject(), title: data.title || data.name, poster: data.poster_path };
+          return { ...reviewView(r), title: data.title || data.name, poster: data.poster_path };
         }
-      } catch { return r.toObject(); }
+      } catch { return reviewView(r); }
     }));
-    res.json({ user, reviews: enriched });
+    res.json({ user: { ...user.toObject(), signatureData: archiveSeal(user._id) }, reviews: enriched });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
 
@@ -727,7 +752,7 @@ app.get('/api/rooms', auth, async (req, res) => {
       members: rooms[r.code] ? rooms[r.code].clients.size : 0
     }));
     res.json(enriched);
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // Create room
@@ -737,7 +762,7 @@ app.post('/api/rooms', auth, async (req, res) => {
     do { code = genCode(); tries++; } while (await Room.exists({ code }) && tries < 10);
     const room = await Room.create({ code, hostId: req.user.id, hostName: req.user.username, title: req.body.title || '' });
     res.json({ code: room.code });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // Get room info (public — used for join verification)
@@ -746,7 +771,7 @@ app.get('/api/rooms/:code', async (req, res) => {
     const room = await Room.findOne({ code: req.params.code.toUpperCase() });
     if (!room) return res.status(404).json({ error: 'Комната не найдена' });
     res.json({ code: room.code, title: room.title, members: rooms[room.code]?.clients.size || 0 });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // Delete room
@@ -754,7 +779,7 @@ app.delete('/api/rooms/:code', auth, async (req, res) => {
   try {
     await Room.findOneAndDelete({ code: req.params.code.toUpperCase(), hostId: req.user.id });
     res.json({ ok: true });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // ─── RAWG API (GAMES) ─────────────────────────────────────────────────────────
@@ -780,7 +805,7 @@ app.get('/api/games/trending', async (req, res) => {
       exclude_additions: true,
     });
     res.json(normalizeGames(data.results));
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // Catalogue with genre/sort/year/search filters
@@ -798,7 +823,7 @@ app.get('/api/games/catalogue', async (req, res) => {
     if (year_from) params.dates = `${year_from}-01-01,${year_to || new Date().getFullYear()}-12-31`;
     const data = await rawg('/games', params);
     res.json({ results: normalizeGames(data.results), total_pages: Math.ceil((data.count || 0) / 24) });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // Game reviews
@@ -806,8 +831,8 @@ app.get('/api/games/:id/reviews', async (req, res) => {
   try {
     const reviews = await Review.find({ tmdbId: Number(req.params.id), mediaType: 'game' })
       .sort({ createdAt: -1 });
-    res.json(reviews);
-  } catch(e) { res.status(500).json({ error: e.message }); }
+    res.json(reviews.map(reviewView));
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // Game scores for a batch of IDs
@@ -823,7 +848,7 @@ app.get('/api/games/scores', async (req, res) => {
         : null;
     });
     res.json(result);
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // Game search
@@ -833,7 +858,7 @@ app.get('/api/games/search', async (req, res) => {
     if (!q) return res.json([]);
     const data = await rawg('/games', { search: q, page_size: 8, exclude_additions: true });
     res.json(normalizeGames(data.results));
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // Game detail
@@ -853,7 +878,7 @@ app.get('/api/games/:id', async (req, res) => {
       ourScore: avgScore,
       reviewCount: reviews.length,
     });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // Game criteria-avg for compare
@@ -872,7 +897,7 @@ app.get('/api/games/:id/criteria-avg', async (req, res) => {
       ? parseFloat((reviews.reduce((s,r) => s + r.totalScore, 0) / reviews.length).toFixed(2))
       : null;
     res.json({ criteria, avgTotal, count: reviews.length });
-  } catch(e) { res.status(500).json({ error: e.message }); }
+  } catch(e) { res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' }); }
 });
 
 // Normalize RAWG game → shape similar to TMDB for reuse
@@ -906,7 +931,14 @@ app.get('/game', (req, res) => {
 });
 
 app.get('*', (req, res) => {
+  if (req.path.startsWith('/api/') || req.path.startsWith('/museum-assets/') || req.path.includes('.')) return res.sendStatus(404);
   res.sendFile(path.join(publicDir, 'index.html'));
+});
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const code = err.status === 413 ? 413 : err.status === 400 ? 400 : err.status === 404 ? 404 : 500;
+  return res.status(code).json({ error: { 400: 'Некорректный запрос', 404: 'Не найдено', 413: 'Запрос слишком велик', 500: 'Сервис временно недоступен' }[code] });
 });
 
 const PORT = process.env.PORT || 3000;

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090909"><meta name="description" content="Фонотека THE ARCHIVE. Альбомы, слушательские маршруты и личный журнал прослушиваний.">
+<title>Фонотека · THE ARCHIVE</title><link rel="stylesheet" href="music.css"><script defer src="music.js"></script>
+</head>
+<body>
+<a href="#content" class="skip">К содержанию</a>
+<header class="mast"><a href="index.html" class="brand">THE ARCHIVE<span class="brand-dot"></span></a><span class="mast-sep"></span><a href="cultural-wing.html" class="back">← <span>Культурное крыло</span></a><span class="mast-id">CW / MU</span></header>
+<main id="content">
+<section class="hero" aria-labelledby="hero-title">
+ <div class="hero-type"><div class="eyebrow"><i></i> КУЛЬТУРНОЕ КРЫЛО / ЗАЛ ЗВУКА</div><h1 id="hero-title">Фонотека<span>.</span></h1>
+ <p>Пластинки и паузы между ними. Сохрани не только то, что звучало, но и то, что осталось после.</p>
+ <a href="#shelves" class="jump"><span>↓</span> К стеллажу</a></div>
+ <div class="hero-art" aria-hidden="true"><div class="record-print"><div class="grooves"><div class="record-label">MU<br><b>●</b></div></div><div class="record-meta"><span>SOUND<br>ARCHIVE</span><span>⅓<br>RPM</span></div></div><span class="art-caption">FIG. 01 / ЭТЮД ДЛЯ ПЛАСТИНКИ</span></div>
+</section>
+<section class="shelves" id="shelves" aria-label="Стеллаж и журнал">
+<div class="tabs"><button class="tab selected" id="catalog-tab" aria-pressed="true" aria-controls="catalog">Каталог</button><button class="tab" id="journal-tab" aria-pressed="false" aria-controls="journal">Мой журнал <span id="journal-count">00</span></button></div>
+<section id="catalog" aria-label="Каталог фонотеки">
+ <div class="section-head"><div class="eyebrow"><i></i> ОТКРЫТЫЙ ФОНД / 01</div><h2>Стеллаж альбомов</h2><p>Авторская подборка. Открой карточку, чтобы выбрать, с чего слушать.</p></div>
+ <div class="filters"><label>Поиск<input type="search" id="search" maxlength="160" placeholder="Альбом, артист или трек"></label><label>Жанр<select id="genre"><option value="">Все жанры</option></select></label><label>Порядок<select id="order"><option value="shelf">По шифру</option><option value="recent">Сначала новые</option><option value="early">Сначала ранние</option><option value="alpha">По названию</option></select></label></div>
+ <div class="list-meta"><span>НОМЕР / ЭКСПОНАТ</span><span id="count" role="status"></span></div>
+ <div id="titles" class="covers"></div><div class="empty" id="empty-catalog" hidden><h3>Такой записи нет на стеллаже.</h3><p>Сбрось фильтры или внеси прослушивание своего альбома.</p><button id="clear" class="secondary">Сбросить фильтры</button> <button id="custom-empty" class="secondary">Записать свой альбом</button></div>
+</section>
+<section id="journal" hidden aria-labelledby="journal-title">
+ <div class="section-head"><div class="eyebrow"><i></i> ЛИЧНЫЙ ФОНД / 02</div><h2 id="journal-title">Журнал прослушиваний</h2><p>Что звучало именно у тебя. Записи хранятся только в этом браузере, не публикуются и не синхронизируются с аккаунтом.</p></div>
+ <div class="journal-ops"><button class="primary" id="new-entry">+ Записать прослушивание</button><button class="secondary" id="export" hidden>Скачать копию JSON ↓</button><button class="secondary" id="import">Загрузить копию JSON ↑</button><input id="import-file" type="file" accept=".json,application/json" hidden aria-label="Выбрать копию журнала"></div>
+ <div id="journal-list"></div>
+</section>
+</section>
+<noscript><p class="empty">Каталогу и журналу нужен JavaScript. <a href="cultural-wing.html">Вернуться в культурное крыло</a></p></noscript>
+</main>
+<footer><span>THE ARCHIVE / MUSICA</span><a href="cultural-wing.html">← В культурное крыло</a></footer>
+<dialog id="detail" aria-labelledby="detail-title"><div class="dialog-shell"><div class="dialog-bar"><span id="detail-code"></span><button class="close" type="button" aria-label="Закрыть карточку">×</button></div><div id="detail-content"></div></div></dialog>
+<dialog id="editor" aria-labelledby="edit-title"><div class="dialog-shell"><div class="dialog-bar"><span>ЧАСТНАЯ КАРТОТЕКА / MU</span><button class="close" type="button" aria-label="Закрыть запись">×</button></div>
+<h2 id="edit-title">Новое прослушивание</h2><p class="muted">Только в этом браузере. Оценка и заметка необязательны.</p>
+<form id="entry-form"><div class="form-pair"><label>Исполнитель<input name="artist" maxlength="100" required placeholder="Имя артиста"></label><label>Альбом<input name="title" maxlength="150" required placeholder="Название релиза"></label></div>
+<label>Дата прослушивания<input name="date" type="date" required></label>
+<fieldset><legend><label class="inline"><input name="rated" type="checkbox"> Поставить оценку</label></legend><div class="score-fields" hidden>
+<label>Звук <span>40 %</span><input type="number" name="sound" min="0" max="10" step="1" value="8" inputmode="numeric"></label><label>Композиция <span>35 %</span><input type="number" name="craft" min="0" max="10" step="1" value="8" inputmode="numeric"></label><label>Отклик <span>25 %</span><input type="number" name="echo" min="0" max="10" step="1" value="8" inputmode="numeric"></label><p class="formula">От 0 до 10 по каждому критерию. Итог: <output id="score">80 / 100</output></p>
+</div></fieldset><label>След от прослушивания<textarea name="note" maxlength="1600" rows="3" placeholder="Что запомнилось? Где ты это слушал?"></textarea></label>
+<p id="form-error" class="error" role="alert"></p><div class="actions"><button type="submit" class="primary">Сохранить запись</button><button type="button" class="secondary close-action">Отмена</button></div>
+</form></div></dialog>
+<dialog id="confirm-delete" aria-labelledby="delete-title"><div class="dialog-shell"><div class="dialog-bar"><span>ЖУРНАЛ / УДАЛЕНИЕ</span><button class="close" aria-label="Закрыть">×</button></div><h2 id="delete-title">Удалить запись?</h2><p id="delete-name"></p><p class="muted">Вернуть её из журнала не получится. Сам альбом останется в каталоге.</p><div class="actions"><button class="primary close-action">Оставить</button><button class="secondary" id="remove-yes">Удалить</button></div></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body></html>
