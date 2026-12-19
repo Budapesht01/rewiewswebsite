@@ -1,13 +1,20 @@
 :root {
   color-scheme: dark;
-  --bg: #090909;
-  --ink: #f2f2ef;
-  --muted: #a19f99;
-  --line: #31312e;
-  --gold: #d5c3a0;
-  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --sans: Arial, Helvetica, sans-serif;
-  --pad: clamp(18px, 5vw, 76px);
+}
+.personal-register {
+  --bg: var(--film-black, #080808);
+  --ink: var(--film-white, #f2f2f0);
+  --muted: #a4a4a1;
+  --dim: var(--film-dim, #888);
+  --line: var(--film-line, #222);
+  --edge: #393939;
+  --mono: var(--film-mono, "DM Mono", ui-monospace, Menlo, Consolas, monospace);
+  --sans: var(--film-sans, "DM Sans", system-ui, sans-serif);
+  --display: var(--film-display, "Bebas Neue", "Arial Narrow", "Liberation Sans Narrow", sans-serif);
+  --pad: clamp(16px, 4vw, 42px);
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--sans);
 }
 * {
   box-sizing: border-box;
@@ -16,9 +23,7 @@
   display: none !important;
 }
 html {
-  background: var(--bg);
-  color: var(--ink);
-  font: 16px/1.5 var(--sans);
+  background: #080808;
   scroll-behavior: smooth;
   scroll-padding-top: 12px;
 }
@@ -56,7 +61,8 @@ button {
   border-radius: 0;
   padding: 10px 16px;
   min-height: 44px;
-  font: 12px/1.35 var(--mono);
+  font: 400 11px/1.35 var(--mono);
+  letter-spacing: 0.045em;
 }
 button:hover,
 .quiet:hover,
@@ -69,7 +75,7 @@ button:disabled {
   cursor: not-allowed;
 }
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 ::selection {
@@ -86,9 +92,8 @@ figure {
 main,
 .bar,
 footer {
-  max-width: 1450px;
-  margin: auto;
-  padding-inline: var(--pad);
+  width: min(calc(100% - var(--pad) * 2), 1036px);
+  margin-inline: auto;
 }
 .bar,
 footer {
@@ -97,30 +102,33 @@ footer {
   align-items: center;
   gap: 12px;
 }
+.station-header {
+  border-block-end: 1px solid var(--line);
+}
 .bar {
-  height: 74px;
-  border-bottom: 1px solid var(--line);
+  min-height: 60px;
 }
 .wordmark {
   display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font: 800 15px/1 var(--sans);
-  letter-spacing: 0.07em;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  font: 400 28px/0.92 var(--display);
+  letter-spacing: 0.12em;
   text-decoration: none;
 }
-.wordmark i {
-  width: 14px;
-  height: 17px;
-  border-left: 3px double var(--ink);
-  border-right: 4px solid var(--ink);
-  transform: skew(-12deg);
+.wordmark small {
+  color: var(--muted);
+  font: 400 8px/1 var(--mono);
+  letter-spacing: 0.25em;
+  margin-top: 3px;
 }
 .quiet,
 .code,
 .tag {
-  font: 10.5px/1.5 var(--mono);
-  letter-spacing: 0.11em;
+  font: 400 10px/1.5 var(--mono);
+  letter-spacing: 0.14em;
 }
 .quiet {
   display: inline-flex;
@@ -128,7 +136,7 @@ footer {
   min-height: 44px;
   text-decoration: none;
   color: var(--muted);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.07em;
 }
 .code {
   color: var(--muted);
@@ -141,53 +149,78 @@ footer {
 }
 .flag:before {
   content: "";
-  width: 18px;
+  width: 15px;
   height: 1px;
-  background: var(--gold);
+  background: var(--dim);
+  flex-shrink: 0;
 }
 .hero {
   isolation: isolate;
   display: grid;
-  grid-template-columns: 1.55fr 0.75fr;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 0.35fr);
   align-items: center;
-  gap: 25px;
-  padding-block: clamp(40px, 6.3vw, 96px) clamp(36px, 5.6vw, 84px);
+  column-gap: clamp(16px, 5vw, 90px);
+  padding-block: clamp(55px, 8.5vw, 104px) clamp(55px, 7.4vw, 94px);
 }
-h1 {
-  font-size: clamp(68px, 8.5vw, 139px);
-  font-weight: 600;
-  letter-spacing: -0.086em;
-  line-height: 0.87;
-  margin: 24px 0 25px;
+.hero .flag {
+  letter-spacing: 0.28em;
 }
-h1 em {
-  font-style: normal;
-  color: var(--ink);
+.hero .flag::before {
+  display: none;
+}
+.hero h1 {
+  font: 400 clamp(58px, 8.2vw, 118px) / 0.93 var(--display);
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  margin: 14px 0 17px;
+}
+.hero h1 span {
+  white-space: nowrap;
+}
+.hero-subtitle {
+  font: 500 17px/1.3 var(--sans);
 }
 .lead {
-  font-size: clamp(14px, 1.3vw, 19px);
+  font: 400 13px/1.6 var(--mono);
   color: var(--muted);
-  line-height: 1.45;
-  letter-spacing: -0.015em;
+  max-width: 49ch;
+  margin-top: 8px;
 }
 .dial {
   justify-self: end;
-  text-align: center;
-  width: min(22vw, 284px);
+  width: min(100%, 208px);
   position: relative;
+  border-block: 1px solid var(--line);
+  padding-block: 8px;
+}
+.dial:before,
+.dial:after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 1px;
+  background: var(--dim);
+  top: -1px;
+}
+.dial:before {
+  left: 0;
+}
+.dial:after {
+  right: 0;
 }
 .dial svg {
-  width: 100%;
+  width: min(100%, 172px);
   height: auto;
   display: block;
+  margin-inline: auto;
+  filter: grayscale(1);
 }
+.dial-header,
 .dial figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
   font-size: 9px;
-  white-space: nowrap;
-  letter-spacing: 0.14em;
-}
-.dial figcaption span {
-  color: var(--gold);
 }
 .sectionhead {
   border-top: 1px solid var(--line);
@@ -214,10 +247,10 @@ h1 em {
 .period h2,
 .settings h2,
 dialog h2 {
-  font-size: clamp(37px, 5.3vw, 84px);
+  font-size: clamp(34px, 4.5vw, 66px);
   line-height: 1.04;
-  font-weight: 500;
-  letter-spacing: -0.066em;
+  font-weight: 400;
+  letter-spacing: -0.05em;
 }
 .sub {
   color: var(--muted);
@@ -262,12 +295,12 @@ dialog h2 {
   cursor: pointer;
 }
 .month-label:focus-within {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--ink);
 }
 .tools {
   justify-content: space-between;
   gap: 12px;
-  padding: 13px 0;
+  padding: 10px 0;
   border-block: 1px solid var(--line);
 }
 .switch {
@@ -278,7 +311,8 @@ dialog h2 {
   color: var(--muted);
 }
 .switch [aria-pressed="true"] {
-  border-color: #585853;
+  border-color: var(--edge);
+  background: #111;
   color: var(--ink);
 }
 .bright {
@@ -288,7 +322,7 @@ dialog h2 {
   font-weight: bold;
 }
 .bright:hover {
-  background: #dcdcd7;
+  background: #dcdcdc;
   color: #111;
 }
 .searchbar {
@@ -310,9 +344,9 @@ dialog h2 {
 dialog input,
 dialog select,
 dialog textarea {
-  background: #101010;
+  background: #111;
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 0;
   min-height: 44px;
   width: 100%;
@@ -326,12 +360,12 @@ dialog textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #91908d;
+  color: #a1a19f;
 }
 .empty {
   padding: clamp(28px, 5vw, 70px) clamp(16px, 4vw, 48px);
-  background: #101010;
-  border: 1px solid var(--line);
+  background: #0c0c0c;
+  border-block: 1px solid var(--line);
   position: relative;
 }
 .empty:before,
@@ -376,8 +410,8 @@ textarea::placeholder {
   padding-inline: 4px;
 }
 .sample {
-  border: 1px solid #625840;
-  color: var(--gold);
+  border: 1px solid var(--edge);
+  color: var(--ink);
   padding: 4px 12px;
   display: flex;
   align-items: center;
@@ -387,7 +421,7 @@ textarea::placeholder {
   margin-bottom: 14px;
 }
 .sample button {
-  color: var(--gold);
+  color: var(--ink);
 }
 .group {
   display: grid;
@@ -396,8 +430,8 @@ textarea::placeholder {
   border-top: 1px solid var(--line);
 }
 .group-heading {
-  font: 500 clamp(20px, 2.4vw, 34px) / 1.08 var(--sans);
-  letter-spacing: -0.045em;
+  font: 400 clamp(18px, 2.15vw, 28px) / 1.12 var(--sans);
+  letter-spacing: -0.035em;
   padding: 8px 10px 12px 0;
   overflow-wrap: anywhere;
 }
@@ -418,7 +452,7 @@ textarea::placeholder {
 }
 .entry .code {
   font-size: 9px;
-  color: var(--gold);
+  color: var(--ink);
 }
 .entry h4 {
   font-size: clamp(18px, 2vw, 28px);
@@ -432,7 +466,7 @@ textarea::placeholder {
   max-width: 72ch;
   font-size: 15px;
   line-height: 1.55;
-  color: #c7c7c2;
+  color: #c7c7c5;
 }
 .entry button,
 .entry a {
@@ -500,10 +534,10 @@ details[open] summary:after {
 .check input {
   width: 17px;
   height: 17px;
-  accent-color: var(--gold);
+  accent-color: var(--ink);
 }
 footer {
-  min-height: 75px;
+  min-height: 64px;
   border-top: 1px solid var(--line);
 }
 .skip {
@@ -519,7 +553,7 @@ footer {
   top: 12px;
 }
 dialog {
-  border: 1px solid #5b5b54;
+  border: 1px solid #444;
   background: #101010;
   color: var(--ink);
   width: min(540px, calc(100% - 24px));
@@ -594,7 +628,7 @@ dialog textarea {
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - 32px);
-  background: #eeede6;
+  background: #eeeeec;
   color: #111;
   border: 1px solid #444;
   padding: 10px 16px;
@@ -602,37 +636,42 @@ dialog textarea {
   font: 13px/1.5 var(--mono);
   z-index: 8;
 }
-@media (min-width: 1451px) {
-  main,
-  .bar,
-  footer {
-    border-inline: 1px solid #191919;
-  }
-}
 @media (max-width: 690px) {
   .bar {
-    height: 57px;
+    min-height: 54px;
+  }
+  .wordmark {
+    font-size: 23px;
   }
   .hero {
-    grid-template-columns: minmax(0, 1fr) minmax(99px, 27%);
-    gap: 8px;
-    padding-block: 35px 36px;
-  }
-  .dial {
-    width: 100%;
-    align-self: center;
-  }
-  .dial figcaption {
-    font-size: 7px;
-    letter-spacing: 0.025em;
-    white-space: normal;
+    grid-template-columns: minmax(0, 1fr) minmax(88px, 29%);
+    gap: 12px;
+    padding-block: 39px 44px;
   }
   .hero h1 {
-    font-size: clamp(58px, 11.8vw, 80px);
-    margin: 17px 0;
+    font-size: clamp(39px, 10.5vw, 63px);
+    margin-block: 11px 12px;
+  }
+  .hero h1 span {
+    display: block;
+  }
+  .hero-subtitle {
+    font-size: 15px;
   }
   .lead {
-    font-size: 13px;
+    font-size: 12px;
+    max-width: 32ch;
+  }
+  .dial {
+    padding-block: 6px;
+  }
+  .dial-header,
+  .dial figcaption {
+    font-size: 8px;
+    letter-spacing: 0.04em;
+  }
+  .dial figcaption span:last-child {
+    display: none;
   }
   .period {
     align-items: flex-start;
@@ -682,10 +721,8 @@ dialog textarea {
     grid-template-columns: minmax(0, 1fr) 83px;
   }
   .hero h1 {
-    font-size: 56px;
-  }
-  .dial figcaption {
-    font-size: 6px;
+    font-size: clamp(31px, 11vw, 39px);
+    letter-spacing: 0.015em;
   }
   .period .pagers {
     margin-left: 0;
@@ -800,7 +837,7 @@ dialog textarea {
 }
 .draft-origin {
   margin-top: 12px;
-  color: var(--gold);
+  color: var(--ink);
 }
 @media (max-width: 550px) {
   .source-grid {

@@ -79,7 +79,15 @@ function showRows(){
  if(!c.items.length){s.append(placeholder('ОПИСЬ / 000','Здесь будет первый экспонат','Добавь его название, происхождение и главное: какую историю он хранит.'));return;}
  const result=rows(c,$('find-item').value,$('kind-filter').value,$('sort').value);
  if(!result.length){s.append(placeholder('ПОИСК / 000','Ничего не найдено','Попробуй другое слово или сними фильтр.','Сбросить фильтры',()=>{resetFilters();showRows();}));return;}
- for(const i of result){const b=button('',()=>itemDetail(c,i),'object-row'),ico=el('span','thumb',KINDS[i.type][1]),copy=el('span','row-text');ico.setAttribute('aria-hidden','true');copy.append(el('strong','',i.title),el('small','',[KINDS[i.type][0],i.author,i.when].filter(Boolean).join(' · ')));b.append(ico,copy,el('span','row-code',(i.star?'★ ':'')+'№ '+fmt(i.seq)));s.append(b);}
+ for(const i of result){
+ const b=button('',()=>itemDetail(c,i),'object-row'),copy=el('span','row-text');
+ const meta=el('span','row-meta'),serial=el('span','row-code','A–'+fmt(i.seq)),kind=el('span','row-kind','// '+KINDS[i.type][0]);
+ const open=el('span','row-open','↗');open.setAttribute('aria-hidden','true');
+ meta.append(serial,kind);if(i.star)meta.append(el('span','row-star','Избранное'));
+ copy.append(el('strong','',i.title));
+ const fields=[i.author,i.when].filter(Boolean).join(' · ');if(fields)copy.append(el('small','',fields));
+ b.append(meta,copy,open);s.append(b);
+ }
 }
 for(const [k,v] of Object.entries(KINDS))$('kind-filter').append(option(k,v[0]));
 $('find-item').oninput=showRows;$('kind-filter').onchange=showRows;$('sort').onchange=showRows;

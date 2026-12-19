@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090909"><meta name="description" content="Фонотека THE ARCHIVE. Альбомы, слушательские маршруты и личный журнал прослушиваний.">
-<title>Фонотека · THE ARCHIVE</title><link rel="stylesheet" href="music.css"><script defer src="music.js"></script>
+<title>Фонотека · THE ARCHIVE</title><link rel="stylesheet" href="music.css"><link rel="stylesheet" href="cinema-language.css"><script defer src="music.js"></script>
 </head>
-<body>
+<body class="cinema-language music-room">
 <a href="#content" class="skip">К содержанию</a>
-<header class="mast"><a href="index.html" class="brand">THE ARCHIVE<span class="brand-dot"></span></a><span class="mast-sep"></span><a href="cultural-wing.html" class="back">← <span>Культурное крыло</span></a><span class="mast-id">CW / MU</span></header>
+<header class="mast cinema-rail"><a href="index.html" class="brand cinema-wordmark">THE ARCHIVE<span class="brand-dot"></span></a><span class="mast-sep"></span><a href="cultural-wing.html" class="back">← <span>Культурное крыло</span></a><span class="mast-id">C—04 / MU</span></header>
 <main id="content">
 <section class="hero" aria-labelledby="hero-title">
- <div class="hero-type"><div class="eyebrow"><i></i> КУЛЬТУРНОЕ КРЫЛО / ЗАЛ ЗВУКА</div><h1 id="hero-title">Фонотека<span>.</span></h1>
+ <div class="hero-type"><div class="eyebrow cinema-kicker"><i></i> ФОНОТЕКА / КУЛЬТУРНОЕ КРЫЛО</div><h1 class="cinema-title" id="hero-title" aria-label="Music Archive. Фонотека"><span>MUSIC</span><span>ARCHIVE<span class="hero-period">.</span></span></h1>
  <p>Пластинки и паузы между ними. Сохрани не только то, что звучало, но и то, что осталось после.</p>
  <a href="#shelves" class="jump"><span>↓</span> К стеллажу</a></div>
  <div class="hero-art" aria-hidden="true"><div class="record-print"><div class="grooves"><div class="record-label">MU<br><b>●</b></div></div><div class="record-meta"><span>SOUND<br>ARCHIVE</span><span>⅓<br>RPM</span></div></div><span class="art-caption">FIG. 01 / ЭТЮД ДЛЯ ПЛАСТИНКИ</span></div>
@@ -21,7 +21,8 @@
  <div class="section-head"><div class="eyebrow"><i></i> ОТКРЫТЫЙ ФОНД / 01</div><h2>Стеллаж альбомов</h2><p>Авторская подборка. Открой карточку, чтобы выбрать, с чего слушать.</p></div>
  <div class="filters"><label>Поиск<input type="search" id="search" maxlength="160" placeholder="Альбом, артист или трек"></label><label>Жанр<select id="genre"><option value="">Все жанры</option></select></label><label>Порядок<select id="order"><option value="shelf">По шифру</option><option value="recent">Сначала новые</option><option value="early">Сначала ранние</option><option value="alpha">По названию</option></select></label></div>
  <div class="list-meta"><span>НОМЕР / ЭКСПОНАТ</span><span id="count" role="status"></span></div>
- <div id="titles" class="covers"></div><div class="empty" id="empty-catalog" hidden><h3>Такой записи нет на стеллаже.</h3><p>Сбрось фильтры или внеси прослушивание своего альбома.</p><button id="clear" class="secondary">Сбросить фильтры</button> <button id="custom-empty" class="secondary">Записать свой альбом</button></div>
+ <div class="cover-guide"><p>Кнопка «Обложка» раскрывает оригинал из iTunes Store. По запросу Apple получает IP-адрес и номер издания, но не данные журнала.</p><label class="inline cover-option"><input id="cover-hover" type="checkbox"> При наведении и фокусе</label></div>
+ <div id="titles" class="covers cinema-grid"></div><div class="empty" id="empty-catalog" hidden><h3>Такой записи нет на стеллаже.</h3><p>Сбрось фильтры или внеси прослушивание своего альбома.</p><button id="clear" class="secondary">Сбросить фильтры</button> <button id="custom-empty" class="secondary">Записать свой альбом</button></div>
 </section>
 <section id="journal" hidden aria-labelledby="journal-title">
  <div class="section-head"><div class="eyebrow"><i></i> ЛИЧНЫЙ ФОНД / 02</div><h2 id="journal-title">Журнал прослушиваний</h2><p>Что звучало именно у тебя. Записи хранятся только в этом браузере, не публикуются и не синхронизируются с аккаунтом.</p></div>
@@ -31,7 +32,7 @@
 </section>
 <noscript><p class="empty">Каталогу и журналу нужен JavaScript. <a href="cultural-wing.html">Вернуться в культурное крыло</a></p></noscript>
 </main>
-<footer><span>THE ARCHIVE / MUSICA</span><a href="cultural-wing.html">← В культурное крыло</a></footer>
+<footer><span>THE ARCHIVE / MUSICA</span><a href="cultural-wing.html">← В культурное крыло</a></footer><p class="brand-credit">iTunes Store is a service mark of Apple Inc., registered in the U.S. and other countries.</p>
 <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-shell"><div class="dialog-bar"><span id="detail-code"></span><button class="close" type="button" aria-label="Закрыть карточку">×</button></div><div id="detail-content"></div></div></dialog>
 <dialog id="editor" aria-labelledby="edit-title"><div class="dialog-shell"><div class="dialog-bar"><span>ЧАСТНАЯ КАРТОТЕКА / MU</span><button class="close" type="button" aria-label="Закрыть запись">×</button></div>
 <h2 id="edit-title">Новое прослушивание</h2><p class="muted">Только в этом браузере. Оценка и заметка необязательны.</p>

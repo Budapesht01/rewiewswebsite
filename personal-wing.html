@@ -3,30 +3,46 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#090909" />
+    <meta name="theme-color" content="#080808" />
+    <meta name="description" content="Мой месяц: личная хронология музея жизни THE ARCHIVE." />
+    <meta name="referrer" content="same-origin" />
     <title>Личный архив · THE ARCHIVE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+      referrerpolicy="no-referrer"
+    />
     <link rel="stylesheet" href="personal-wing.css" />
+    <link rel="stylesheet" href="cinema-language.css" />
     <script defer src="literature-titles.js"></script>
     <script defer src="personal-wing.js"></script>
   </head>
-  <body>
+  <body class="cinema-language personal-register">
     <a class="skip" href="#folio">К записям месяца</a>
-    <header class="bar">
-      <a class="wordmark" href="index.html"><i aria-hidden="true"></i>THE ARCHIVE</a
-      ><a href="index.html#wings" class="quiet">← Все крылья</a>
+    <header class="station-header">
+      <nav class="bar" aria-label="Навигация музея">
+        <a class="wordmark cinema-wordmark" href="index.html"
+          ><span>THE ARCHIVE</span><small>PERSONAL / 02</small></a
+        >
+        <a href="index.html#wings" class="quiet">← Все крылья</a>
+      </nav>
     </header>
     <main>
       <section class="hero" aria-labelledby="page-title">
         <div class="hero-type">
-          <p class="code flag">02 / PERSONAL WING</p>
-          <h1 id="page-title">Личный<br /><em>архив.</em></h1>
+          <p class="code flag">// WING 02</p>
+          <h1 id="page-title" lang="en">Personal <span>Wing</span></h1>
+          <p class="hero-subtitle">Личный архив</p>
           <p class="lead">
-            Не только то, что вы смотрели и читали.<br />Ещё и то, куда ходили и о чём думали.
+            Что смотрели и читали, куда ходили и о чём думали. Всё это можно собрать на одной странице месяца.
           </p>
         </div>
-        <figure class="dial">
+        <figure class="dial" aria-label="Схема: отметки на шкале показывают дни с записями">
+          <div class="dial-header code"><span>FIG. 02</span><span>MONTH</span></div>
           <svg id="dial" viewBox="0 0 270 270" aria-hidden="true" focusable="false"></svg>
-          <figcaption class="code">РИС. 02 <span>/</span> СЛЕДЫ ДНЕЙ</figcaption>
+          <figcaption class="code"><span>ШКАЛА ДНЕЙ</span><span>ЛИСТ / МЕСЯЦ</span></figcaption>
         </figure>
       </section>
       <noscript
@@ -36,7 +52,7 @@
       >
       <section id="folio" aria-labelledby="period-title">
         <div class="sectionhead">
-          <span class="code flag">01 / ХРОНОЛОГИЯ</span><span id="mode" class="code tag">ЛИЧНЫЕ ЗАПИСИ</span>
+          <span class="code flag">01 / МОЙ МЕСЯЦ</span><span id="mode" class="code tag">ЛИЧНЫЕ ЗАПИСИ</span>
         </div>
         <div class="period">
           <div>
@@ -76,8 +92,8 @@
             <span>Из других залов</span><span id="source-count" class="code tag">НЕ ПОДКЛЮЧЕНЫ</span>
           </summary>
           <p>
-            Показывать на этой странице. Подключение не копирует записи в дневник и не отправляет их на
-            сервер.
+            Локальные записи остаются в браузере и не копируются в дневник. Оценки загружаются из вашего
+            профиля только по запросу.
           </p>
           <div class="source-grid">
             <label class="check"
@@ -169,7 +185,8 @@
       </section>
     </main>
     <footer>
-      <a class="wordmark" href="index.html">THE ARCHIVE</a><span class="code">PERSONAL WING · 02</span>
+      <span class="code">THE ARCHIVE / PERSONAL WING · 02</span
+      ><a class="quiet" href="index.html#wings">В главный зал ↙</a>
     </footer>
     <dialog id="editor" aria-labelledby="editor-title" aria-describedby="entry-storage">
       <form id="entry-form">

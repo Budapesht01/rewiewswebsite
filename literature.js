@@ -48,13 +48,57 @@
     sv("path",{d:"M474 164 Q500 174 541 165",stroke:"#1c2019","stroke-width":2,fill:"none"},svg);sv("circle",{cx:463,cy:158,r:2.6,fill:"#e3d7ab"},svg);
     const guides=sv("g",{fill:"none",stroke:"#b3a17c","stroke-width":.85},svg);sv("path",{d:"M466 154l33-71h69m-190 100-23 76H239M41 49h10m-5-5v10M588 243h10m-5-5v10",opacity:.8},guides);
     [[570,83,"01"],[226,260,"02"],[30,294,"FIG. I  /  CETACEA"],[469,294,"SECTION: LONGITUDINAL"]].forEach(([x,y,t])=>{const n=sv("text",{x,y,fill:"#b7b09c","font-family":"monospace","font-size":8,"letter-spacing":1},svg);n.textContent=t;});}
-  function mark(i){const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","graphic");svg.setAttribute("aria-hidden","true");svg.setAttribute("viewBox","0 0 220 75");svg.setAttribute("preserveAspectRatio","xMinYMid meet");const g=sv("g",{fill:"none",stroke:"#b0a186","stroke-width":.83},svg);let j;
-    if(i%5===0){for(j=0;j<15;j++)sv("path",{d:"M2 "+(24+j*2)+" Q41 "+(8+j*4)+" 81 "+(27+j*2)+" T161 "+(20+j*2)+" T211 "+(22+j*2)},g);}
-    else if(i%5===1){for(j=0;j<15;j++)sv("ellipse",{cx:73+j*3,cy:37,rx:12+j*2,ry:30-j*.28,transform:"rotate("+(-34+j*.8)+" "+(73+j*3)+" 37)"},g);}
-    else if(i%5===2){for(j=0;j<13;j++)sv("path",{d:"M"+(22+j*5)+" 62l35-48 54 "+(4+j*2)+" -36 38z"},g);}
-    else if(i%5===3){for(j=0;j<13;j++)sv("path",{d:"M"+(17+j*4)+" 62V"+(19+j*1.6)+"l55 -14 30 12v"+(43-j*1.2)},g);}
-    else{for(j=0;j<15;j++)sv("path",{d:"M"+(8+j*4)+" 64 Q"+(75+j*5)+" "+(-8+j*.9)+" "+(155+j*3)+" 41"},g);}
-    sv("path",{d:"M2 68h204",stroke:"#44433a","stroke-width":.5,"stroke-dasharray":"2 5"},svg);return svg;}
+  // Original cover plates; the archival frame handles monochrome and focus/touch reveal.
+  const inks=[
+    ["#14262a","#adc9cd"],["#22312d","#a4c0ac"],["#382a32","#d6aebf"],["#292132","#b8a4c9"],
+    ["#332c27","#d5bc8d"],["#202d2e","#b1c6b7"],["#212937","#b2c7d7"],["#361d24","#c28c98"],
+    ["#2b2e26","#b9c597"],["#2e2a35","#bdaccd"],["#3a2a27","#c4a49a"],["#24312d","#a4bbad"],
+    ["#2c2333","#bea1c8"],["#273034","#b2c1c3"],["#282828","#b8b8b8"]
+  ];
+  function mark(i){
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("class","graphic cinema-art");
+    svg.setAttribute("aria-hidden","true");svg.setAttribute("viewBox","0 0 220 330");
+    svg.setAttribute("preserveAspectRatio","xMidYMid slice");
+    const [ground,ink]=inks[i]||inks[14], phase=(i%4)*3;
+    sv("rect",{width:220,height:330,fill:ground},svg);
+    sv("rect",{x:12,y:26,width:196,height:275,fill:"none",stroke:ink,"stroke-width":.6,opacity:.38},svg);
+    const guides=sv("g",{fill:"none",stroke:ink,"stroke-width":.45,opacity:.22},svg);
+    for(let n=0;n<11;n++){
+      const d=23+n*17;
+      sv("path",{d:"M"+d+" 45v241 M17 "+(42+n*24)+"h186"},guides);
+    }
+    const g=sv("g",{fill:"none",stroke:ink,"stroke-width":.95},svg);
+    const path=(d,j)=>sv("path",{d,opacity:j%5===0?.95:.63,"stroke-width":j%5===0?1.35:.8},g);
+    const ellipse=(cx,cy,rx,ry,angle,j)=>sv("ellipse",{cx,cy,rx,ry,transform:"rotate("+angle+" "+cx+" "+cy+")",opacity:j%4===0?.93:.62},g);
+    switch(i%7){
+      case 0:
+        for(let j=0;j<21;j++)path("M18 "+(78+j*7)+" Q62 "+(24+j*12+phase)+" 109 "+(120+j*5)+" T202 "+(87+j*7),j);
+        break;
+      case 1:
+        for(let j=0;j<23;j++)ellipse(110+(j-11)*.87,164,9+j*3,98-j*.8,-34+j*(.9+phase*.06),j);
+        break;
+      case 2:
+        for(let j=0;j<18;j++)path("M"+(25+j*4)+" 242l25 "+(-125+j*2)+" "+(38+j*2)+" "+(-42+phase)+" 47 "+(50+j*1.1)+" "+(-34-j*2)+" 95Z",j);
+        break;
+      case 3:
+        for(let j=0;j<20;j++)path("M"+(25+j*3.1)+" 249V"+(102+j*2)+"l"+(82-j*3)+" "+(-58+j*1.5)+" "+(85-j*3.2)+" "+(58-j*1.1)+"v"+(147-j*4.2),j);
+        break;
+      case 4:
+        for(let j=0;j<24;j++)path("M"+(20+j*3.1)+" 262 Q"+(53+j*6.9)+" "+(23+j*.5+phase)+" "+(194-j*.8)+" "+(102+j*5),j);
+        break;
+      case 5:
+        for(let j=0;j<21;j++){
+          const r=13+j*3.3;ellipse(111,157,r,r,-20,j);
+          if(j%3===0)path("M110 157 L"+(110+Math.cos(j*.46)*r)+" "+(157+Math.sin(j*.46)*r)+" l"+(16-j*.6)+" 12",j);
+        }
+        break;
+      default:
+        for(let j=0;j<19;j++)ellipse(49+j*6.65,137+j*2.7,11+j*.75,63-j*1.45,-23+j*2.1,j);
+    }
+    sv("path",{d:"M23 52h12m-6-6v12m155 218h12m-6-6v12M23 291h174",stroke:ink,"stroke-width":.6,"stroke-dasharray":"2 4",opacity:.54},svg);
+    return svg;
+  }
   const triggers=new WeakMap();
   function open(d){triggers.set(d,document.activeElement);d.showModal();document.documentElement.style.overflow="hidden";d.scrollTop=0;}
   document.querySelectorAll("dialog").forEach(d=>{d.querySelector(".dismiss").addEventListener("click",()=>d.close());d.addEventListener("close",()=>{document.documentElement.style.overflow="";const b=triggers.get(d);if(b?.isConnected)b.focus({preventScroll:true});else (shelf?$("tab-shelf"):$("tab-all")).focus({preventScroll:true});});});
@@ -64,7 +108,20 @@
     if(sort==="az")rows.sort((a,b)=>a.title.localeCompare(b.title,"ru"));if(sort==="recent"||sort==="early")rows.sort((a,b)=>a.year==null?Number(b.year!=null):b.year==null?-1:(sort==="recent"?b.year-a.year:a.year-b.year));
     $("grid").replaceChildren();$("shelf-n").textContent=String(Object.keys(recs).length);$("count").textContent="ЗАПИСЕЙ: "+String(rows.length).padStart(2,"0");$("local-notice").hidden=!shelf&&state.ok;$("local-notice").textContent=state.ok?"Твои записи хранятся только в этом браузере, без привязки к аккаунту. Очистка данных сайта удалит их.":"Локальное хранилище недоступно. Каталог работает; сохранить запись сейчас не получится.";
     if(!rows.length){const p=el("div","empty");const filtering=Boolean(q||genre);p.append(el("strong","",filtering?"Совпадений нет":shelf?"Полка пока пуста":"Опись пуста"),el("p","",filtering?"Попробуй другой запрос или сбрось фильтры.":"Открой книгу в каталоге и оставь первую читательскую отметку."));const b=el("button","outline",filtering?"Сбросить фильтры":"Открыть каталог");b.type="button";b.onclick=()=>filtering?reset():setShelf(false);p.append(b);$("grid").append(p);return;}
-    rows.forEach(b=>{const card=el("button","book");card.type="button";card.setAttribute("aria-label","Открыть: "+b.title);const h=el("span","book-top");h.append(el("span","",b.custom?"PERSONAL":"LIT / "+b.id.slice(1)),el("span","",b.year||"БЕЗ ГОДА"));const center=el("span");center.append(mark(b.i),el("strong","book-title",b.title),el("span","book-author",b.author));const f=el("span","book-bot");f.append(el("span","",recs[b.id]?statuses[recs[b.id].status]:b.genre),el("span","","↗"));card.append(h,center,f);card.onclick=()=>show(b);$("grid").append(card);});}
+    rows.forEach(b=>{
+      const card=el("button","book");
+      card.type="button";card.setAttribute("aria-label","Открыть: "+b.title);
+      const poster=el("span","book-poster cinema-frame"), h=el("span","book-top"), index=el("span","book-index",b.custom?"EX LIBRIS":"LITERATURE ARCHIVE");
+      h.append(el("span","",b.custom?"PERSONAL":"LIT / "+b.id.slice(1)),el("span","",b.year||"БЕЗ ГОДА"));
+      h.setAttribute("aria-hidden","true");index.setAttribute("aria-hidden","true");
+      poster.append(mark(b.i),h,index);
+      const caption=el("span","book-caption"), f=el("span","book-bot"), arrow=el("span","","↗");
+      arrow.setAttribute("aria-hidden","true");
+      f.append(el("span","",recs[b.id]?statuses[recs[b.id].status]:b.genre),arrow);
+      caption.append(el("strong","book-title",b.title),el("span","book-author",b.author),f);
+      card.append(poster,caption);card.onclick=()=>show(b);$("grid").append(card);
+    });
+  }
   function show(b){current=b;const r=state.records[b.id];$("record-title").textContent=b.title;$("record-code").textContent=b.custom?"PRIVATE / EX LIBRIS":"ФОРМУЛЯР / LIT."+b.id.slice(1);$("record-byline").textContent=[b.author,b.year,b.genre].filter(Boolean).join(" · ");$("record-copy").textContent=b.copy;$("record-links").replaceChildren();
     if(!b.custom){const src=el("a","","Книга в Project Gutenberg ↗");src.href="https://www.gutenberg.org/ebooks/"+b.pg;src.target="_blank";src.rel="noopener noreferrer";const diary=el("a","","В личную хронологию →");diary.href="personal-wing.html#"+new URLSearchParams({kind:"book",title:b.title,ref:b.id}).toString();$("record-links").append(src,diary);}
     $("status").value=r?.status||"want";$("day").value=r?.day||today();$("score").value=r?.score??"";$("note").value=r?.note||"";$("form-msg").textContent="";$("remove-box").hidden=true;$("remove").hidden=!r;open($("record"));}

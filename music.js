@@ -75,14 +75,14 @@ function read(){
 function refresh(){try{journalRows=read().entries;readFault=''}catch(e){readFault=e.message;journalRows=[]}get('journal-count').textContent=readFault?'?':pad(journalRows.length);if(active==='journal')drawJournal()}
 function write(action){try{const doc=read();action(doc.entries);localStorage.setItem(KEY,JSON.stringify(doc));refresh();return true}catch(e){const msg=e.name==='QuotaExceededError'?'Память браузера заполнена. Скачай резервную копию журнала.':e.message.startsWith('Не удалось')||e.message.startsWith('Запись уже')?e.message:'Сохранение недоступно. Проверь разрешение браузера на хранение данных.';if(editor.open)get('form-error').textContent=msg;else toast(msg);return false}}
 function toast(msg){const t=get('toast');clearTimeout(toastTimer);t.textContent=msg;toastTimer=setTimeout(()=>{t.textContent=''},4400)}
-function select(which){active=which;catalog.hidden=which!=='catalog';journal.hidden=which!=='journal';for(const id of ['catalog','journal']){const t=get(id+'-tab');t.classList.toggle('selected',which===id);t.setAttribute('aria-pressed',String(which===id))}if(which==='journal')refresh()}
+function select(which){if(which!=='catalog')clearPreview();active=which;catalog.hidden=which!=='catalog';journal.hidden=which!=='journal';for(const id of ['catalog','journal']){const t=get(id+'-tab');t.classList.toggle('selected',which===id);t.setAttribute('aria-pressed',String(which===id))}if(which==='journal')refresh()}
 function draw(){
  const text=fold(search.value),sel=genre.value;
  const a=data.filter(x=>(!sel||x.genre===sel) && fold([x.artist,x.title,x.track,x.genre,x.year,code(x)].join(' ')).includes(text));
  if(order.value==='recent')a.sort((x,y)=>y.year-x.year||x.n-y.n);
  else if(order.value==='early')a.sort((x,y)=>x.year-y.year||x.n-y.n);
  else if(order.value==='alpha')a.sort((x,y)=>x.title.localeCompare(y.title,'ru',{sensitivity:'base'}));
- const grid=get('titles');grid.replaceChildren();for(const x of a){const b=btn('',()=>showDetail(x),'record-card');b.setAttribute('aria-label','Открыть: '+x.artist+' · '+x.title);b.append(art(x),node('span','card-title',x.title),node('span','card-sub',x.artist),node('span','card-foot',x.year+'  /  '+x.genre));grid.append(b)}
+ clearPreview();const grid=get('titles');grid.replaceChildren(...a.map(albumTile));
  get('count').textContent='Найдено: '+a.length+' из '+data.length;get('empty-catalog').hidden=!!a.length;
 }
 function matchEdition(doc,x,id) {
@@ -109,36 +109,110 @@ async function coverBlob(response) {
   if(total>MAX_ART_BYTES){await reader.cancel();throw Error('artwork')}parts.push(value)}}finally{reader.releaseLock()}
  if(!total)throw Error('artwork');return new Blob(parts,{type:'image/jpeg'});
 }
+// Cache only validated public lookup metadata for this page session, never any cover bytes.
+const verified=new Map(), option=get('cover-hover');
+async function loadStoreEdition(x,signal){
+ const id=editions[x.id];if(!Number.isSafeInteger(id))throw Error('edition');
+ const external={credentials:'omit',mode:'cors',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal};
+ let edition=verified.get(id);
+ if(!edition||Date.now()-edition.stamp>600000){
+  const lookup=new URL(ITUNES_LOOKUP);lookup.searchParams.set('id',id);lookup.searchParams.set('country','us');lookup.searchParams.set('entity','album');
+  const res=await fetch(lookup,external);if(!res.ok)throw Error('lookup');
+  edition={...matchEdition(await res.json(),x,id),stamp:Date.now()};verified.set(id,edition);
+ }
+ const blob=await coverBlob(await fetch(edition.image,external));
+ if(signal.aborted)throw Error('aborted');
+ const url=URL.createObjectURL(blob),img=node('img','itunes-cover'),badge=node('img');
+ const release=()=>URL.revokeObjectURL(url);
+ signal.addEventListener('abort',release,{once:true});
+ try {
+  img.width=100;img.height=100;img.alt='Обложка издания «'+x.title+'»';img.src=url;
+  badge.width=131;badge.height=38;badge.alt='Открыть издание в iTunes Store';badge.src=BADGE_SRC;
+  await Promise.all([img.decode(),badge.decode()]);
+  if(signal.aborted)throw Error('aborted');
+  const go=node('a','itunes-badge');go.href=edition.store;go.rel='noopener noreferrer';go.target='_blank';go.append(badge);
+  return {img,go};
+ }catch(e){release();signal.removeEventListener('abort',release);throw e}
+}
+let scheduled=null,preview=null,lastAutoStart=0;
+function clearPreview(){
+ if(scheduled){clearTimeout(scheduled.timer);scheduled=null}
+ if(preview){const prior=preview;preview=null;prior.work?.abort();prior.tile.root.classList.remove('has-preview','preview-wait','preview-error');
+  prior.tile.panel.hidden=true;prior.tile.panel.replaceChildren();prior.tile.status.textContent='';
+  prior.tile.toggle.setAttribute('aria-expanded','false');prior.tile.toggle.setAttribute('aria-label','Показать обложку: '+prior.tile.x.title);
+  prior.tile.toggle.textContent='Обложка'}
+}
+function considerPreview(tile){
+ if(!option.checked||detail.open||preview?.pinned||preview?.tile===tile||scheduled?.tile===tile)return;
+ clearPreview();
+ const timer=setTimeout(()=>{if(scheduled?.tile!==tile)return;scheduled=null;lastAutoStart=Date.now();openTilePreview(tile,false)},Math.max(420,1300-(Date.now()-lastAutoStart)));
+ scheduled={tile,timer};
+}
+function leavePreview(tile){
+ if(scheduled?.tile===tile || preview?.tile===tile && !preview.pinned)clearPreview();
+}
+async function openTilePreview(tile,pinned){
+ if(detail.open||active!=='catalog')return;
+ if(preview?.tile===tile && !tile.root.classList.contains('preview-error')){
+  if(pinned && !preview.pinned){preview.pinned=true;return}
+  if(pinned)clearPreview();return;
+ }
+ clearPreview();const work=new AbortController(),session={tile,pinned,work};preview=session;
+ tile.root.classList.add('preview-wait');tile.status.textContent='Загружаем обложку…';
+ const timer=setTimeout(()=>work.abort(),6500);
+ try{
+  const {img,go}=await loadStoreEdition(tile.x,work.signal);
+  if(preview!==session)return;
+  tile.panel.replaceChildren(img,go);tile.panel.hidden=false;tile.root.classList.add('has-preview');
+  tile.toggle.setAttribute('aria-expanded','true');tile.toggle.setAttribute('aria-label','Скрыть обложку: '+tile.x.title);
+  tile.toggle.textContent='Скрыть';tile.status.textContent='Обложка загружена.';
+ }catch(e){
+  if(preview!==session)return;
+  tile.root.classList.add('preview-error');tile.status.textContent='Обложка недоступна.';
+ }finally{clearTimeout(timer);if(preview===session)tile.root.classList.remove('preview-wait')}
+}
+function albumTile(x){
+ const root=node('article','album-tile cinema-frame cinema-frame--square');
+ const main=btn('',()=>showDetail(x),'record-card');main.setAttribute('aria-label','Открыть: '+x.artist+' · '+x.title);
+ const artBox=art(x,false);artBox.classList.add('cinema-art');
+ const overlay=node('span','album-caption');overlay.append(node('span','card-title',x.title),node('span','card-sub',x.artist),node('span','card-foot',x.year+' / '+x.genre));
+ main.append(artBox,node('span','album-grain'),overlay,node('span','card-idx',code(x)));
+ const panel=node('div','album-preview'),status=node('p','album-status'),toggle=btn('Обложка',()=>openTilePreview(tile,true),'album-toggle');
+ panel.id='catalog-cover-'+x.id;panel.hidden=true;toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
+ toggle.setAttribute('aria-label','Показать обложку: '+x.title);status.setAttribute('role','status');
+ const tile={root,x,main,toggle,panel,status};
+ root.append(main,toggle,panel,status);
+ root.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&matchMedia('(hover:hover)').matches)considerPreview(tile)});
+ root.addEventListener('pointerleave',()=>{if(!root.querySelector(':focus-visible'))leavePreview(tile)});
+ root.addEventListener('focusin',e=>{if(e.target===main && main.matches(':focus-visible'))considerPreview(tile)});
+ root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget) && !root.matches(':hover'))leavePreview(tile)});
+ return root;
+}
+option.addEventListener('change',()=>{if(!option.checked)clearPreview()});
+get('titles').addEventListener('keydown',e=>{if(e.key==='Escape'&&(preview||scheduled)){
+ const trigger=preview?.tile.toggle||scheduled?.tile.toggle;clearPreview();trigger?.focus();e.preventDefault()
+}});
 let closeEdition=()=>{};
 function storeEdition(x){
- const id=editions[x.id];if(!Number.isSafeInteger(id))return node('div');
+ if(!Number.isSafeInteger(editions[x.id]))return node('div');
  const block=node('section','itunes-block'),panel=node('div','itunes-panel'),status=node('p','footnote artwork-status');
  const toggle=btn('Показать обложку из iTunes Store',show,'secondary');
  panel.id='itunes-edition';panel.hidden=true;toggle.setAttribute('aria-controls',panel.id);
  toggle.setAttribute('aria-expanded','false');status.setAttribute('role','status');
  block.append(toggle,node('p','footnote','По нажатию iTunes получает IP и публичный номер издания, но не данные журнала.'),status,panel);
- let url='',controller=null;
- function clear(){controller?.abort();controller=null;if(url){URL.revokeObjectURL(url);url=''}panel.replaceChildren();panel.hidden=true}
+ let controller=null;
+ function clear(){controller?.abort();controller=null;panel.replaceChildren();panel.hidden=true}
  closeEdition=clear;
  async function show(){
   if(controller && toggle.getAttribute('aria-busy')==='true')return;
   if(!panel.hidden){clear();toggle.setAttribute('aria-expanded','false');toggle.textContent='Показать обложку из iTunes Store';status.textContent='';return}
   clear();toggle.setAttribute('aria-disabled','true');toggle.setAttribute('aria-busy','true');status.textContent='Запрашиваем обложку в iTunes Store…';
   const work=controller=new AbortController(),timeout=setTimeout(()=>work.abort(),6500);
-  const external={credentials:'omit',mode:'cors',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal:work.signal};
   try{
-   const lookup=new URL(ITUNES_LOOKUP);lookup.searchParams.set('id',id);lookup.searchParams.set('country','us');lookup.searchParams.set('entity','album');
-   const res=await fetch(lookup,external);if(!res.ok)throw Error('lookup');
-   const edition=matchEdition(await res.json(),x,id);
-   const blob=await coverBlob(await fetch(edition.image,external));
-   if(controller!==work||work.signal.aborted)throw Error('timeout');
-   url=URL.createObjectURL(blob);
-   const img=node('img','itunes-cover');img.width=100;img.height=100;img.alt='Обложка издания «'+x.title+'»';img.src=url;
-   const badge=node('img');badge.width=131;badge.height=38;badge.alt='Открыть издание в iTunes Store';badge.src=BADGE_SRC;
-   await Promise.all([img.decode(),badge.decode()]);
-   if(controller!==work||work.signal.aborted)throw Error('timeout');
-   const copy=node('div','itunes-copy'),go=node('a','itunes-badge');go.href=edition.store;go.rel='noopener noreferrer';go.target='_blank';go.append(badge);
-   copy.append(node('p','code','ИЗДАНИЕ / США'),node('p','itunes-title',x.title+' · '+x.artist),go,node('p','footnote','Обложка предоставлена iTunes Store. iTunes Store is a trademark of Apple Inc., registered in the U.S. and other countries and regions.'));
+   const {img,go}=await loadStoreEdition(x,work.signal);
+   if(controller!==work)return;
+   const copy=node('div','itunes-copy');
+   copy.append(node('p','code','ИЗДАНИЕ / США'),node('p','itunes-title',x.title+' · '+x.artist),go,node('p','footnote','Обложка предоставлена iTunes Store.'));
    panel.replaceChildren(img,copy);panel.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.textContent='Скрыть обложку';status.textContent='Обложка загружена.';
   }catch(e){if(controller!==work)return;clear();status.textContent='Обложка недоступна. Архивная иллюстрация и карточка остались на месте.'}
   finally{clearTimeout(timeout);toggle.removeAttribute('aria-disabled');toggle.removeAttribute('aria-busy')}
@@ -146,7 +220,7 @@ function storeEdition(x){
  return block;
 }
 function showDetail(x){
- get('detail-code').textContent='ЭКСПОНАТ '+code(x);const c=get('detail-content'),summary=node('div','detail-top'),tags=node('div'),h=node('h2','',x.title);h.id='detail-title';tags.append(node('div','code',x.year+' / '+x.genre),h,node('p','',x.artist));summary.append(art(x,false),tags);
+ clearPreview();get('detail-code').textContent='ЭКСПОНАТ '+code(x);const c=get('detail-content'),summary=node('div','detail-top'),tags=node('div'),h=node('h2','',x.title);h.id='detail-title';tags.append(node('div','code',x.year+' / '+x.genre),h,node('p','',x.artist));summary.append(art(x,false),tags);
  const note=node('div','catalogue-note');note.append(node('div','eyebrow','ТОЧКА ВХОДА'),node('p','',x.track),node('div','eyebrow','НА ЧТО ОБРАТИТЬ ВНИМАНИЕ'),node('p','note-copy',x.prompt));
  const source=node('a','source','Страница релиза у артиста или издателя ↗');source.href=x.source;source.target='_blank';source.rel='noopener noreferrer';
  const acts=node('div','actions'),timeline=node('a','secondary','В хронологию');timeline.href='personal-wing.html#'+new URLSearchParams({kind:'music',title:x.artist+' · '+x.title,ref:x.id}).toString();acts.append(btn('Записать прослушивание',()=>{detail.close();openEditor(null,x)},'primary'),timeline);
