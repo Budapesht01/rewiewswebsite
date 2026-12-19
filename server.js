@@ -801,26 +801,6 @@ app.get('/api/games/catalogue', async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-// Game detail
-app.get('/api/games/:id', async (req, res) => {
-  try {
-    const [detail, screenshots, reviews] = await Promise.all([
-      rawg(`/games/${req.params.id}`),
-      rawg(`/games/${req.params.id}/screenshots`).catch(() => ({ results: [] })),
-      Review.find({ tmdbId: Number(req.params.id), mediaType: 'game' }),
-    ]);
-    const avgScore = reviews.length
-      ? parseFloat((reviews.reduce((s,r) => s + r.totalScore, 0) / reviews.length).toFixed(2))
-      : null;
-    res.json({
-      ...normalizeGame(detail),
-      screenshots: (screenshots.results || []).slice(0, 6).map(s => s.image),
-      ourScore: avgScore,
-      reviewCount: reviews.length,
-    });
-  } catch(e) { res.status(500).json({ error: e.message }); }
-});
-
 // Game reviews
 app.get('/api/games/:id/reviews', async (req, res) => {
   try {
@@ -853,6 +833,26 @@ app.get('/api/games/search', async (req, res) => {
     if (!q) return res.json([]);
     const data = await rawg('/games', { search: q, page_size: 8, exclude_additions: true });
     res.json(normalizeGames(data.results));
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// Game detail
+app.get('/api/games/:id', async (req, res) => {
+  try {
+    const [detail, screenshots, reviews] = await Promise.all([
+      rawg(`/games/${req.params.id}`),
+      rawg(`/games/${req.params.id}/screenshots`).catch(() => ({ results: [] })),
+      Review.find({ tmdbId: Number(req.params.id), mediaType: 'game' }),
+    ]);
+    const avgScore = reviews.length
+      ? parseFloat((reviews.reduce((s,r) => s + r.totalScore, 0) / reviews.length).toFixed(2))
+      : null;
+    res.json({
+      ...normalizeGame(detail),
+      screenshots: (screenshots.results || []).slice(0, 6).map(s => s.image),
+      ourScore: avgScore,
+      reviewCount: reviews.length,
+    });
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 

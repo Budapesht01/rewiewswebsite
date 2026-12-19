@@ -135,6 +135,7 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
 
 /* ── ЖАНРЫ ── */
 .genre-bars{display:flex;flex-direction:column;gap:14px;}
+.genre-bars-column{flex:1;min-width:280px;}
 .genre-bar-row{display:grid;grid-template-columns:140px 1fr 50px;align-items:center;gap:16px;}
 .genre-bar-label{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.08em;}
 .genre-bar-track{height:6px;background:var(--grey);position:relative;overflow:hidden;}
@@ -247,6 +248,7 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   .genre-bar-row{grid-template-columns:100px 1fr 40px;}.timeline{padding-left:28px;}
 }
 </style>
+<link rel="stylesheet" href="responsive.css"/>
 </head>
 <body>
 
@@ -312,9 +314,9 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
     </div>
     <div class="wrapped-section">
       <div class="wrapped-canvas-wrap">
-        <canvas id="wrapped-canvas" width="1080" height="1920" style="display:block;width:270px;height:480px;"></canvas>
+        <canvas id="wrapped-canvas" width="1080" height="1920"></canvas>
       </div>
-      <div class="wrapped-controls" style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:14px;">
+      <div class="wrapped-controls">
         <div>
           <div class="section-label" style="margin-bottom:8px">// выбери год</div>
           <div class="wrapped-year-select" id="wrapped-year-select"></div>
@@ -335,7 +337,7 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
       <div><div class="section-label">// распределение</div><div class="section-title">ЖАНРЫ</div></div>
     </div>
     <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;">
-      <div style="flex:1;min-width:280px;">
+      <div class="genre-bars-column">
         <div class="genre-bars" id="genre-bars"></div>
       </div>
       <div style="flex-shrink:0;">

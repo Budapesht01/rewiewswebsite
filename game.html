@@ -3036,8 +3036,9 @@ body.vhs-on {
 }
 
 </style>
+<link rel="stylesheet" href="responsive.css"/>
 </head>
-<body>
+<body class="catalogue-app">
 
 <div id="cursor"></div>
 <canvas id="noise-canvas"></canvas>
@@ -3097,7 +3098,7 @@ body.vhs-on {
     <button class="btn-ghost" onclick="showPage('compare')" style="margin-right:4px;">⇄ Сравнить</button>
     <div class="search-wrap">
       <span class="search-icon">⌕</span>
-      <input type="text" id="search-input" placeholder="Поиск игр…" autocomplete="off"/>
+      <input type="text" id="search-input" aria-label="Поиск по каталогу" enterkeyhint="search" placeholder="Поиск игр…" autocomplete="off"/>
       <div id="search-results"></div>
     </div>
     <div id="auth-btns">
@@ -3109,7 +3110,7 @@ body.vhs-on {
       <button class="btn-ghost" id="archive-btn" onclick="goToArchive()" style="display:none">Archive</button>
       <button class="btn-ghost" onclick="logout()">Выйти</button>
     </div>
-    <button class="burger-btn" id="burger-btn" onclick="toggleMobileMenu()" aria-label="Меню">
+    <button class="burger-btn" id="burger-btn" onclick="toggleMobileMenu()" aria-controls="mobile-menu" aria-expanded="false" aria-label="Меню">
       <span></span><span></span><span></span>
     </button>
   </div>
@@ -3119,10 +3120,12 @@ body.vhs-on {
 <div id="mobile-menu-overlay" onclick="closeMobileMenu()"></div>
 
 <!-- MOBILE SLIDE MENU -->
-<div id="mobile-menu">
+<div id="mobile-menu" inert>
+  <button class="menu-close" type="button" aria-label="Закрыть меню" onclick="closeMobileMenu()">×</button>
   <div class="mob-menu-section" id="mob-nav-section">
     <div class="mob-menu-label">// навигация</div>
     <button class="mob-menu-btn" onclick="closeMobileMenu(); showPage('home')">Главная</button>
+    <button class="mob-menu-btn" onclick="closeMobileMenu(); showPage('compare')">Сравнить</button>
     <button class="mob-menu-btn" onclick="closeMobileMenu(); showPage('profile')" id="mob-profile-btn" style="display:none">Досье</button>
   </div>
   <div class="mob-menu-section" id="mob-auth-section">
@@ -3141,7 +3144,7 @@ body.vhs-on {
 <!-- AUTH MODAL -->
 <div id="modal-overlay" onclick="handleOverlayClick(event)">
   <div class="modal">
-    <button class="modal-close" onclick="closeModal()">✕</button>
+    <button class="modal-close" aria-label="Закрыть окно" onclick="closeModal()">✕</button>
 
     <!-- ══ REGISTRATION CONTRACT ══ -->
     <div id="modal-register" style="display:none">
@@ -4805,35 +4808,7 @@ function initMomentumScroll() {
     }
   }, { passive: false });
 
-  // Touch momentum for mobile
-  let touchStartX = 0, touchLastX = 0, touchWrap = null;
-  document.addEventListener('touchstart', e => {
-    touchWrap = e.target.closest('.cards-scroll-wrap');
-    if (!touchWrap) return;
-    touchStartX = touchLastX = e.touches[0].clientX;
-    vel = 0;
-    cancelAnimationFrame(raf); raf = null;
-  }, { passive: true });
-
-  document.addEventListener('touchmove', e => {
-    if (!touchWrap) return;
-    const dx = touchLastX - e.touches[0].clientX;
-    touchLastX = e.touches[0].clientX;
-    vel = vel * 0.5 + dx * 0.5;
-    touchWrap.scrollLeft += dx;
-  }, { passive: true });
-
-  document.addEventListener('touchend', () => {
-    if (!touchWrap) return;
-    activeWrap = touchWrap; touchWrap = null;
-    function glide() {
-      if (!activeWrap || Math.abs(vel) < 0.5) { vel = 0; raf = null; return; }
-      activeWrap.scrollLeft += vel;
-      vel *= FRICTION;
-      raf = requestAnimationFrame(glide);
-    }
-    raf = requestAnimationFrame(glide);
-  }, { passive: true });
+  // Touch scrolling and inertia are provided by the native overflow container.
 }
 
 // ─── PAGES ───────────────────────────────────────────────────────────────────
@@ -5196,13 +5171,20 @@ async function doSearch(q) {
   try {
     const items = await api(`/api/games/search?q=${encodeURIComponent(q)}`);
     const results = document.getElementById('search-results');
-    if (!items.length) { results.classList.remove('open'); return; }
+    const input = document.getElementById('search-input');
+    if (input.value.trim() !== q || document.activeElement !== input) return;
+    if (!items.length) {
+      results.textContent = 'Ничего не найдено';
+      results.classList.add('open', 'search-empty');
+      return;
+    }
+    results.classList.remove('search-empty');
     results.innerHTML = items.map(item => {
       const poster = item.background_image || '';
       const title = item.title || item.name || '';
       const year = (item.release_date || item.first_air_date || '').slice(0, 4);
       const type = 'Игра';
-      return `<div class="search-item" onclick="openGame(${item.id});document.getElementById('search-input').value='';document.getElementById('search-results').classList.remove('open')">
+      return `<div class="search-item" onclick="openGame(${item.id});document.getElementById('search-input').value='';document.getElementById('search-input').blur();document.getElementById('search-results').classList.remove('open')">
         ${poster ? `<img src="${poster}" alt=""/>` : '<div style="width:32px;height:48px;background:var(--mid)"></div>'}
         <div class="search-item-info">
           <div class="search-item-title">${escHtml(title)}</div>
@@ -6485,25 +6467,38 @@ function updateAuthUI() {
 
 function toggleMobileMenu() {
   const menu = document.getElementById('mobile-menu');
-  const overlay = document.getElementById('mobile-menu-overlay');
+  if (menu.classList.contains('open')) { closeMobileMenu(); return; }
+  menu.inert = false;
+  menu.classList.add('open');
+  document.getElementById('mobile-menu-overlay').classList.add('open');
   const btn = document.getElementById('burger-btn');
-  const isOpen = menu.classList.contains('open');
-  if (isOpen) {
-    menu.classList.remove('open');
-    overlay.classList.remove('open');
-    btn.classList.remove('open');
-  } else {
-    menu.classList.add('open');
-    overlay.classList.add('open');
-    btn.classList.add('open');
-  }
+  btn.classList.add('open');
+  btn.setAttribute('aria-expanded', 'true');
+  menu.querySelector('.menu-close').focus();
 }
 
 function closeMobileMenu() {
-  document.getElementById('mobile-menu').classList.remove('open');
+  const menu = document.getElementById('mobile-menu');
+  if (!menu.classList.contains('open')) return;
+  const btn = document.getElementById('burger-btn');
+  menu.classList.remove('open');
   document.getElementById('mobile-menu-overlay').classList.remove('open');
-  document.getElementById('burger-btn').classList.remove('open');
+  btn.classList.remove('open');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.focus();
+  menu.inert = true;
 }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeMobileMenu();
+    document.getElementById('search-results').classList.remove('open');
+    if (document.activeElement?.id === 'search-input') document.activeElement.blur();
+  }
+});
+window.matchMedia('(max-width: 768px)').addEventListener('change', e => {
+  if (!e.matches) closeMobileMenu();
+});
 
 
 // ─── SPLIT COMPARE ──────────────────────────────────────────────────────────
