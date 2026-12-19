@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#090909" />
     <title>Личный архив · THE ARCHIVE</title>
     <link rel="stylesheet" href="personal-wing.css" />
+    <script defer src="literature-titles.js"></script>
     <script defer src="personal-wing.js"></script>
   </head>
   <body>
@@ -70,6 +71,39 @@
           </div>
           <button id="new" class="bright" type="button">＋ Новая запись</button>
         </div>
+        <details id="month-sources" class="month-sources">
+          <summary>
+            <span>Из других залов</span><span id="source-count" class="code tag">НЕ ПОДКЛЮЧЕНЫ</span>
+          </summary>
+          <p>
+            Показывать на этой странице. Подключение не копирует записи в дневник и не отправляет их на
+            сервер.
+          </p>
+          <div class="source-grid">
+            <label class="check"
+              ><input id="music-source" type="checkbox" autocomplete="off" />Прослушивания из журнала
+              музыки</label
+            >
+            <label class="check"
+              ><input id="books-source" type="checkbox" autocomplete="off" />Прочитанные книги с моей
+              полки</label
+            >
+            <label class="check"
+              ><input id="reviews" type="checkbox" autocomplete="off" />Мои оценки кино и игр из
+              профиля</label
+            >
+            <label class="check"
+              ><input id="research" type="checkbox" autocomplete="off" />Исследования на этом
+              устройстве</label
+            >
+            <label class="check"
+              ><input id="collection" type="checkbox" autocomplete="off" />Предметы моей коллекции</label
+            >
+          </div>
+          <p class="sub" id="source-note" role="status">
+            Для оценок нужен вход в профиль. Показывается дата оценки, а не просмотра или игры.
+          </p>
+        </details>
         <div class="searchbar">
           <label
             ><span class="code">Найти в месяце</span
@@ -106,7 +140,8 @@
             <summary>Копия дневника</summary>
             <p>
               Скачайте незашифрованный JSON-файл и храните его в безопасном месте. В копию входят все ваши
-              личные записи, но не материалы других крыльев. При импорте добавляются только новые записи.
+              личные записи, но не материалы других крыльев. При импорте добавляются только новые записи:
+              совпадающие копии не перезаписываются.
             </p>
             <div class="actions">
               <button id="export" type="button">Скачать копию</button
@@ -116,25 +151,11 @@
           </details>
           <details>
             <summary>Копия пяти залов</summary>
-            <p>«Цифровой ковчег» собирает локальные записи из выбранных залов в один JSON или в читаемую офлайн-страницу. Оценки из аккаунта в эту копию не входят.</p>
-            <p><a href="digital-ark.html">Открыть Цифровой ковчег</a></p>
-          </details>
-          <details>
-            <summary>Из других крыльев</summary>
             <p>
-              По желанию можно включить другие источники только для текущего просмотра. Они не копируются в
-              дневник и не попадают в его резервную копию.
+              «Цифровой ковчег» собирает локальные записи из выбранных залов в один JSON или в читаемую
+              офлайн-страницу. Оценки из аккаунта в эту копию не входят.
             </p>
-            <label class="check"><input id="research" type="checkbox" />Исследования на этом устройстве</label
-            ><label class="check"
-              ><input id="collection" type="checkbox" />Предметы коллекции на этом устройстве</label
-            ><label class="check"
-              ><input id="reviews" type="checkbox" />Мои оценки кино и игр из профиля</label
-            >
-            <p class="sub" id="source-note">
-              Для оценок нужен вход в профиль сайта. В хронологии появится дата оценки, а не просмотра или
-              игры.
-            </p>
+            <p><a href="digital-ark.html">Открыть Цифровой ковчег</a></p>
           </details>
           <details>
             <summary>Образец страницы</summary>
@@ -160,6 +181,7 @@
         <p class="sub" id="entry-storage">
           Запись останется в этом браузере. В общем браузере её увидят и другие.
         </p>
+        <p class="code draft-origin" id="draft-origin" hidden></p>
         <div class="form-grid">
           <label>Дата<input id="date" type="date" min="0001-01-01" max="9999-12-31" required /></label
           ><label>Раздел<select id="kind" required></select></label>

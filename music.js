@@ -13,6 +13,15 @@ const data = [
  ['every-day','The Cinematic Orchestra','Every Day',2002,'Джаз и соул','All That You Give','Представь сцену фильма для первых тактов. Если закрыть глаза до следующей смены фразы, останется ли эта сцена той же?','https://ninjatune.net/release/the-cinematic-orchestra/every-day','#bbaea0','#423a33',8],
  ['art-automation','Portico Quartet','Art in the Age of Automation',2017,'Джаз и соул','Endless','Прислушайся к границе между ритмом и фоном. Отметь точку, где то, что казалось декорацией, начинает вести музыку.','https://porticoquartet.bandcamp.com/album/art-in-the-age-of-automation','#a2b3ad','#273f3e',9]
 ].map(([id,artist,title,year,genre,track,prompt,source,fg,bg,n]) => ({id,artist,title,year,genre,track,prompt,source,fg,bg,n}));
+// IDs verified against iTunes Search API: same artist, release title, year, and US storefront.
+const editions=Object.freeze({
+ 'kiasmos':1451077320,'pastel-blues':1445668394,'in-rainbows':1109714933,'donuts':108233171,
+ 'esja':1578451491,'black-sands':416292276,'shadow-work':1577505862,'crush':1475361065,
+ 'every-day':416338893,'art-automation':1578464848
+});
+const ITUNES_LOOKUP='https://itunes.apple.com/lookup';
+const BADGE_SRC='music-itunes-store-badge.png'; // Apple Identity Guidelines, approved "Get it on" badge.
+const MAX_ART_BYTES=196608;
 const $=q=>document.querySelector(q), get=id=>document.getElementById(id);
 const byId=id=>data.find(x=>x.id===id);
 const pad=n=>String(n).padStart(2,'0'), code=x=>'MU / '+String(x.n+1).padStart(3,'0');
@@ -76,12 +85,72 @@ function draw(){
  const grid=get('titles');grid.replaceChildren();for(const x of a){const b=btn('',()=>showDetail(x),'record-card');b.setAttribute('aria-label','Открыть: '+x.artist+' · '+x.title);b.append(art(x),node('span','card-title',x.title),node('span','card-sub',x.artist),node('span','card-foot',x.year+'  /  '+x.genre));grid.append(b)}
  get('count').textContent='Найдено: '+a.length+' из '+data.length;get('empty-catalog').hidden=!!a.length;
 }
+function matchEdition(doc,x,id) {
+ const entries=Array.isArray(doc?.results)?doc.results:[];
+ const item=entries.find(m=>m?.collectionId===id && m.wrapperType==='collection' && m.collectionType==='Album'
+  && m.country==='USA' && Number.isFinite(m.collectionPrice) && m.collectionPrice>0
+  && typeof m.artistName==='string' && fold(m.artistName)===fold(x.artist)
+  && typeof m.collectionName==='string' && fold(m.collectionName)===fold(x.title)
+  && typeof m.releaseDate==='string' && m.releaseDate.slice(0,4)===String(x.year));
+ if(!item||typeof item.artworkUrl100!=='string'||typeof item.collectionViewUrl!=='string')throw Error('edition');
+ const art=new URL(item.artworkUrl100),listing=new URL(item.collectionViewUrl);
+ if(art.origin!=='https://is1-ssl.mzstatic.com'||art.username||art.password||art.search||art.hash||
+   !/^\/image\/thumb\/Music\d+\/(?:[A-Za-z0-9._~-]+\/){2,12}100x100bb\.jpg$/.test(art.pathname))throw Error('artwork');
+ if(listing.origin!=='https://music.apple.com'||listing.username||listing.password||
+   !new RegExp('^/us/album/[a-z0-9-]+/'+id+'$').test(listing.pathname))throw Error('listing');
+ // Deliberately keep only the validated album pathname. No partner tag or API-supplied query.
+ return {image:art.href,store:'https://geo.music.apple.com'+listing.pathname+'?app=itunes&ls=1'};
+}
+async function coverBlob(response) {
+ if(!response.ok||response.headers.get('content-type')?.split(';')[0]!=='image/jpeg' ||
+   Number(response.headers.get('content-length'))>MAX_ART_BYTES || !response.body)throw Error('artwork');
+ const reader=response.body.getReader(),parts=[];let total=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;
+  if(total>MAX_ART_BYTES){await reader.cancel();throw Error('artwork')}parts.push(value)}}finally{reader.releaseLock()}
+ if(!total)throw Error('artwork');return new Blob(parts,{type:'image/jpeg'});
+}
+let closeEdition=()=>{};
+function storeEdition(x){
+ const id=editions[x.id];if(!Number.isSafeInteger(id))return node('div');
+ const block=node('section','itunes-block'),panel=node('div','itunes-panel'),status=node('p','footnote artwork-status');
+ const toggle=btn('Показать обложку из iTunes Store',show,'secondary');
+ panel.id='itunes-edition';panel.hidden=true;toggle.setAttribute('aria-controls',panel.id);
+ toggle.setAttribute('aria-expanded','false');status.setAttribute('role','status');
+ block.append(toggle,node('p','footnote','По нажатию iTunes получает IP и публичный номер издания, но не данные журнала.'),status,panel);
+ let url='',controller=null;
+ function clear(){controller?.abort();controller=null;if(url){URL.revokeObjectURL(url);url=''}panel.replaceChildren();panel.hidden=true}
+ closeEdition=clear;
+ async function show(){
+  if(controller && toggle.getAttribute('aria-busy')==='true')return;
+  if(!panel.hidden){clear();toggle.setAttribute('aria-expanded','false');toggle.textContent='Показать обложку из iTunes Store';status.textContent='';return}
+  clear();toggle.setAttribute('aria-disabled','true');toggle.setAttribute('aria-busy','true');status.textContent='Запрашиваем обложку в iTunes Store…';
+  const work=controller=new AbortController(),timeout=setTimeout(()=>work.abort(),6500);
+  const external={credentials:'omit',mode:'cors',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal:work.signal};
+  try{
+   const lookup=new URL(ITUNES_LOOKUP);lookup.searchParams.set('id',id);lookup.searchParams.set('country','us');lookup.searchParams.set('entity','album');
+   const res=await fetch(lookup,external);if(!res.ok)throw Error('lookup');
+   const edition=matchEdition(await res.json(),x,id);
+   const blob=await coverBlob(await fetch(edition.image,external));
+   if(controller!==work||work.signal.aborted)throw Error('timeout');
+   url=URL.createObjectURL(blob);
+   const img=node('img','itunes-cover');img.width=100;img.height=100;img.alt='Обложка издания «'+x.title+'»';img.src=url;
+   const badge=node('img');badge.width=131;badge.height=38;badge.alt='Открыть издание в iTunes Store';badge.src=BADGE_SRC;
+   await Promise.all([img.decode(),badge.decode()]);
+   if(controller!==work||work.signal.aborted)throw Error('timeout');
+   const copy=node('div','itunes-copy'),go=node('a','itunes-badge');go.href=edition.store;go.rel='noopener noreferrer';go.target='_blank';go.append(badge);
+   copy.append(node('p','code','ИЗДАНИЕ / США'),node('p','itunes-title',x.title+' · '+x.artist),go,node('p','footnote','Обложка предоставлена iTunes Store. iTunes Store is a trademark of Apple Inc., registered in the U.S. and other countries and regions.'));
+   panel.replaceChildren(img,copy);panel.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.textContent='Скрыть обложку';status.textContent='Обложка загружена.';
+  }catch(e){if(controller!==work)return;clear();status.textContent='Обложка недоступна. Архивная иллюстрация и карточка остались на месте.'}
+  finally{clearTimeout(timeout);toggle.removeAttribute('aria-disabled');toggle.removeAttribute('aria-busy')}
+ }
+ return block;
+}
 function showDetail(x){
  get('detail-code').textContent='ЭКСПОНАТ '+code(x);const c=get('detail-content'),summary=node('div','detail-top'),tags=node('div'),h=node('h2','',x.title);h.id='detail-title';tags.append(node('div','code',x.year+' / '+x.genre),h,node('p','',x.artist));summary.append(art(x,false),tags);
  const note=node('div','catalogue-note');note.append(node('div','eyebrow','ТОЧКА ВХОДА'),node('p','',x.track),node('div','eyebrow','НА ЧТО ОБРАТИТЬ ВНИМАНИЕ'),node('p','note-copy',x.prompt));
  const source=node('a','source','Страница релиза у артиста или издателя ↗');source.href=x.source;source.target='_blank';source.rel='noopener noreferrer';
- const acts=node('div','actions'),timeline=node('a','secondary','В хронологию');timeline.href='personal-wing.html#'+new URLSearchParams({kind:'music',title:x.artist+' · '+x.title}).toString();acts.append(btn('Записать прослушивание',()=>{detail.close();openEditor(null,x)},'primary'),timeline);
- c.replaceChildren(summary,note,acts,source,node('p','footnote','Графика на карточке создана архивом, это не оригинальная обложка.'));detail.showModal();detail.scrollTop=0;
+ const acts=node('div','actions'),timeline=node('a','secondary','В хронологию');timeline.href='personal-wing.html#'+new URLSearchParams({kind:'music',title:x.artist+' · '+x.title,ref:x.id}).toString();acts.append(btn('Записать прослушивание',()=>{detail.close();openEditor(null,x)},'primary'),timeline);
+ closeEdition();c.replaceChildren(summary,storeEdition(x),note,acts,source,node('p','footnote','В каталоге используются архивные иллюстрации; обложка издания подгружается отдельно.'));detail.showModal();detail.scrollTop=0;
 }
 function drawJournal(){
  get('export').hidden=!journalRows.length;list.replaceChildren();
@@ -121,6 +190,7 @@ importFile.addEventListener('change',async()=>{
 for(const g of [...new Set(data.map(x=>x.genre))].sort((a,b)=>a.localeCompare(b,'ru'))){const o=node('option','',g);o.value=g;genre.append(o)}
 for(const [t,fn] of [[search,'input'],[genre,'change'],[order,'change']])t.addEventListener(fn,draw);
 get('catalog-tab').onclick=()=>select('catalog');get('journal-tab').onclick=()=>select('journal');get('new-entry').onclick=()=>openEditor();get('custom-empty').onclick=()=>openEditor();get('clear').onclick=()=>{search.value='';genre.value='';order.value='shelf';draw();search.focus()};
+detail.addEventListener('close',()=>{if(!detail.open)closeEdition()});
 for(const d of [detail,editor,ask]){for(const b of d.querySelectorAll('.close,.close-action'))b.addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
 for(const name of ['rated','sound','craft','echo'])form.elements[name].addEventListener('input',updateScore);
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});draw();refresh();

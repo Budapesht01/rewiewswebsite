@@ -2096,6 +2096,20 @@ body {
 }
 .btn-watched.watched:hover { background: rgba(200,169,110,0.12); }
 
+/* ── PERSONAL WING / черновик месяца ── */
+.media-action-row { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 12px; }
+.media-action-row .btn-watched { min-height: 44px; }
+.media-month-entry { margin-top: 16px; max-width: 100%; }
+.media-month-link {
+  display: inline-flex; align-items: center; gap: .65em; min-height: 44px;
+  max-width: 100%; padding: 8px 16px; border: 1px solid #686863;
+  color: var(--white); font: 11px/1.35 'DM Mono', monospace;
+  letter-spacing: .10em; text-transform: uppercase; text-decoration: none;
+}
+.media-month-link:hover { border-color: var(--white); background: rgba(240,239,233,.07); }
+.media-month-link:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
+.media-month-note { margin: 6px 0 0; color: #b1b0a9; font: 11px/1.5 'DM Mono', monospace; }
+
 /* Responsive */
 @media (max-width: 768px) {
   #topbar { padding: 0 20px; }
@@ -5289,6 +5303,38 @@ async function openMedia(id, type) {
   }
 }
 
+function monthDraftLink(title, media, id) {
+  if ((media !== 'movie' && media !== 'tv') || typeof title !== 'string') return '';
+  const cleanTitle = Array.from(title.trim().replace(/\s+/gu, ' ')).slice(0, 160).join('');
+  if (!cleanTitle) return '';
+  const params = new URLSearchParams({ kind: 'film', title: cleanTitle, media, provider: 'tmdb' });
+  const ref = typeof id === 'number' || typeof id === 'string' ? String(id) : '';
+  if (/^[1-9]\d{0,15}$/.test(ref) && Number.isSafeInteger(Number(ref))) params.set('ref', ref);
+  return './personal-wing.html#' + params.toString();
+}
+
+function mountMonthEntry(content, title, type, id) {
+  const box = content.querySelector('.media-month-entry');
+  const href = monthDraftLink(title, type, id);
+  if (!box || !href) return;
+
+  const link = document.createElement('a');
+  link.href = href;
+  link.className = 'media-month-link';
+  link.textContent = 'В мой месяц';
+  link.setAttribute('aria-describedby', 'media-month-note');
+  const arrow = document.createElement('span');
+  arrow.textContent = '↗';
+  arrow.setAttribute('aria-hidden', 'true');
+  link.append(arrow);
+  const note = document.createElement('p');
+  note.className = 'media-month-note';
+  note.id = 'media-month-note';
+  note.textContent = 'Черновик личной записи · без входа';
+  box.append(link, note);
+  box.hidden = false;
+}
+
 function renderMediaPage(media, type, reviews, criteriaList, imdbData = {}) {
   const content = document.getElementById('media-content');
   const title = media.title || media.name || '';
@@ -5346,9 +5392,12 @@ function renderMediaPage(media, type, reviews, criteriaList, imdbData = {}) {
           <div class="media-archive-id">// ARCHIVE <span>A-${String(media.id).padStart(6,'0')}</span></div>
           ${media.overview ? `<p class="media-overview">${escHtml(media.overview)}</p>` : ''}
           <div class="genre-chips">${genres}</div>
-          ${state.user ? `<button class="btn-watched ${myReview ? 'watched' : ''}" id="watched-btn" onclick="toggleWatched(${media.id},'${type}')" title="${myReview ? 'Уже в архиве' : 'Добавить в просмотренное'}">
+          <div class="media-action-row">
+            ${state.user ? `<button class="btn-watched ${myReview ? 'watched' : ''}" id="watched-btn" onclick="toggleWatched(${media.id},'${type}')" title="${myReview ? 'Уже в архиве' : 'Добавить в просмотренное'}">
             ${myReview ? '◈ В архиве' : '○ Просмотрено'}
-          </button>` : ''}
+            </button>` : ''}
+            <div class="media-month-entry" hidden></div>
+          </div>
         </div>
       </div>
     </div>
@@ -5363,6 +5412,8 @@ function renderMediaPage(media, type, reviews, criteriaList, imdbData = {}) {
         ${renderRatingForm(type, criteriaList, myReview)}
       </div>
     </div>`;
+
+  mountMonthEntry(content, title, type, media.id);
 
   // init sliders
   if (!myReview) initSliders(criteriaList);

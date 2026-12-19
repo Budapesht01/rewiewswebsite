@@ -32,7 +32,7 @@ const publicDir = require('fs').existsSync(path.join(__dirname, 'public'))
   : __dirname;
 const pages = ['index', 'archive', 'cinema', 'game', 'cultural-wing', 'music',
   'literature', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'];
-const rootAssets = ['responsive.css', 'museum-rooms.css', 'museum-entry.js', 'museum-media-link.js',
+const rootAssets = ['responsive.css', 'museum-rooms.css', 'museum-entry.js', 'museum-media-link.js', 'literature-titles.js', 'music-itunes-store-badge.png',
   'museum-seal-folio.svg', 'museum-seal-orbit.svg', 'museum-seal-index.svg',
   ...['music', 'literature', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'].flatMap(base => [base + '.css', base + '.js'])];
 const publicFiles = [...pages.map(base => base + '.html'), ...rootAssets,

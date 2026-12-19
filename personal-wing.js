@@ -78,9 +78,129 @@
     if (raw.length > MAX) throw Error("Дневник слишком большой для локального хранения.");
     return raw;
   }
+  // Catalogue identities ride in the existing ID field. This keeps both v1 backup formats compatible.
+  const culture = new Set(["film", "game", "music", "book"]);
+  const sourceNames = {
+    movie: "Из кинозала · фильм",
+    tv: "Из кинозала · сериал",
+    game: "Из зала игр",
+    music: "Из музыкального зала",
+    book: "Из литературного зала",
+  };
+  const fold = (s) =>
+    typeof s === "string"
+      ? s.normalize("NFKC").toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/\s+/g, " ").trim()
+      : "";
+  const mediaIdOK = (id) => /^[1-9]\d{0,15}$/.test(id) && Number.isSafeInteger(Number(id));
+  function catalogue(kind, media, provider, ref) {
+    if (!culture.has(kind) || typeof ref !== "string") return "";
+    if (kind === "film") {
+      media = media || "movie";
+      provider = provider || "tmdb";
+      if (!["movie", "tv"].includes(media) || !["tmdb", "kp"].includes(provider) || !mediaIdOK(ref))
+        return "";
+    } else if (kind === "game") {
+      media = "game";
+      provider = provider || "rawg";
+      if (provider !== "rawg" || !mediaIdOK(ref)) return "";
+    } else if (kind === "music") {
+      media = provider = "music";
+      if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(ref)) return "";
+    } else {
+      media = provider = "book";
+      if (!/^L\d{3}$/.test(ref)) return "";
+    }
+    return [provider, media, ref].join("_");
+  }
+  function storedCatalog(e) {
+    const m = /^cat_([a-z]+)_([a-z]+)_([a-zA-Z0-9-]+)_[a-z0-9]+$/.exec(e.id);
+    return m ? catalogue(e.kind, m[2], m[1], m[3]) : "";
+  }
+  function entryOrigin(e) {
+    const ref = storedCatalog(e);
+    if (ref) return sourceNames[ref.split("_")[1]];
+    const via = /^via_(movie|tv|game|music|book)_[a-z0-9]+$/.exec(e.id);
+    const k = via?.[1];
+    return k && (k === e.kind || (e.kind === "film" && (k === "movie" || k === "tv"))) ? sourceNames[k] : "";
+  }
+  const entryKey = (e) => e.catalog || storedCatalog(e);
+  function prepare(hash) {
+    if (typeof hash !== "string" || hash.length > 2300 || !hash.startsWith("#")) return null;
+    const p = new URLSearchParams(hash.slice(1));
+    const raw = p.get("kind"),
+      kind = ["movie", "tv", "cinema"].includes(raw) ? "film" : raw;
+    const title = trim(p.get("title"), 160);
+    if (!title || !culture.has(kind)) return null;
+    const media = kind === "film" ? p.get("media") || (raw === "tv" ? "tv" : "movie") : kind;
+    return {
+      kind,
+      title,
+      catalog: catalogue(kind, media, p.get("provider"), p.get("ref")),
+      originKind: Object.hasOwn(sourceNames, media) ? media : kind === "film" ? "movie" : kind,
+      origin: sourceNames[media] || sourceNames[kind] || "Из кинозала",
+    };
+  }
+  function sameMedia(a, b) {
+    if (a.date !== b.date || a.kind !== b.kind || !culture.has(a.kind)) return false;
+    const ka = entryKey(a),
+      kb = entryKey(b);
+    if (ka && kb) return ka === kb;
+    const ta = fold(a.title),
+      tb = fold(b.title);
+    return Boolean(
+      ta &&
+        tb &&
+        (ta === tb ||
+          (a.aliases || []).some((x) => fold(x) === tb) ||
+          (b.aliases || []).some((x) => fold(x) === ta)),
+    );
+  }
   function merge(have, added) {
-    const ids = new Set(have.map((x) => x.id));
-    return have.concat(added.filter((x) => !ids.has(x.id)));
+    const ids = new Set(have.map((x) => x.id)),
+      result = have.slice();
+    const dayKind = new Map();
+    const bucket = (e) => {
+      const k = e.date + "/" + e.kind;
+      if (!dayKind.has(k)) dayKind.set(k, []);
+      return dayKind.get(k);
+    };
+    for (const e of have) bucket(e).push(e);
+    for (const e of added) {
+      if (ids.has(e.id) || bucket(e).some((x) => x.body === e.body && sameMedia(x, e))) continue;
+      ids.add(e.id);
+      bucket(e).push(e);
+      result.push(e);
+    }
+    return result;
+  }
+  function combined(ownEntries, sourceEntries) {
+    const group = new Map(),
+      result = [];
+    for (const entry of [...ownEntries, ...sourceEntries]) {
+      const e = {
+        ...entry,
+        origins:
+          entry.source && entry.source !== "Образец" ? [{ label: entry.source, href: entry.href }] : [],
+      };
+      const k = e.date + "/" + e.kind;
+      if (!group.has(k)) group.set(k, []);
+      const list = group.get(k);
+      if (e.source && list.some((x) => x.id === e.id)) continue;
+      if (e.source && culture.has(e.kind)) {
+        const peers = list.filter((x) => sameMedia(x, e));
+        const identities = new Set(peers.map(entryKey).filter(Boolean));
+        const target = identities.size < 2 ? peers[0] : null;
+        if (target) {
+          if (!entryKey(target) && entryKey(e)) target.catalog = entryKey(e);
+          for (const o of e.origins)
+            if (!target.origins.some((x) => x.label === o.label && x.href === o.href)) target.origins.push(o);
+          continue;
+        }
+      }
+      result.push(e);
+      list.push(e);
+    }
+    return result;
   }
   const monthLabel = (m) => {
     const parts = m.split("-"),
@@ -127,6 +247,11 @@
     decode,
     encode,
     merge,
+    catalogue,
+    prepare,
+    entryKey,
+    sameMedia,
+    combined,
     monthLabel,
     noun,
   };
@@ -141,6 +266,7 @@
     },
     opt = (v, t) => new Option(t, v),
     pad = (n) => String(n).padStart(2, "0");
+  const sourceControls = ["music-source", "books-source", "reviews", "research", "collection"];
   const own = (e) => !e.source,
     SAMPLE = [
       [
@@ -191,7 +317,8 @@
     reviewReq = null,
     noticeTimer = null,
     sourceProblems = new Map(),
-    storageFailure = "";
+    storageFailure = "",
+    presetEntry = null;
   function say(msg) {
     clearTimeout(noticeTimer);
     $("notice").textContent = msg;
@@ -200,10 +327,13 @@
     }, 7000);
   }
   function noteSources() {
+    const n = sourceControls.filter((id) => $(id).checked).length;
+    $("source-count").textContent = n ? noun(n, ["ИСТОЧНИК", "ИСТОЧНИКА", "ИСТОЧНИКОВ"]) : "НЕ ПОДКЛЮЧЕНЫ";
     const p = Array.from(sourceProblems.values());
-    $("source-note").textContent =
+    const note =
       (p.length ? p.join(" ") + " " : "") +
-      "Для оценок нужен вход в профиль сайта. В хронологии появится дата оценки, а не просмотра или игры.";
+      "Для оценок нужен вход в профиль. Показывается дата оценки, а не просмотра или игры.";
+    if ($("source-note").textContent !== note) $("source-note").textContent = note;
   }
   function read() {
     try {
@@ -250,6 +380,69 @@
   }
   function sourceEntries() {
     const result = [];
+    if ($("music-source").checked)
+      result.push(
+        ...localSource(
+          "ta.music.v1",
+          (v) => {
+            if (!Array.isArray(v.entries)) throw Error();
+            return v.entries.slice(0, 5000).flatMap((x) => {
+              if (!x || !safeId(x.id) || !dateOK(x.date) || !trim(x.title, 160)) return [];
+              const title = trim(x.title, 160),
+                artist = trim(x.artist, 100);
+              return [
+                {
+                  id: "music:" + x.id,
+                  date: x.date,
+                  kind: "music",
+                  title: trim([artist, title].filter(Boolean).join(" · "), 160),
+                  aliases: [title],
+                  body: "",
+                  catalog: catalogue("music", null, null, x.albumId),
+                  source: "Журнал музыки · прослушивание",
+                  href: "music.html",
+                },
+              ];
+            });
+          },
+          "Музыка",
+        ),
+      );
+    else sourceProblems.delete("Музыка");
+    if ($("books-source").checked)
+      result.push(
+        ...localSource(
+          "the-archive.literature.reading.v1",
+          (v) => {
+            if (!v.records || typeof v.records !== "object" || Array.isArray(v.records)) throw Error();
+            const publicTitles = globalThis.archiveBookTitles;
+            return Object.entries(v.records)
+              .slice(0, 5000)
+              .flatMap(([id, x]) => {
+                if (!x || x.status !== "read" || !safeId(id) || !dateOK(x.day)) return [];
+                const custom = x.custom === true && /^U[0-9a-z-]+$/.test(id);
+                const labelled =
+                  !x.custom && /^L\d{3}$/.test(id) && publicTitles && Object.hasOwn(publicTitles, id);
+                const title = trim(custom ? x.title : labelled ? publicTitles[id] : "", 160);
+                if (!title) return [];
+                return [
+                  {
+                    id: "books:" + id,
+                    date: x.day,
+                    kind: "book",
+                    title,
+                    body: "",
+                    catalog: custom ? "" : catalogue("book", null, null, id),
+                    source: "Книжная полка · прочитано",
+                    href: "literature.html",
+                  },
+                ];
+              });
+          },
+          "Книги",
+        ),
+      );
+    else sourceProblems.delete("Книги");
     if ($("research").checked)
       result.push(
         ...localSource(
@@ -439,22 +632,30 @@
   }
   function drawCard(x) {
     const art = el("article", "entry");
+    const category = x.rating ? "Оценка · " + ALL[x.kind][1] : ALL[x.kind][1];
     art.append(
-      el("p", "code", view === "day" ? ALL[x.kind][1] : x.date.split("-").reverse().join(".")),
+      el("p", "code", view === "day" ? category : x.date.split("-").reverse().join(".")),
       el("h4", "", x.title),
     );
     if (x.body) art.append(el("p", "entry-text", x.body));
-    if (own(x)) art.append(action("Открыть запись ↗", () => openEditor(x), "plain"));
-    else if (x.href) {
-      const a = el("a", "", x.source + " ↗");
-      a.href = x.href;
-      art.append(a);
-    } else if (x.source !== "Образец") art.append(el("p", "sub", x.source));
+    const meta = el("div", "entry-origins");
+    if (own(x)) {
+      meta.append(el("span", "", entryOrigin(x) || "Мой дневник"));
+      art.append(action("Открыть запись ↗", () => openEditor(x), "plain"));
+    }
+    for (const origin of x.origins || []) {
+      if (origin.href) {
+        const a = el("a", "", origin.label + " ↗");
+        a.href = origin.href;
+        meta.append(a);
+      } else meta.append(el("span", "", origin.label));
+    }
+    if (meta.children.length) art.insertBefore(meta, own(x) ? art.lastChild : null);
     return art;
   }
   function render() {
     if (!monthOK(month)) month = now().slice(0, 7);
-    const all = demo ? SAMPLE : [...entries, ...sourceEntries()],
+    const all = demo ? SAMPLE : combined(entries, sourceEntries()),
       list = sorted(all.filter((e) => e.date.slice(0, 7) === month)),
       uniq = new Set(list.map((e) => e.date)).size,
       query = $("search").value.trim().toLocaleLowerCase("ru"),
@@ -492,6 +693,7 @@
       daysIn(month);
     $("mode").textContent = demo ? "ОБРАЗЕЦ" : "ЛИЧНАЯ ХРОНОЛОГИЯ";
     $("demo-band").hidden = !demo;
+    $("month-sources").hidden = demo;
     $("by-day").setAttribute("aria-pressed", String(view === "day"));
     $("by-kind").setAttribute("aria-pressed", String(view === "kind"));
     $("folio-number").textContent = "FOLIO / " + month.replace("-", ".");
@@ -525,11 +727,15 @@
     }
     const groups = new Map();
     for (const e of filtered) {
-      const k = view === "day" ? e.date : e.kind;
+      const k = view === "day" ? e.date : e.rating ? "rating-" + e.kind : e.kind;
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(e);
     }
-    const keys = view === "day" ? [...groups.keys()] : Object.keys(ALL).filter((k) => groups.has(k));
+    const ratings = { "rating-film": "Оценил кино", "rating-game": "Оценил игры" };
+    const keys =
+      view === "day"
+        ? [...groups.keys()]
+        : [...Object.keys(ALL), ...Object.keys(ratings)].filter((k) => groups.has(k));
     for (const k of keys) {
       const rows = groups.get(k),
         group = el("section", "group"),
@@ -539,7 +745,7 @@
           "group-heading",
           d
             ? new Intl.DateTimeFormat("ru", { day: "numeric", month: "short", timeZone: "UTC" }).format(d)
-            : ALL[k][0],
+            : ratings[k] || ALL[k][0],
         );
       h.append(
         el(
@@ -572,11 +778,15 @@
       item = current;
     }
     edit = item ? { ...item } : null;
+    presetEntry = preset;
+    $("draft-origin").textContent = preset?.origin || (item && entryOrigin(item)) || "";
+    $("draft-origin").hidden = !$("draft-origin").textContent;
     $("entry-form").reset();
     $("form-error").textContent = "";
     $("editor-title").textContent = edit ? "Личная запись" : "Новая запись";
-    $("date").value = item?.date || (month === now().slice(0, 7) ? now() : month + "-01");
+    $("date").value = item?.date || (preset || month === now().slice(0, 7) ? now() : month + "-01");
     $("kind").value = item?.kind || preset?.kind || "thought";
+    $("kind").disabled = !!(item && storedCatalog(item));
     $("title").value = item?.title || preset?.title || "";
     $("body").value = item?.body || "";
     $("delete").hidden = !edit;
@@ -598,14 +808,29 @@
   $("entry-form").addEventListener("submit", (ev) => {
     ev.preventDefault();
     try {
+      const prefilled =
+        presetEntry &&
+        $("kind").value === presetEntry.kind &&
+        fold($("title").value) === fold(presetEntry.title);
+      const generated = uid();
+      const tail = generated.replace(/-/g, "").slice(0, 32);
+      const id =
+        edit?.id ||
+        (prefilled
+          ? (presetEntry.catalog ? "cat_" + presetEntry.catalog : "via_" + presetEntry.originKind) +
+            "_" +
+            tail
+          : generated);
       const e = clean({
-        id: edit?.id || uid(),
+        id,
         kind: $("kind").value,
         date: $("date").value,
         title: $("title").value,
         body: $("body").value,
       });
       change((xs) => {
+        if (xs.some((x) => x.id !== edit?.id && sameMedia(x, e) && (!e.body || x.body === e.body)))
+          throw Error("Запись на эту дату уже есть. Чтобы отметить повтор, выберите другой день.");
         if (edit) xs[validCurrent(xs)] = e;
         else xs.push(e);
         return xs;
@@ -614,6 +839,7 @@
       resetFilters();
       $("editor").close();
       render();
+      if (prefilled) $("folio").scrollIntoView();
       say("Сохранено в дневнике этого браузера.");
     } catch (err) {
       $("form-error").textContent = err.message;
@@ -682,7 +908,7 @@
       demo = false;
       resetFilters();
       render();
-      say("Добавлено записей: " + count + ". Совпадающие номера не перезаписаны.");
+      say("Добавлено записей: " + count + ". Повторы не добавлены, прежние записи сохранены.");
     } catch (err) {
       say("Импорт не выполнен. " + err.message);
     }
@@ -758,7 +984,10 @@
                 " · " +
                 trim(String(x.tmdbId || "без названия"), 30),
             body: "",
+            catalog: catalogue(x.mediaType === "game" ? "game" : "film", x.mediaType, null, String(x.tmdbId)),
+            rating: true,
             source: "Дата оценки · профиль",
+            href: x.mediaType === "game" ? "game.html" : "cinema.html",
           },
         ];
       });
@@ -768,9 +997,7 @@
         profile.length ? "Загружено оценок: " + profile.length + "." : "У профиля пока нет оценок.",
       );
       if (profile.length)
-        say(
-          "Оценки добавлены к просмотру. Последняя: " + monthLabel(sorted(profile)[0].date.slice(0, 7)) + ".",
-        );
+        say("Оценки видны в хронологии. Последняя: " + monthLabel(sorted(profile)[0].date.slice(0, 7)) + ".");
     } catch (e) {
       if (reviewReq !== ctl) return;
       dropReviews();
@@ -817,8 +1044,7 @@
   };
   $("demo").onclick = () => demoMode(true);
   $("leave-demo").onclick = () => demoMode(false);
-  $("research").onchange = render;
-  $("collection").onchange = render;
+  for (const id of sourceControls) if (id !== "reviews") $(id).onchange = render;
   $("reviews").onchange = loadReviews;
   function recheck() {
     read();
@@ -830,6 +1056,8 @@
       e.key === KEY ||
       e.key === "rated_token" ||
       (e.key === "ta.research.v1" && $("research").checked) ||
+      (e.key === "ta.music.v1" && $("music-source").checked) ||
+      (e.key === "the-archive.literature.reading.v1" && $("books-source").checked) ||
       (e.key === "theArchive.collector.v1" && $("collection").checked)
     )
       recheck();
@@ -838,19 +1066,18 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") recheck();
   });
+  for (const id of sourceControls) $(id).checked = false;
   read();
   render();
   // Only public catalogue links use this transport. Personal diary text never enters a URL.
-  const h = location.hash;
-  if (h.startsWith("#kind=")) {
-    const p = new URLSearchParams(h.slice(1)),
-      k = p.get("kind"),
-      t = trim(p.get("title"), 160);
-    if ((k === "book" || k === "music") && t) {
-      try {
-        history.replaceState(null, "", location.pathname + location.search);
-      } catch {}
-      openEditor(null, { kind: k, title: t });
-    }
+  function fromCatalogue() {
+    const preset = prepare(location.hash);
+    if (!preset || $("editor").open || demo) return;
+    try {
+      history.replaceState(null, "", location.pathname + location.search);
+    } catch {}
+    openEditor(null, preset);
   }
+  fromCatalogue();
+  window.addEventListener("hashchange", fromCatalogue);
 })();

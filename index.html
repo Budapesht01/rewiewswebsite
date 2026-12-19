@@ -1,65 +1,512 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080808"><meta name="description" content="THE ARCHIVE — музей жизни человека. Фильмы, книги, музыка, вещи и мысли собираются вокруг одной биографии.">
-<title>THE ARCHIVE — музей жизни</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="museum-rooms.css"><script src="museum-entry.js" defer></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>THE ARCHIVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --black: #080808;
+  --white: #f2f2f0;
+  --dim:   #484848;
+  --line:  #1c1c1c;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { background:var(--black); }
+body {
+  background: var(--black); color: var(--white);
+  font-family: 'DM Mono', monospace;
+  overflow: hidden; height: 100%;
+}
+::selection { background:var(--white); color:var(--black); }
+
+/* noise */
+body::after {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:999;
+  opacity:0.032; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ══════════════════════
+   ENTRANCE
+══════════════════════ */
+#entrance {
+  position:fixed; inset:0; z-index:10;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:30px;
+  transition: opacity 0.7s ease;
+}
+#entrance.leaving { opacity:0; pointer-events:none; }
+
+.e-logo {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(72px,11vw,130px); letter-spacing:0.14em;
+  opacity:0; animation: rise 1.65s ease forwards 0.25s;
+}
+.e-tag {
+  font-size:9px; letter-spacing:0.28em; color:var(--dim);
+  opacity:0; animation: rise 1.65s ease forwards 0.8s;
+}
+.e-btn {
+  margin-top:10px; font-size:9px; letter-spacing:0.38em;
+  color:var(--white); background:none; border:1px solid #222;
+  padding:13px 40px; cursor:pointer;
+  opacity:0; animation: rise 1.6s ease forwards 1.4s;
+  transition: border-color 0.4s, background 0.4s;
+}
+.e-btn:hover { border-color:var(--white); background:rgba(242,242,240,0.03); }
+@keyframes rise {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ══════════════════════
+   ACCESS SEQUENCE
+══════════════════════ */
+#access-seq {
+  position:fixed; inset:0; z-index:15;
+  display:none; align-items:flex-start; justify-content:center;
+  flex-direction:column; padding:0 0 0 15vw;
+  gap:6px;
+}
+#access-seq.active { display:flex; }
+.seq-line {
+  font-size:11px; letter-spacing:0.2em; color:#383838;
+  opacity:0; transform:translateY(4px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.seq-line.on { opacity:1; transform:translateY(0); }
+.seq-line.final { color:var(--white); font-size:13px; margin-top:8px; }
+
+/* ══════════════════════
+   UNFOLD
+══════════════════════ */
+#unfold {
+  position:fixed; inset:0; z-index:20;
+  display:flex; pointer-events:none; opacity:0;
+}
+#unfold.go { opacity:1; }
+#unfold.go .door-l { animation:doorL 1.2s cubic-bezier(0.77,0,0.18,1) forwards; }
+#unfold.go .door-r { animation:doorR 1.2s cubic-bezier(0.77,0,0.18,1) forwards; }
+.door-l,.door-r { flex:1; background:var(--black); }
+@keyframes doorL { to { transform:translateX(-100%); } }
+@keyframes doorR { to { transform:translateX(100%); } }
+
+/* ══════════════════════
+   HALL — scroll-snap container
+══════════════════════ */
+#hall {
+  position:fixed; inset:0; z-index:1;
+  overflow-y:scroll;
+  scroll-snap-type: y mandatory;
+  opacity:1; visibility:visible;
+}
+#hall.waiting { opacity:0; visibility:hidden; }
+#hall.open { transition:opacity 0.75s ease 0.37s; }
+/* hide scrollbar */
+#hall::-webkit-scrollbar { display:none; }
+#hall { scrollbar-width:none; }
+
+/* ── SECTIONS — each fills the screen ── */
+.sec {
+  min-height:100vh;
+  scroll-snap-align:start;
+  display:flex; flex-direction:column; justify-content:center;
+  align-items:center;        /* center horizontally */
+  padding: 0 40px;
+  position:relative;
+  opacity:1;
+  transition: opacity 0.9s ease;
+}
+#hall.reveal .sec:not(.visible):not(:focus-within) { opacity:0; }
+
+/* inner wrapper — constrains and centers content block */
+.sec-inner {
+  width: 100%;
+  max-width: 860px;          /* consistent reading column */
+}
+
+/* horizontal offsets — removed, all centered now */
+.sec-monument  { }
+.sec-wings     { }
+.sec-acq       { }
+.sec-dossier   { }
+
+/* scroll hint arrow */
+.scroll-hint {
+  position:absolute; bottom:44px; left:50%;
+  transform:translateX(-50%);
+  font-size:8px; letter-spacing:0.3em; color:var(--dim);
+  display:flex; flex-direction:column; align-items:center; gap:12px;
+  opacity:0; transition:opacity 0.6s ease 1.2s;
+}
+.sec.visible .scroll-hint, #hall:not(.reveal) .scroll-hint, .scroll-hint:focus-visible { opacity:1; }
+.scroll-hint::before {
+  content:''; display:block; width:1px; height:28px;
+  background:var(--dim); animation:tickDown 2s ease infinite;
+}
+@keyframes tickDown {
+  0%,100% { transform:scaleY(1); opacity:0.5; }
+  50% { transform:scaleY(1.4); opacity:1; }
+}
+
+/* ── MONUMENT ── */
+.mon-logo {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(120px,17vw,210px);
+   line-height:0.88;
+  /* monumental — allowed to be huge */
+}
+.mon-sub {
+  font-size:8px; letter-spacing:0.32em; color:var(--dim);
+  margin-top:36px; /* float below with air */
+}
+.mon-rule {
+  border:none; border-top:1px solid var(--line);
+  margin-top:80px; margin-bottom:52px;
+}
+.mon-stats {
+  display:flex; gap:72px; flex-wrap:wrap;
+}
+.stat-num {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:52px; letter-spacing:0.04em;
+  display:block; line-height:1; margin-bottom:5px;
+}
+.mon-logo { font-weight:400; }
+.stat-lbl {
+  font-size:8px; letter-spacing:0.24em; color:var(--dim);
+}
+
+/* ── SECTION RULE ── */
+.sec-rule {
+  display:flex; align-items:center; gap:20px;
+  font-size:8px; letter-spacing:0.3em; color:var(--dim);
+  margin-bottom:40px;
+}
+.sec-rule::after {
+  content:''; flex:1; border-top:1px solid var(--line);
+}
+
+/* ── WINGS ── */
+.wing {
+  display:flex; justify-content:space-between; align-items:flex-start;
+  padding:28px 0; border-bottom:1px solid var(--line);
+  text-decoration:none; color:inherit;
+  border-left:2px solid transparent;
+}
+.wing:first-child { border-top:1px solid var(--line); }
+.wing.is-active {
+  border-left-color:var(--white);
+  padding-left:22px; cursor:pointer;
+}
+
+.wing-name {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(30px,4.2vw,50px);
+  letter-spacing:0.03em; line-height:1;
+  transition:opacity 0.2s;
+}
+.wing.is-active:hover .wing-name { opacity:0.6; }
+.wing-desc {
+  font-size:10px; letter-spacing:0.06em; color:var(--dim);
+  line-height:1.7; margin-top:10px; max-width:500px;
+}
+.wing-arrow {
+  font-size:10px; letter-spacing:0.15em; color:var(--white);
+  margin-top:14px; display:inline-block;
+  opacity:0; transform:translateX(-8px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.wing.is-active:is(:hover,:focus-visible) .wing-arrow { opacity:1; transform:translateX(0); }
+.wing-badge {
+  font-size:8px; letter-spacing:0.2em; color:var(--dim);
+  border:1px solid var(--line); padding:4px 10px;
+  flex-shrink:0; margin-left:32px; margin-top:6px;
+  align-self:flex-start;
+}
+.wing.is-active .wing-badge { color:var(--white); border-color:#333; }
+
+/* ── ACQ LIST ── */
+.acq-row {
+  display:flex; justify-content:space-between; align-items:baseline;
+  padding:13px 0; border-bottom:1px solid var(--line);
+  font-size:11px; color:var(--dim);
+}
+.acq-row:first-child { border-top:1px solid var(--line); }
+.acq-id    { color:var(--white); width:110px; flex-shrink:0; letter-spacing:0.05em; }
+.acq-title { flex:1; color:var(--white); font-family:'DM Sans',sans-serif; font-size:13px; font-weight:300; }
+.acq-meta  { letter-spacing:0.06em; }
+
+/* ── DOSSIER ── */
+.dossier-grid {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
+  background:var(--line); border:1px solid var(--line);
+}
+@media(max-width:680px){ .dossier-grid { grid-template-columns:repeat(2,1fr); } }
+.dossier-cell { background:var(--black); padding:24px 22px; }
+.dossier-lbl  { font-size:8px; letter-spacing:0.22em; color:var(--dim); margin-bottom:12px; }
+.dossier-val  {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:34px; letter-spacing:0.04em;
+}
+
+/* ── FOOTER (inside last section) ── */
+.foot {
+  margin-top:80px;
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:24px;
+  padding-top:20px; border-top:1px solid var(--line);
+}
+.foot-l,.foot-r { font-size:8px; letter-spacing:0.14em; color:#333; line-height:2.4; }
+.foot-r { text-align:right; }
+.fval { color:#484848; }
+.live-dot {
+  display:inline-block; width:4px; height:4px; border-radius:50%;
+  background:var(--white); margin-right:6px; vertical-align:middle;
+  animation:pulse 3s ease infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.12} }
+/* The original entry stays centered; the shortcut is outside its layout. */
+[hidden] { display:none !important; }
+:where(a,button):focus-visible { outline:1px solid var(--white); outline-offset:5px; }
+.e-btn:focus-visible { opacity:1; animation:none; }
+.entry-skip {
+  position:absolute; bottom:max(22px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+  min-height:44px; padding:0 12px; white-space:nowrap; border:0;
+  background:none; color:#858585; font:10px 'DM Mono',monospace; letter-spacing:0.14em;
+}
+.entry-skip:hover,.entry-skip:focus-visible { color:var(--white); }
+#wings,#threshold,#guide { position:absolute; top:0; }
+.scroll-hint { text-decoration:none; }
+.scroll-hint:hover { color:var(--white); }
+.acq-note { color:#9a9a9a; font:13px/1.7 'DM Sans',sans-serif; margin-bottom:22px; max-width:44ch; }
+.acq-row { text-decoration:none; }
+.acq-row:hover .acq-title,.dossier-cell:hover .dossier-val,.foot a:hover { text-decoration:underline; text-underline-offset:0.3em; }
+.acq-meta,.dossier-lbl { color:#969696; }
+.dossier-cell { color:var(--white); text-decoration:none; }
+.foot a { color:#969696; }
+@media (min-width:769px) and (max-width:980px) {
+  /* Do not clip the old single-line monument between phone and desktop sizes. */
+  .mon-logo { font-size:clamp(120px,16vw,210px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+  .e-logo,.e-tag,.e-btn,.scroll-hint { opacity:1; }
+  #hall.reveal .sec:not(.visible) { opacity:1; }
+}
+</style>
+<link rel="stylesheet" href="responsive.css"/>
 </head>
-<body class="museum reception">
-<a class="skip" href="#wings">Перейти к указателю залов</a>
-<header class="station"><div class="rail">
-  <a class="wordmark" href="#threshold" aria-label="THE ARCHIVE, главный зал"><i aria-hidden="true"></i> THE ARCHIVE</a>
-  <span class="coord">MAIN BUILDING <b>/</b> 00</span><a class="rail-link" href="#wings">Указатель <span aria-hidden="true">↓</span></a>
-</div></header>
+<body>
+
+<!-- ══ ENTRANCE ══ -->
+<div id="entrance" hidden>
+  <div class="e-logo">THE ARCHIVE</div>
+  <div class="e-tag">Archive of Human Experience</div>
+  <button class="e-btn" id="enter-btn" type="button">ENTER</button>
+  <button class="entry-skip" id="skip-entrance" type="button">Пропустить заставку</button>
+</div>
+
+<!-- ══ ACCESS SEQUENCE ══ -->
+<div id="access-seq" hidden>
+  <div class="seq-line" id="s1">ARCHIVE CORE ONLINE</div>
+  <div class="seq-line" id="s2">MOUNTING ARCHIVE WINGS</div>
+  <div class="seq-line" id="s3">VERIFYING OBSERVER</div>
+  <div class="seq-line" id="s4">ACCESS LEVEL II CONFIRMED</div>
+  <div class="seq-line final" id="s5">WELCOME</div>
+  <button class="entry-skip" id="skip-sequence" type="button">Пропустить заставку</button>
+</div>
+
+<!-- ══ UNFOLD ══ -->
+<div id="unfold" aria-hidden="true">
+  <div class="door-l"></div>
+  <div class="door-r"></div>
+</div>
+
+<!-- ══ HALL ══ -->
 <main id="hall">
-<section id="threshold" class="foyer">
-  <div class="foyer-inner">
-    <div class="hero-copy"><p class="kicker"><span class="registration" aria-hidden="true">⌖</span> MAIN HALL <b>/</b> МУЗЕЙ ЖИЗНИ</p>
-      <h1 class="masthead">THE<br>ARCHIVE<span>.</span></h1>
-      <p class="hero-lead">У каждого человека свой музей.</p>
-      <p class="hero-intro">Фильмы, вещи, места и мысли. Здесь они остаются рядом, как были в жизни.</p>
-      <div class="threshold-actions"><a class="cta" id="enter-museum" href="#wings">Войти в музей <span aria-hidden="true">→</span></a><a class="quiet-link" href="personal-wing.html">Мой месяц <span aria-hidden="true">↗</span></a><a class="quiet-link signed-archive" href="archive.html" hidden>Архив оценок ↗</a></div>
+
+  <!-- SCREEN 1: MONUMENT -->
+  <section class="sec sec-monument" id="screen-monument">
+    <span id="threshold" aria-hidden="true"></span>
+    <div class="sec-inner">
+      <h1 class="mon-logo" tabindex="-1">THE ARCHIVE</h1>
+      <div class="mon-sub">// archive of human experience</div>
+      <hr class="mon-rule"/>
+      <div class="mon-stats">
+        <div><span class="stat-num">4</span><span class="stat-lbl">Wings</span></div>
+        <div><span class="stat-num">4</span><span class="stat-lbl">Available</span></div>
+        <div><span class="stat-num">0</span><span class="stat-lbl">Unavailable</span></div>
+      </div>
     </div>
-    <figure class="specimen foyer-plate" aria-label="Архитектурный разрез четырёх крыльев музея">
-      <div class="plate-head"><span>FIG. 00</span><span>SECTION / A–A</span></div>
-      <svg viewBox="0 0 360 322" fill="none" aria-hidden="true" focusable="false">
-        <defs><pattern id="draw-grid" width="21" height="21" patternUnits="userSpaceOnUse"><path d="M21 0H0V21" stroke="#262622" stroke-width=".58"/></pattern>
-          <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="m-1 1 2-2m-1 6 6-6m-2 7 3-3" stroke="#66665b" stroke-width=".7"/></pattern>
-          <g id="plane"><path d="M46 121 161 61 291 104 172 169Z" fill="#141411" stroke="#aaa99a"/><path d="m46 121 126 48 119-65v7l-119 65-126-48Z" fill="url(#hatch)" stroke="#75756b"/>
-          <path d="m78 119 83-43 98 32-87 46Z" stroke="#6b6b60"/><path d="m99 118 63-31 70 23-62 32Z" stroke="#6b6b60"/><path d="m120 117 43-20 46 14-40 22Z" stroke="#9e9e90"/>
-          <path d="m172 169 .1 7" stroke="#aca89a"/></g></defs>
-        <rect x="7" y="12" width="345" height="293" fill="url(#draw-grid)"/>
-        <g stroke="#51514b" stroke-dasharray="2 5"><path d="M46 75v141m115-184v114m130-76v135M172 133v142"/></g>
-        <use href="#plane" transform="translate(0 90)"/><use href="#plane" transform="translate(0 58)"/><use href="#plane" transform="translate(0 26)"/><use href="#plane" transform="translate(0 -6)"/>
-        <g stroke="#89877b" stroke-width=".65"><path d="m255 84 47-27h15m-37 79 24-14h14m-36 45 21-12h14m-33 42 21-12h12"/></g>
-        <g fill="#bcbbae" font-family="monospace" font-size="8"><text x="321" y="59">01</text><text x="321" y="124">02</text><text x="321" y="157">03</text><text x="321" y="187">04</text></g>
-        <g stroke="#bbb9aa" stroke-width=".8"><path d="M8 21V12h9m323 0h9v9M8 295v9h9m323 0h9v-9"/></g><path d="M27 280h50m-50-3v6m25-6v6m25-6v6" stroke="#77766b"/>
-      </svg><figcaption><span>РАЗРЕЗ МУЗЕЯ</span><span>4 КРЫЛА</span></figcaption>
-    </figure>
-  </div>
-  <div class="foyer-foot"><span>CAT. № 00 <b>/</b> ARCHIVE OF HUMAN EXPERIENCE</span><a href="#wings">ПЛАН ЗДАНИЯ ↓</a></div>
-</section>
-<section id="wings" class="section-block" tabindex="-1">
-  <div class="section-rule"><span>01 <b>/</b> Указатель</span><span>DIRECTORY</span></div>
-  <h2 class="display">FOUR WINGS</h2><p class="section-intro">Одна жизнь. Четыре способа её рассмотреть.</p>
-  <nav class="directory" aria-label="Четыре крыла музея">
-    <a class="dir-row" href="cultural-wing.html"><span class="folio">W—01</span><span><strong>Cultural Wing</strong><small>Произведения</small></span><span class="dir-desc">Что посмотрел, прочитал, прошёл и услышал.</span><span class="dir-arrow" aria-hidden="true">↗</span></a>
-    <a class="dir-row" href="personal-wing.html"><span class="folio">W—02</span><span><strong>Personal Wing</strong><small>Личная хроника</small></span><span class="dir-desc">Где был и о чём думал. Твоя жизнь по месяцам.</span><span class="dir-arrow" aria-hidden="true">↗</span></a>
-    <a class="dir-row" href="collector-wing.html"><span class="folio">W—03</span><span><strong>Collector Wing</strong><small>Коллекции</small></span><span class="dir-desc">Вещи, цитаты и другие свидетельства, которые хочется хранить.</span><span class="dir-arrow" aria-hidden="true">↗</span></a>
-    <a class="dir-row" href="research-wing.html"><span class="folio">W—04</span><span><strong>Research Wing</strong><small>Исследования</small></span><span class="dir-desc">Вопросы без готового ответа. Наблюдения и то, что их меняет.</span><span class="dir-arrow" aria-hidden="true">↗</span></a>
-  </nav>
-</section>
-<section id="guide" class="section-block guide">
-  <div class="section-rule"><span>02 <b>/</b> Маршрут посетителя</span><span>FIELD GUIDE</span></div>
-  <div class="guide-grid"><div><p class="kicker">ITINERARY <b>/</b> 01</p><h2 class="display">ONE<br> MONTH</h2></div>
-    <div class="guide-copy"><h3>Как выглядел твой январь?</h3><p>Начни не с целой биографии, а с одного месяца. Запиши фильм, который посмотрел, место, куда вернулся, и мысль, которая не отпускала.</p>
-      <p>Спустя год важнее может оказаться не оценка фильма, а то, почему именно тогда ты о нём вспомнил.</p>
-      <a class="text-action" href="personal-wing.html">Открыть личную хронику <span aria-hidden="true">→</span></a>
-    </div></div>
-</section>
-</main><footer class="terminal"><span>THE ARCHIVE <b>/</b> ARCHIVE OF HUMAN EXPERIENCE</span><a href="#threshold">Ко входу ↑</a></footer>
-<dialog id="entry-film" aria-labelledby="entry-label"><div class="film-box"><p class="kicker" id="entry-label">THE ARCHIVE <b>/</b> ENTRY SEQUENCE</p><p class="film-title">ACCESS<span>.</span></p><p class="film-line">Открываем зал<span aria-hidden="true"> ▌</span></p><button class="quiet-link" type="button" id="skip-film">Пропустить заставку →</button></div></dialog>
-</body></html>
+    <a class="scroll-hint" href="#wings" aria-label="К указателю крыльев">scroll</a>
+  </section>
+
+  <!-- SCREEN 2: WINGS -->
+  <section class="sec sec-wings" id="screen-wings" tabindex="-1" aria-labelledby="wings-heading">
+    <span id="wings" aria-hidden="true"></span>
+    <div class="sec-inner">
+      <h2 class="sec-rule" id="wings-heading">WINGS</h2>
+      <div>
+        <a class="wing is-active" href="cultural-wing.html">
+          <div>
+            <div class="wing-name">Cultural Wing</div>
+            <div class="wing-desc">Фильмы, литература, музыка и игры. Произведения и их след.</div>
+            <div class="wing-arrow">→ Enter Wing</div>
+          </div>
+          <div class="wing-badge">Active</div>
+        </a>
+        <a class="wing is-active" href="personal-wing.html">
+          <div>
+            <div class="wing-name">Personal Wing</div>
+            <div class="wing-desc">Места, заметки и мысли. Хроника жизни по месяцам.</div>
+            <div class="wing-arrow" aria-hidden="true">→ Enter Wing</div>
+          </div>
+          <div class="wing-badge">Active</div>
+        </a>
+        <a class="wing is-active" href="collector-wing.html">
+          <div>
+            <div class="wing-name">Collections Wing</div>
+            <div class="wing-desc">Вещи, цитаты и другие свидетельства, которые хочется хранить.</div>
+            <div class="wing-arrow" aria-hidden="true">→ Enter Wing</div>
+          </div>
+          <div class="wing-badge">Active</div>
+        </a>
+        <a class="wing is-active" href="research-wing.html">
+          <div>
+            <div class="wing-name">Research Wing</div>
+            <div class="wing-desc">Вопросы, наблюдения и свидетельства.</div>
+            <div class="wing-arrow" aria-hidden="true">→ Enter Wing</div>
+          </div>
+          <div class="wing-badge">Active</div>
+        </a>
+      </div>
+    </div>
+    <a class="scroll-hint" href="#guide" aria-label="К маршруту посетителя">scroll</a>
+  </section>
+
+  <!-- SCREEN 3: FIELD GUIDE -->
+  <section class="sec sec-acq" id="screen-acq" aria-labelledby="guide-heading">
+    <span id="guide" aria-hidden="true"></span>
+    <div class="sec-inner">
+      <h2 class="sec-rule" id="guide-heading">FIELD GUIDE / ONE MONTH</h2>
+      <p class="acq-note">Начни с одного месяца. Что ты посмотрел, куда заглянул, о чём думал? Рядом эти детали расскажут больше, чем по отдельности.</p>
+      <a class="acq-row" href="cultural-wing.html"><span class="acq-id">01 / MEDIA</span><span class="acq-title">Вспомнить произведение</span><span class="acq-meta" aria-hidden="true">↗</span></a>
+      <a class="acq-row" href="personal-wing.html"><span class="acq-id">02 / DIARY</span><span class="acq-title">Открыть личную хронику</span><span class="acq-meta" aria-hidden="true">↗</span></a>
+      <a class="acq-row" href="research-wing.html"><span class="acq-id">03 / INQUIRY</span><span class="acq-title">Записать вопрос</span><span class="acq-meta" aria-hidden="true">↗</span></a>
+    </div>
+    <a class="scroll-hint" href="#screen-dossier" aria-label="К архиву наблюдателя">scroll</a>
+  </section>
+
+  <!-- SCREEN 4: OBSERVER ARCHIVE -->
+  <section class="sec sec-dossier" id="screen-dossier" aria-labelledby="dossier-heading">
+    <div class="sec-inner">
+      <h2 class="sec-rule" id="dossier-heading">OBSERVER ARCHIVE</h2>
+      <div class="dossier-grid">
+        <a class="dossier-cell" href="personal-wing.html"><div class="dossier-lbl">Личная хроника</div><div class="dossier-val">MONTH</div></a>
+        <a class="dossier-cell" href="collector-wing.html"><div class="dossier-lbl">Коллекции</div><div class="dossier-val">OBJECTS</div></a>
+        <a class="dossier-cell" href="research-wing.html"><div class="dossier-lbl">Исследования</div><div class="dossier-val">NOTES</div></a>
+        <a class="dossier-cell" href="digital-ark.html"><div class="dossier-lbl">Резервная копия</div><div class="dossier-val">ARK</div></a>
+      </div>
+      <footer class="foot">
+        <div class="foot-l">THE ARCHIVE<br/>Archive of Human Experience</div>
+        <div class="foot-r"><a id="signed-archive" href="archive.html" hidden>Архив оценок ↗<br/></a><a href="#threshold">Ко входу ↑</a></div>
+      </footer>
+    </div>
+  </section>
+</main><!-- /#hall -->
+
+<script>
+(() => {
+  'use strict';
+  const enterBtn = document.getElementById('enter-btn');
+  const entrance = document.getElementById('entrance');
+  const sequence = document.getElementById('access-seq');
+  const unfold = document.getElementById('unfold');
+  const hall = document.getElementById('hall');
+  const monument = document.getElementById('screen-monument');
+  const skipSequence = document.getElementById('skip-sequence');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const anchors = new Map([
+    ['#wings','screen-wings'], ['#screen-wings','screen-wings'],
+    ['#guide','screen-acq'], ['#screen-acq','screen-acq'],
+    ['#screen-dossier','screen-dossier'], ['#threshold','screen-monument'],
+    ['#screen-monument','screen-monument']
+  ]);
+  let phase = 'ready';
+  let timers = [];
+  function after(delay, action) { timers.push(window.setTimeout(action, delay)); }
+  function showHall(animate, focus) {
+    timers.forEach(clearTimeout);
+    timers = [];
+    phase = 'open';
+    if (animate) {
+      hall.classList.add('open');
+      unfold.classList.add('go');
+    }
+    hall.classList.remove('waiting');
+    hall.inert = false;
+    sequence.classList.remove('active');
+    sequence.hidden = true;
+    entrance.hidden = true;
+    const target = document.getElementById(anchors.get(location.hash)) || monument;
+    target.classList.add('visible');
+    if (target !== monument) target.scrollIntoView();
+    if (focus) {
+      const heading = target === monument ? monument.querySelector('h1') : target.querySelector('h2');
+      heading.tabIndex = -1;
+      heading.focus({preventScroll:true});
+    }
+  }
+
+  enterBtn.addEventListener('click', () => {
+    if (phase !== 'ready') return;
+    if (reduced.matches) { showHall(false, true); return; }
+    phase = 'sequence';
+    // Keep the five original beats and the two-door transition, with shorter waits.
+    const OUT = 650, PACE = 720, HOLD = 300;
+    entrance.classList.add('leaving');
+    after(OUT, () => {
+      sequence.hidden = false;
+      sequence.classList.add('active');
+      skipSequence.focus({preventScroll:true});
+      entrance.hidden = true;
+      for (let i=0;i<5;i++) after(i*PACE, () => document.getElementById('s'+(i+1)).classList.add('on'));
+    });
+    after(OUT + 5*PACE + HOLD, () => showHall(true, true));
+  });
+  document.getElementById('skip-entrance').addEventListener('click', () => showHall(false, true));
+  skipSequence.addEventListener('click', () => showHall(false, true));
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && phase !== 'open') showHall(false, true);
+  });
+  window.addEventListener('hashchange', () => {
+    if (!anchors.has(location.hash)) return;
+    if (phase !== 'open') showHall(false, false);
+    document.getElementById(anchors.get(location.hash)).classList.add('visible');
+  });
+  try {
+    if (localStorage.getItem('rated_token')) document.getElementById('signed-archive').hidden = false;
+  } catch (_) {}
+  if ('IntersectionObserver' in window && !reduced.matches) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) { entry.target.classList.add('visible'); io.unobserve(entry.target); }
+      });
+    }, {root:hall,threshold:0.12});
+    hall.querySelectorAll('.sec').forEach(section => io.observe(section));
+    hall.classList.add('reveal');
+  }
+  if (anchors.has(location.hash)) {
+    showHall(false, false);
+  } else {
+    hall.classList.add('waiting');
+    hall.inert = true;
+    entrance.hidden = false;
+  }
+})();
+</script>
+</body>
+</html>
