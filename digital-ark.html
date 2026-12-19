@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Локальная копия личных записей музея жизни.">
+  <title>Цифровой ковчег · THE ARCHIVE</title>
+  <link rel="stylesheet" href="digital-ark.css">
+  <script defer src="digital-ark.js"></script>
+</head>
+<body>
+  <a class="skip" href="#manifest">Перейти к составу копии</a>
+  <header class="mast wrap">
+    <nav aria-label="Навигация по музею"><a href="index.html">THE ARCHIVE</a><span aria-hidden="true">/</span><a href="personal-wing.html">Личное крыло</a></nav>
+    <p>ПРОТОКОЛ СОХРАНЕНИЯ &nbsp; / &nbsp; 01</p>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="ark-title">
+      <div>
+        <p class="eyebrow"><span class="indicator"></span> СЛУЖЕБНОЕ ПОМЕЩЕНИЕ МУЗЕЯ</p>
+        <h1 id="ark-title">Цифровой<br>ковчег<span>.</span></h1>
+        <p class="intro">Сохрани то, что не хочется потерять вместе с браузером. Собери записи из нужных залов в один файл, который останется у тебя.</p>
+        <a class="jump" href="#manifest">Выбрать разделы <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="blueprint">
+        <p><span>ЧЕРТЁЖ 01</span><span>ХРАНЕНИЕ / ОФЛАЙН</span></p>
+        <svg viewBox="0 0 640 370" role="img" aria-labelledby="drawing">
+          <title id="drawing">Архивный контейнер в разрезе: пять вложенных пластин</title>
+          <defs>
+            <pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><path d="M21 0H0V21" fill="none" stroke="#31312b" stroke-width="1"/></pattern>
+            <g id="packet"><path d="m118 0 204-35 177 81-217 39zM118 0v12l164 88 217-39V46m-217 39v15" fill="#141510" stroke="#a99b80"/><path d="m142 0 146 76 185-34M292 50l99-17m-36-14-99 17" fill="none" stroke="#635d4c" stroke-dasharray="4 5"/></g>
+          </defs>
+          <rect x="20" y="13" width="600" height="339" fill="url(#grid)" stroke="#404039" stroke-width="1"/>
+          <path d="M118 55v214m381-163v210M282 153v186" fill="none" stroke="#625a49" stroke-dasharray="3 7"/>
+          <g stroke-width="1.25" fill="none">
+            <use href="#packet" y="205" opacity=".65"/><use href="#packet" y="169" opacity=".72"/><use href="#packet" y="133" opacity=".8"/><use href="#packet" y="97" opacity=".88"/><use href="#packet" y="61"/>
+            <path d="M322 26v14m-7-7h14m-50 73h12m190 159 48 26h54m-159-214 44-31h116m-445 107-44-11H54m182 150-37 33H52" stroke="#a4977a"/>
+          </g>
+          <g fill="#b9ac8e" font-size="12" font-family="monospace" letter-spacing="2">
+            <text x="535" y="40">01–05</text><text x="535" y="285">CORE</text><text x="55" y="136">A</text><text x="55" y="319">B</text>
+          </g>
+        </svg>
+        <figcaption><span>РИС. A &nbsp; / &nbsp; ЛИЧНЫЕ ФОНДЫ</span><span>5 СЕКЦИЙ</span></figcaption>
+      </figure>
+    </section>
+    <section id="manifest" class="manifest" aria-labelledby="manifest-title">
+      <header class="manifest-header"><p class="eyebrow">01 &nbsp; / &nbsp; ОПИСЬ КОПИИ</p><h2 id="manifest-title">Что сохранить</h2><p>Ковчег прочитает только отмеченные разделы, когда ты нажмёшь «Подготовить копию».</p></header>
+      <form id="export-form">
+        <fieldset class="sources" aria-describedby="local-scope">
+          <legend class="sr">Разделы для копии</legend>
+          <div class="selectbar"><span>ФОНД / СОСТАВ</span><button type="button" class="text-btn" id="toggle-all">Выбрать все</button></div>
+          <label class="source"><span class="source-num" aria-hidden="true">01</span><span><strong>Личный дневник</strong><small>События, места и мысли, которые ты сам записал</small></span><input type="checkbox" name="source" value="personal"></label>
+          <label class="source"><span class="source-num" aria-hidden="true">02</span><span><strong>Литература</strong><small>Свои книги, отметки о чтении, оценки и заметки</small></span><input type="checkbox" name="source" value="literature"></label>
+          <label class="source"><span class="source-num" aria-hidden="true">03</span><span><strong>Музыка</strong><small>Даты прослушиваний, оценки и впечатления</small></span><input type="checkbox" name="source" value="music"></label>
+          <label class="source"><span class="source-num" aria-hidden="true">04</span><span><strong>Коллекции</strong><small>Названия фондов, экспонаты и личные подписи к ним</small></span><input type="checkbox" name="source" value="collections"></label>
+          <label class="source"><span class="source-num" aria-hidden="true">05</span><span><strong>Исследования</strong><small>Вопросы, наблюдения, источники и выводы</small></span><input type="checkbox" name="source" value="research"></label>
+        </fieldset>
+        <fieldset class="formats">
+          <legend class="eyebrow">02 &nbsp; / &nbsp; ФОРМАТ</legend>
+          <label><input type="radio" name="format" value="json" checked><span><strong>JSON</strong><small>Структурированная копия данных</small></span></label>
+          <label><input type="radio" name="format" value="html"><span><strong>HTML</strong><small>Читаемая копия для браузера без интернета</small></span></label>
+        </fieldset>
+        <aside class="private" aria-labelledby="privacy-title">
+          <span class="seal" aria-hidden="true">↓</span>
+          <div><h3 id="privacy-title">Файл останется у тебя</h3>
+          <p id="local-scope">Копия берётся из этого браузера на этом домене. Файл не отправляется на сервер. Ковчег не запрашивает данные для входа, профиль и серверные оценки.</p>
+          <p>Файл не защищён паролем и может содержать личные тексты. Ковчег не загружает его обратно в музей.</p></div>
+        </aside>
+        <div class="actions"><button type="submit" class="primary" id="prepare" disabled>Подготовить копию</button><span id="selection">Разделы не выбраны</span></div>
+        <noscript><p>Для создания копии включи JavaScript. Страница не обращается к серверу за данными.</p></noscript>
+      </form>
+      <section id="result" class="receipt" aria-labelledby="result-title" hidden>
+        <p class="eyebrow">03 &nbsp; / &nbsp; ОТЧЁТ</p><h3 id="result-title">Состав файла</h3>
+        <ul id="results"></ul><div class="actions"><a class="primary" id="download" hidden download>Скачать файл ↓</a><button type="button" id="clear" class="text-btn">Свернуть отчёт</button></div>
+      </section>
+      <p class="sr" id="announce" role="status"></p>
+    </section>
+  </main>
+  <footer class="wrap"><span>THE ARCHIVE / DIGITAL ARK</span><a href="index.html">← В главный зал</a></footer>
+</body>
+</html>
