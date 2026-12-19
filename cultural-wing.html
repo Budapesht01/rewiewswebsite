@@ -1,22 +1,107 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080808">
-<title>Cultural Wing — THE ARCHIVE</title><meta name="description" content="Четыре зала культуры: кино, игры, литература и музыка.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="museum-rooms.css">
-<script src="museum-entry.js" defer></script></head><body class="museum culture">
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>Cultural Wing — THE ARCHIVE</title>
+<meta name="description" content="Четыре зала культуры: кино, игры, литература и музыка.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="museum-rooms.css">
+<script src="museum-entry.js" defer></script>
+<style>
+  .culture .room-page,.culture .terminal {width:min(calc(100% - clamp(32px,10vw,64px)),1036px)}
+  .culture .room-page {padding:48px 0 clamp(56px,8vw,96px)}
+  .culture-crumb,.culture .culture-kicker,.culture .culture-label {
+    color:var(--muted);font:400 10px/1.5 var(--mono);letter-spacing:.23em;text-transform:uppercase
+  }
+  .culture-crumb {display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:10.5px;letter-spacing:.12em;margin-bottom:32px}
+  .culture-crumb a {display:inline-flex;align-items:center;min-height:44px}
+  .culture-crumb a:hover {color:var(--paper);text-decoration:underline;text-underline-offset:.32em}
+  .culture-crumb [aria-current] {color:var(--paper)}
+  .culture .culture-heading {padding-bottom:clamp(65px,8vw,99px)}
+  .culture .culture-title {font:400 clamp(44px,7vw,76px)/1 var(--display);letter-spacing:.04em;margin-top:12px}
+  .culture .culture-intro {max-width:480px;margin-top:16px;color:var(--soft);font:13px/1.65 var(--mono)}
+  .culture .culture-label {margin-bottom:20px}
+  .culture .culture-directory {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(26px,4.3vw,64px);border-top:1px solid var(--line)
+  }
+  .culture .culture-room {
+    display:grid;grid-template-columns:40px minmax(0,1fr) 20px;align-items:start;gap:12px;position:relative;
+    min-height:124px;padding:26px 0 27px;border-bottom:1px solid var(--line)
+  }
+  .culture-room::before {content:"";position:absolute;inset:30px auto 30px -9px;border-left:1px solid var(--paper);opacity:0}
+  .culture-room:is(:hover,:focus-visible)::before {opacity:1}
+  .culture-room .folio {padding-top:9px}
+  .culture-room h3 {font:400 clamp(29px,3vw,40px)/1 var(--display);letter-spacing:.035em;text-transform:uppercase}
+  .culture-room p {max-width:33ch;margin-top:8px;color:var(--soft);font:14px/1.55 var(--sans)}
+  .culture-room .dir-arrow {grid-column:3;grid-row:1;padding-top:4px;color:var(--soft)}
+  .culture-room:hover .dir-arrow {color:var(--paper)}
+  .culture .culture-plate {width:min(100%,496px);max-width:496px;margin:clamp(68px,8vw,104px) 0 0;padding-top:12px}
+  .culture .culture-plate::before,.culture .culture-plate::after {background:var(--muted)}
+  .culture .culture-plate .contact-sheet {
+    grid-template-columns:repeat(4,minmax(0,1fr));transform:none;margin:11px 0 8px;padding:5px 0;filter:grayscale(1);opacity:.84
+  }
+  .culture .culture-plate .still {aspect-ratio:1.9}
+  .culture .culture-plate figcaption {color:var(--muted)}
+  .culture .wayfinding {margin-top:clamp(58px,8vw,106px)}
+  @media(max-width:680px) {
+    .culture .room-page {padding-top:30px}
+    .culture-crumb {margin-bottom:38px;gap:9px}
+    .culture .culture-heading {padding-bottom:clamp(62px,20vw,86px)}
+    .culture .culture-directory {grid-template-columns:1fr}
+    .culture .culture-room {grid-template-columns:31px minmax(0,1fr) 19px;min-height:102px;padding:24px 0;gap:10px}
+    .culture-room .folio {padding-top:7px}
+    .culture .culture-room .dir-arrow {padding-top:3px}
+  }
+</style>
+</head>
+<body class="museum culture">
 <a class="skip" href="#rooms">Перейти к залам</a>
-<header class="station"><div class="rail"><a class="wordmark" href="index.html#wings"><i aria-hidden="true"></i> THE ARCHIVE</a><span class="coord">WING <b>/</b> 01</span><a class="rail-link" href="index.html#wings">Все крылья ↙</a></div></header>
 <main class="room-page">
-<div class="wing-hero"><div><p class="kicker"><span class="registration" aria-hidden="true">⌖</span> WING 01 <b>/</b> КРЫЛО КУЛЬТУРЫ</p><h1 class="page-title">CULTURAL<br>WING<span>.</span></h1>
-<p class="hero-lead">Произведение и его след.</p><p class="hero-intro">Четыре зала о том, что мы смотрим, читаем, слушаем и проходим. У каждого зала свой способ описать впечатление.</p></div>
-<figure class="specimen culture-plate" aria-label="Графическая композиция из четырёх кадров плёнки"><div class="plate-head"><span>FIG. 01</span><span>CONTACT SHEET</span></div><div class="contact-sheet" aria-hidden="true"><div class="still movie-still"><i></i></div><div class="still game-still"><i></i></div><div class="still book-still"><i></i></div><div class="still audio-still"><i></i></div></div><figcaption><span>КОНТАКТНЫЙ ЛИСТ</span><span>I–IV</span></figcaption></figure></div>
-<section class="room-index" id="rooms"><div class="section-rule"><span>01 <b>/</b> Залы</span><span>ROOM INDEX</span></div><h2 class="sr">Каталог залов</h2>
-<nav class="directory" aria-label="Залы культуры">
-<a class="dir-row" href="cinema.html"><span class="folio">C—01</span><span><strong>Cinema Archive</strong><small>Кино и сериалы</small></span><span class="dir-desc">Кадр, монтаж, сценарий. Собери впечатление о фильме по частям.</span><span class="dir-arrow" aria-hidden="true">↗</span></a>
-<a class="dir-row" href="game.html"><span class="folio">C—02</span><span><strong>Games Archive</strong><small>Игры</small></span><span class="dir-desc">Механика, мир и выбор. Отметь, какой опыт остался после игры.</span><span class="dir-arrow" aria-hidden="true">↗</span></a>
-<a class="dir-row" href="literature.html"><span class="folio">C—03</span><span><strong>Literature Archive</strong><small>Литература</small></span><span class="dir-desc">Книги, к которым возвращаешься. Зафиксируй свой опыт чтения.</span><span class="dir-arrow" aria-hidden="true">↗</span></a>
-<a class="dir-row" href="music.html"><span class="folio">C—04</span><span><strong>Music Archive</strong><small>Музыка</small></span><span class="dir-desc">Звук, ритм и память. Сохрани впечатление от прослушивания.</span><span class="dir-arrow" aria-hidden="true">↗</span></a>
-</nav></section>
-<aside class="wayfinding"><span class="kicker">СОСЕДНЕЕ КРЫЛО</span><p>Хочется запомнить не только произведение, но и день, когда оно с тобой случилось?</p><a class="text-action" href="personal-wing.html">В личную хронику →</a> <a class="quiet-link signed-archive" href="archive.html" hidden>Архив оценок ↗</a></aside>
-</main><footer class="terminal"><span>THE ARCHIVE <b>/</b> CULTURAL WING</span><a href="index.html#wings">В главный зал ↙</a></footer></body></html>
+  <nav class="culture-crumb" aria-label="Где ты в музее">
+    <a href="index.html#wings">THE ARCHIVE</a><span aria-hidden="true">/</span><span aria-current="page">CULTURAL WING</span>
+  </nav>
+
+  <header class="culture-heading">
+    <p class="culture-kicker">// WING 01</p>
+    <h1 class="culture-title">CULTURAL WING</h1>
+    <p class="culture-intro">Кино, игры, книги и музыка. У каждого зала свой способ описать впечатление.</p>
+  </header>
+
+  <section id="rooms" aria-labelledby="room-heading">
+    <h2 class="culture-label" id="room-heading">// ARCHIVES</h2>
+    <nav class="culture-directory" aria-label="Четыре зала культуры">
+      <a class="culture-room" href="cinema.html">
+        <span class="folio" aria-hidden="true">C—01</span><div><h3>Cinema Archive</h3><p>Фильмы и сериалы. Кадр, монтаж, сценарий.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="culture-room" href="game.html">
+        <span class="folio" aria-hidden="true">C—02</span><div><h3>Games Archive</h3><p>Игры. Механика, мир и выбор.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="culture-room" href="literature.html">
+        <span class="folio" aria-hidden="true">C—03</span><div><h3>Literature Archive</h3><p>Проза, поэзия и то, что остаётся после чтения.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="culture-room" href="music.html">
+        <span class="folio" aria-hidden="true">C—04</span><div><h3>Music Archive</h3><p>Альбомы, композиции и память о звуке.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
+      </a>
+    </nav>
+  </section>
+
+  <aside class="wayfinding">
+    <span class="culture-kicker">СОСЕДНЕЕ КРЫЛО</span>
+    <p>Хочется запомнить не только произведение, но и день, когда оно с тобой случилось?</p>
+    <a class="text-action" href="personal-wing.html">В личную хронику →</a>
+    <a class="quiet-link signed-archive" href="archive.html" hidden>Архив оценок ↗</a>
+  </aside>
+
+  <figure class="specimen culture-plate" aria-label="Контактный лист из четырёх кадров">
+    <div class="plate-head"><span>FIG. 01</span><span>CONTACT SHEET</span></div>
+    <div class="contact-sheet" aria-hidden="true"><div class="still movie-still"><i></i></div><div class="still game-still"><i></i></div><div class="still book-still"><i></i></div><div class="still audio-still"><i></i></div></div>
+    <figcaption><span>КОНТАКТНЫЙ ЛИСТ</span><span>I–IV</span></figcaption>
+  </figure>
+</main>
+<footer class="terminal"><span>THE ARCHIVE <b>/</b> CULTURAL WING</span><a href="index.html#wings">В главный зал ↙</a></footer>
+</body>
+</html>
