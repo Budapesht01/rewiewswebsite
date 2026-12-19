@@ -159,3 +159,84 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(max-width:700px){.music-room{--pad:var(--film-gutter,18px)}.music-room .hero{padding-top:48px;display:block}.music-room .hero .cinema-title{font-size:clamp(64px,15vw,108px);margin:17px 0 21px}.music-room .hero-type>p{max-width:30ch}.music-room .hero-art{right:var(--pad);bottom:24px;width:clamp(60px,24vw,105px)}.music-room .cover-guide{align-items:flex-start;gap:4px;flex-direction:column}.music-room .mast .brand{font-size:23px}.music-room .covers.cinema-grid{grid-template-columns:repeat(auto-fill,minmax(min(126px,46%),1fr))}}
 @media(max-width:360px){.music-room .mast-sep{display:none}.music-room .album-caption{padding-inline:7px}}
 @media(prefers-reduced-motion:reduce){.music-room .album-tile .cinema-art,.music-room .album-grain{transition:none!important}}
+/* Album dossier: the composition and rating grammar of Cinema, with a record instead of a reel. */
+.music-room .album-page{padding:0 var(--pad) clamp(36px,6vw,86px)}
+.music-room .dossier-rail{min-height:69px;padding-block:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+.music-room .dossier-rail .secondary{font:400 11px/1.35 var(--mono);letter-spacing:.07em;color:#d0d0cc}
+.music-room .dossier-media{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:clamp(28px,6vw,112px);padding:clamp(30px,5vw,81px) 0}
+.music-room .dossier-folio,.music-room .dossier-info{min-width:0}
+.music-room .dossier-folio{position:relative;max-width:740px}
+.music-room .record-table{margin:0;position:relative;overflow:hidden;isolation:isolate;aspect-ratio:1.55;border:1px solid #30302f;background:radial-gradient(ellipse at 68% 34%,#272724 0%,#171716 47%,#0b0b0b 100%)}
+.music-room .record-table::before{content:"";position:absolute;inset:5px;border:1px solid #aeb0a417;pointer-events:none}
+.music-room .record-table::after{content:"SIDE A  /  33⅓";position:absolute;left:8%;bottom:4%;font:400 clamp(7px,1vw,11px) var(--mono);letter-spacing:.2em;color:#a6a6a1}
+.music-room .dossier-sleeve{width:53%;aspect-ratio:1;position:absolute;top:8%;left:5%;z-index:3;display:grid;align-content:stretch;overflow:hidden;border:1px solid #74746e;box-shadow:4px 7px 17px #000b;background:#242422}
+.music-room .dossier-sleeve .cover{width:100%;height:100%;aspect-ratio:auto;filter:grayscale(1)}
+.music-room .dossier-sleeve .sleeve-number{position:absolute;bottom:0;left:0;padding:4px 8px;background:#0b0b0bde;font:400 clamp(8px,1vw,12px) var(--mono);letter-spacing:.1em;color:#eee}
+.music-room .vinyl-disc{position:absolute;top:8%;left:19%;width:53%;aspect-ratio:1;border-radius:50%;border:1px solid #97978b;background:repeating-radial-gradient(circle,#111 0 .45%,#353632 .52%,#1d1e1b .8%,#161615 .92%);display:grid;place-items:center;box-shadow:0 10px 24px #000c;z-index:2;transition:transform 930ms cubic-bezier(.15,.83,.3,1)}
+.music-room .vinyl-press{width:84%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 6deg,transparent 11%,#f1ecce30 20%,transparent 35% 63%,#e0c49b28 77%,transparent 84%);transform:rotate(-34deg)}
+.music-room .vinyl-stamp{position:absolute;width:31%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#b8ae92;color:#1b1911;font:400 clamp(13px,3vw,44px)/1 "Bebas Neue",var(--mono)}
+.music-room .vinyl-press i{width:4px;height:4px;position:absolute;background:#29251d;border-radius:50%;top:58%}
+.music-room .vinyl-needle{position:absolute;z-index:4;right:4%;top:16%;width:15%;height:2px;background:#a0a098;transform:rotate(-45deg) scaleX(.8);transform-origin:100%;opacity:0;transition:transform .65s .22s,opacity .32s;border-radius:2px;box-shadow:0 1px 5px #000}
+.music-room .vinyl-needle::after{content:"";position:absolute;left:0;width:17%;height:5px;background:#bbb7a3}
+.music-room .record-table.groove-open .vinyl-disc{transform:translateX(42%)}
+.music-room .record-table.groove-open .vinyl-press{animation:record-turn 6s linear infinite}
+.music-room .record-table.groove-open .vinyl-needle{opacity:.78;transform:rotate(-57deg) scaleX(.94)}
+@keyframes record-turn{from{transform:rotate(-34deg)}to{transform:rotate(326deg)}}
+.music-room .vinyl-controls{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:8px;flex-wrap:wrap}
+.music-room .vinyl-controls .footnote{margin:0}.music-room .vinyl-toggle{border-color:#4c4a43}
+.music-room .dossier-heading{font:400 clamp(52px,6.7vw,118px)/.88 "Bebas Neue",Impact,"Arial Narrow",Arial,sans-serif;letter-spacing:.035em;text-wrap:balance;overflow-wrap:anywhere;margin:16px 0 11px}
+.music-room .dossier-heading:focus{outline:none}
+.music-room .dossier-meta,.music-room .score-caption{font:400 clamp(10px,1.1vw,13px)/1.5 var(--mono);letter-spacing:.06em;color:#afafaa}
+.music-room .dossier-score{min-height:76px;margin:17px 0 22px;padding:13px 0 10px;border-block:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:2px}
+.music-room .dossier-score-row{display:flex;align-items:baseline;gap:9px;min-width:0;flex-wrap:wrap}
+.music-room .score-sum,.music-room .score-denom{font:400 13px var(--mono);letter-spacing:.06em;color:#b1b1aa}
+.music-room .score-glyph{font:400 clamp(44px,6vw,94px)/.88 "Bebas Neue",Impact,Arial,sans-serif;color:#f2f2f0}
+.music-room .gold{color:#c8a96e}.music-room .score-glyph.gold,.music-room .gold .score-glyph{color:#c8a96e;text-shadow:0 0 27px #c8a96e38}
+.music-room .dossier-rating-link{margin:0 0 16px}.music-room .dossier-cue{max-width:58ch}
+.music-room .entry-track{font-size:clamp(19px,2.4vw,36px);letter-spacing:-.05em;line-height:1.05;margin:6px 0 9px}
+.music-room .dossier-actions,.music-room .public-actions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0 3px}
+.music-room .dossier-info .source{margin-top:5px}
+.music-room .music-review-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(min(100%,290px),360px);grid-template-areas:"reports rate";gap:clamp(25px,6vw,95px)}
+.music-room .music-reports{grid-area:reports;min-width:0}.music-room .music-rate{grid-area:rate;min-width:0}
+.music-room .music-index-label{font:400 10px/1.3 var(--mono);letter-spacing:.25em;color:#acaca6;border-top:1px solid var(--line);padding:22px 0 17px}
+.music-room .music-review-layout .note-copy{margin-bottom:13px;font-size:13px}
+.music-room .public-rating .note-copy{max-width:52ch}
+.music-room .music-criterion{padding:0 0 7px;margin:0}
+.music-room .criterion-label{font-size:13px;color:#c6c5bd}
+.music-room .criterion-ui{display:grid;grid-template-columns:minmax(0,1fr) 32px 38px;align-items:center;gap:10px}
+.music-room .music-slider{-webkit-appearance:none;appearance:none;width:100%;height:44px;padding:0;background:transparent;border:0;border-radius:0;cursor:pointer;margin:0}
+.music-room .music-slider::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,#e5e3d8 0 var(--criterion-progress,50%),#353531 var(--criterion-progress,50%) 100%)}
+.music-room .music-slider::-moz-range-track{height:2px;background:linear-gradient(to right,#e5e3d8 0 var(--criterion-progress,50%),#353531 var(--criterion-progress,50%) 100%)}
+.music-room .music-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:13px;height:13px;margin-top:-5.5px;background:#f2f2f0;border:1px solid #ddd7c8;transform:rotate(45deg);cursor:pointer}
+.music-room .music-slider::-moz-range-thumb{width:13px;height:13px;background:#f2f2f0;border:1px solid #ddd7c8;border-radius:0;transform:rotate(45deg);cursor:pointer}
+.music-room .criterion-value{font:400 23px/1 "Bebas Neue",Arial,sans-serif;color:#eee;text-align:right}
+.music-room .criterion-weight{font:400 10px/1.2 var(--mono);color:#afafa9;text-align:right}
+.music-room .music-live-score{display:grid;justify-items:center;gap:6px;position:relative;padding:13px 0 15px;border:1px solid #42423f;margin:6px 0 18px}
+.music-room .music-live-score::after{content:"";position:absolute;bottom:0;left:0;width:var(--music-progress,0%);height:2px;background:#ddd9cf;transition:width .25s ease}
+.music-room .music-live-score.gold::after{background:#c8a96e}
+.music-room .music-live-score .score-glyph{font-size:clamp(45px,6vw,66px)}.music-room .music-live-score .score-denom{font-size:10px}
+.music-room .public-consent{display:flex!important;gap:10px;align-items:center;min-height:49px;cursor:pointer;margin-top:10px;padding-block:7px}
+.music-room .public-consent input{width:21px;height:21px;accent-color:#c8a96e;flex:none;margin:0}
+.music-room .public-consent b,.music-room .public-consent small{display:block}.music-room .public-consent small{color:#afafa9;font-size:11px}
+.music-room .public-actions .primary{flex:1}
+.music-room .music-report{border:1px solid var(--line);padding:clamp(12px,2vw,24px);margin-bottom:2px;min-width:0}
+.music-room .music-report-header{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:9px}
+.music-room .report-name{font:400 14px/1.3 var(--mono);overflow-wrap:anywhere}
+.music-room .report-date{font:400 11px/1.3 var(--mono);color:#aaa9a1}
+.music-room .own-report{display:block;margin-top:4px}
+.music-room .report-score{font:400 clamp(30px,4vw,58px)/.94 "Bebas Neue",Arial,sans-serif;white-space:nowrap}
+.music-room .report-score strong{font-weight:400}.music-room .report-score .score-denom{font-size:10px}
+.music-room .report-criteria{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 12px}
+.music-room .report-criterion{font:400 10px/1.25 var(--mono);color:#b4b1a7;overflow-wrap:anywhere}
+.music-room .report-criterion progress{display:block;width:100%;height:3px;margin-top:5px;accent-color:#e5e2d9}
+.music-room .report-comment{white-space:pre-wrap;overflow-wrap:anywhere;color:#dddbd3;margin:10px 0 4px;font-size:14px}
+.music-room .report-seal{display:block;margin-top:11px}
+.music-room .music-reveal{width:min(650px,calc(100% - 24px))}
+.music-room .result-frame{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(300px,50vh,420px);display:grid;place-items:center;border:1px solid var(--line)}
+.music-room .result-record{position:absolute;width:min(78%,400px);aspect-ratio:1;z-index:-1;background:repeating-radial-gradient(circle,#101010 0 3px,#2a2926 4px,#141414 5px);border:1px solid #393832;border-radius:50%;opacity:.65}
+.music-room .result-face{text-align:center;background:radial-gradient(ellipse,#0d0d0ce5 28%,#0d0d0c74 68%,transparent);padding:27px 15px}
+.music-room .result-face .reveal-score{font:400 clamp(58px,11vw,120px)/.95 "Bebas Neue",Arial,sans-serif;margin:9px 0 15px}
+.music-room .music-reveal[open] .result-record{animation:score-needle .65s cubic-bezier(.15,.76,.35,1) both}
+@keyframes score-needle{from{transform:translateX(-22%) scale(.84);opacity:0}to{transform:translateX(0) scale(1);opacity:.65}}
+@media(max-width:700px){.music-room .dossier-media{grid-template-columns:minmax(0,1fr);padding-block:20px;gap:20px}.music-room .dossier-folio{width:min(100%,460px)}.music-room .record-table{aspect-ratio:1.72}.music-room .dossier-sleeve,.music-room .vinyl-disc{width:48%}.music-room .dossier-heading{font-size:clamp(42px,13vw,73px);margin-top:11px}.music-room .dossier-score{margin-block:12px;min-height:63px}.music-room .music-review-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"rate" "reports"}.music-room .report-criteria{gap:7px}.music-room .dossier-rail{min-height:54px}.music-room .dossier-rail .code{letter-spacing:.01em}.music-room .dossier-rail .secondary{padding-inline:9px}}
+@media(prefers-reduced-motion:reduce){.music-room .vinyl-disc,.music-room .vinyl-needle,.music-room .music-live-score::after{transition:none!important}.music-room .record-table.groove-open .vinyl-press,.music-room .music-reveal[open] .result-record{animation:none!important}}

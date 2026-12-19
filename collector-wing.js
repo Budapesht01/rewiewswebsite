@@ -118,6 +118,21 @@ function itemDetail(c,i){openDialog(i.title);const k=KINDS[i.type];body.append(e
  if(i.note)body.append(el('p','detail',i.note));
  const a=el('div','actions');a.append(button('Редактировать',()=>itemForm(c,i),'btn primary'),button(i.star?'Убрать из избранного':'В избранное',()=>{if(!save(s=>{s.collections.find(f=>f.id===c.id).items.find(x=>x.id===i.id).star=!i.star;return s;}))return;close();render();report(i.star?'Убрано из избранного.':'Добавлено в избранное.');}),button('Удалить',()=>confirmAction('Удалить экспонат?','Из фонда «'+c.title+'» будет удалена запись «'+i.title+'».','Удалить экспонат',()=>{if(!save(s=>{const f=s.collections.find(z=>z.id===c.id);f.items=f.items.filter(x=>x.id!==i.id);return s;}))return;close();render();report('Экспонат удалён.');},()=>itemDetail(c,i)),'btn danger'));body.append(a);
 }
+// Only the public sample is interactive. The selector never reads, scores or saves a private exhibit.
+const sampleSides = $('tape-sides');
+if (sampleSides) {
+ const label = $('tape-transcript'), marks = [...sampleSides.querySelectorAll('button[data-side]')];
+ const script = { A:'Метки песен и пустые строки для записи.', B:'За последней песней остался звук кухни: щёлкнул чайник.' };
+ function selectSide(side) {
+  if (!has(script,side)) return;
+  sampleSides.closest('figure').dataset.tapeSide=side;
+  $('tape-side-mark').textContent=side;
+  marks.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.side===side)));
+  label.textContent=script[side];
+ }
+ marks.forEach(b=>b.addEventListener('click',()=>selectSide(b.dataset.side)));
+ selectSide('A');sampleSides.hidden=false;label.hidden=false;
+}
 $('new-fund').onclick=()=>fundForm();
 $('sample-open').onclick=()=>{openDialog('Кассета с вечерним эфиром');body.append(el('p','meta accent','Образец оформления / не в личной коллекции'),listing([['Тип','Музыка'],['Носитель','Магнитная кассета, 60 минут'],['Откуда','Семейная полка с записями']]),el('p','detail','На стороне Б после последней песни осталось несколько секунд кухни: щёлкнул чайник, кто-то позвал из коридора. Ради этого и сохранили плёнку.'),button('К картотеке',()=>{close();$('studio').scrollIntoView();}));};
 $('export').onclick=()=>{if(broken){report('Не удалось прочитать данные: пустая копия не создана.');return;}

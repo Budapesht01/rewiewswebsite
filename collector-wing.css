@@ -200,3 +200,16 @@ dialog h2 {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
+
+/* Playback labels on the public sample, not a score or an audio player. */
+.tape-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;border-top:1px solid var(--line);padding-top:7px}
+.reel-side{min-height:44px;padding:5px 8px;border:1px solid var(--edge);background:transparent;color:var(--soft);font:400 10px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.reel-side[aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--bg)}
+.reel-side:hover{border-color:var(--paper)}
+.tape-transcript{min-height:3em;margin:7px 0;color:var(--soft);font:400 11px/1.5 var(--mono)}
+.specimen[data-tape-side="B"] .tape-tracklines{stroke-dasharray:3 2}
+.collection-route{display:flex;align-items:center;gap:0 20px;flex-wrap:wrap;padding-block:10px;border-bottom:1px solid var(--line)}
+.collection-route p{margin:0}
+.collection-route a{min-height:44px;display:inline-flex;align-items:center;gap:5px;color:var(--soft);font:400 11px/1.45 var(--mono);text-decoration:underline;text-underline-offset:.32em}
+.collection-route a:hover{color:var(--paper)}
+@media(max-width:540px){.collection-route p{flex-basis:100%}.collection-route{gap:0 12px}}

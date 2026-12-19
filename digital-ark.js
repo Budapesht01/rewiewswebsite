@@ -202,6 +202,11 @@
     by('toggle-all').textContent = count === ALLOW.length ? 'Снять выбор':'Выбрать все';
     by('prepare').disabled = count === 0;
     by('selection').textContent = count ? 'Выбрано: '+count+' из '+ALLOW.length : 'Разделы не выбраны';
+    // Mirror only checkbox state into the packing diagram. No storage is read here.
+    const chosen = new Set(toggles.filter(c=>c.checked).map(c=>c.value));
+    document.querySelectorAll('[data-packet]').forEach(p=>p.toggleAttribute('data-selected',chosen.has(p.dataset.packet)));
+    const guide = by('packing-guide');
+    if (guide) guide.hidden = false;
   }
   function announce(s) { by('announce').textContent = s; }
   by('toggle-all').addEventListener('click',() => {

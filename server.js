@@ -32,7 +32,7 @@ const publicDir = require('fs').existsSync(path.join(__dirname, 'public'))
   : __dirname;
 const pages = ['index', 'archive', 'cinema', 'game', 'cultural-wing', 'music',
   'literature', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'];
-const rootAssets = ['responsive.css', 'museum-rooms.css', 'cinema-language.css', 'museum-entry.js', 'museum-media-link.js', 'literature-titles.js', 'music-itunes-store-badge.png',
+const rootAssets = ['responsive.css', 'museum-rooms.css', 'cinema-language.css', 'museum-threshold.css', 'museum-threshold.js', 'literature-dossier.css', 'literature-ratings.js', 'museum-entry.js', 'museum-media-link.js', 'literature-titles.js', 'music-itunes-store-badge.png',
   'museum-seal-folio.svg', 'museum-seal-orbit.svg', 'museum-seal-index.svg',
   ...['music', 'literature', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'].flatMap(base => [base + '.css', base + '.js'])];
 const publicFiles = [...pages.map(base => base + '.html'), ...rootAssets,
@@ -59,12 +59,19 @@ const reviewSchema = new mongoose.Schema({
   userId:    { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   username:  String,
   tmdbId:    Number,
-  mediaType: { type: String, enum: ['movie', 'tv', 'game'] },
+  exhibitId: String,
+  mediaType: { type: String, enum: ['movie', 'tv', 'game', 'music', 'book'] },
   criteria:  [criterionSchema],
   totalScore: Number,
   comment:   String,
   signatureData: { type: String, default: null },
   createdAt: { type: Date, default: Date.now }
+});
+
+// Legacy film/TV/game documents have no exhibitId and are outside this index.
+reviewSchema.index({ mediaType: 1, exhibitId: 1, userId: 1 }, {
+  unique: true,
+  partialFilterExpression: { exhibitId: { $type: 'string' } },
 });
 
 const userSchema = new mongoose.Schema({
@@ -244,8 +251,70 @@ const CRITERIA = {
     { name: 'Цельность проекта и Качество финала',               multiplier: 1.0 },
     { name: 'Влияние на индустрию и Наследие',                   multiplier: 1.0 },
     { name: 'Общее впечатление',                                 multiplier: 0, independent: true }
+  ],
+  music: [
+    { key: 'sound', name: 'Звук', multiplier: 40 },
+    { key: 'craft', name: 'Исполнение', multiplier: 35 },
+    { key: 'echo', name: 'Цельность альбома', multiplier: 25 }
+  ],
+  book: [
+    { key: 'language', name: 'Язык', multiplier: 40 },
+    { key: 'structure', name: 'Композиция', multiplier: 35 },
+    { key: 'impact', name: 'Послевкусие', multiplier: 25 }
   ]
 };
+
+// Fixed public IDs from the published catalogues, never from a browser-only shelf.
+const EXHIBITS = {
+  music: new Map([
+    ['kiasmos', 'Kiasmos'], ['pastel-blues', 'Pastel Blues'],
+    ['in-rainbows', 'In Rainbows'], ['donuts', 'Donuts'], ['esja', 'Esja'],
+    ['black-sands', 'Black Sands'], ['shadow-work', 'Shadow Work'],
+    ['crush', 'Crush'], ['every-day', 'Every Day'],
+    ['art-automation', 'Art in the Age of Automation']
+  ]),
+  book: new Map([
+    ['L001', 'Моби Дик, или Белый Кит'], ['L002', 'Франкенштейн'],
+    ['L003', 'Гордость и предубеждение'], ['L004', 'Превращение'],
+    ['L005', 'Алиса в Стране чудес'], ['L006', 'Приключения Шерлока Холмса'],
+    ['L007', 'Машина времени'], ['L008', 'Дракула'], ['L009', 'Джейн Эйр'],
+    ['L010', 'Грозовой перевал'], ['L011', 'Преступление и наказание'],
+    ['L012', 'Анна Каренина'], ['L013', 'Портрет Дориана Грея'],
+    ['L014', 'Странная история доктора Джекила и мистера Хайда']
+  ])
+};
+const isExhibitType = type => type === 'music' || type === 'book';
+const validExhibitSteps = criteria => criteria.every(({ score }) => Number.isInteger(score * 2));
+const exhibitTitle = (type, id) => isExhibitType(type) ? EXHIBITS[type].get(id) : undefined;
+const legacyProfileType = type => type === 'game' ? 'game'
+  : { $in: type === 'cinema' ? ['movie', 'tv'] : ['movie', 'tv', 'game'] };
+
+function exhibitReviewView(review, viewerId) {
+  return {
+    _id: review._id,
+    username: review.username,
+    mediaType: review.mediaType,
+    exhibitId: review.exhibitId,
+    title: exhibitTitle(review.mediaType, review.exhibitId),
+    criteria: review.criteria.map(({ name, multiplier, score }) => ({ name, multiplier, score })),
+    totalScore: review.totalScore,
+    comment: review.comment,
+    signatureData: archiveSeal(review.userId),
+    createdAt: review.createdAt,
+    isOwn: Boolean(viewerId && review.userId && String(review.userId) === String(viewerId))
+  };
+}
+
+function viewerFromBearer(req) {
+  const match = /^Bearer ([^\s]+)$/i.exec(req.get('Authorization') || '');
+  if (!match) return null;
+  try {
+    const { id } = jwt.verify(match[1], process.env.JWT_SECRET);
+    return typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
 
 function calcTotal(criteria) {
   // sum of (score * multiplier) / sum of multipliers * 10 → scaled to 110 max
@@ -544,34 +613,41 @@ app.get('/api/stats', async (req, res) => {
 
 app.get('/api/criteria/:type', (req, res) => {
   const { type } = req.params;
-  const c = CRITERIA[type] || CRITERIA.movie;
+  const c = Object.hasOwn(CRITERIA, type) ? CRITERIA[type] : CRITERIA.movie;
   res.json(c);
 });
 
 // ─── REVIEWS ──────────────────────────────────────────────────────────────────
 
 app.post('/api/reviews', auth, async (req, res) => {
+  const isExhibit = isExhibitType(req.body?.mediaType);
   try {
     if (!signedBody(req.body)) return res.status(400).json({ error: 'Заверьте запись архивной печатью' });
-    const { mediaType } = req.body;
+    const { mediaType, exhibitId } = req.body;
     const tmdbId = typeof req.body.tmdbId === 'number' || typeof req.body.tmdbId === 'string' ? Number(req.body.tmdbId) : NaN;
     const entry = normalizeReview(req.body, typeof mediaType === 'string' && Object.hasOwn(CRITERIA, mediaType) ? CRITERIA[mediaType] : null);
-    if (!Number.isSafeInteger(tmdbId) || tmdbId <= 0 || !entry)
+    const validId = isExhibit ? typeof exhibitId === 'string' && exhibitTitle(mediaType, exhibitId) : Number.isSafeInteger(tmdbId) && tmdbId > 0;
+    if (!validId || !entry)
       return res.status(400).json({ error: 'Проверьте материал, оценки и длину комментария (до 6000 символов)' });
+    if (isExhibit && !validExhibitSteps(entry.criteria))
+      return res.status(400).json({ error: 'По каждому критерию можно поставить оценку от 0 до 10 с шагом 0,5' });
     const { criteria, comment } = entry;
+    const target = isExhibit ? { exhibitId } : { tmdbId };
+    if (isExhibit) await Review.init(); // Do not publish until the unique index has been initialized.
 
-    const existing = await Review.findOne({ userId: req.user.id, tmdbId, mediaType });
-    if (existing) return res.status(400).json({ error: 'Вы уже оценили это произведение' });
+    const existing = await Review.findOne({ userId: req.user.id, mediaType, ...target });
+    if (existing) return res.status(isExhibit ? 409 : 400).json({ error: 'Вы уже оценили это произведение' });
 
     const totalScore = calcTotal(criteria);
     const review = await Review.create({
       userId: req.user.id,
       username: req.user.username,
-      tmdbId, mediaType, criteria, comment, totalScore,
+      ...target, mediaType, criteria, comment, totalScore,
       signatureData: archiveSeal(req.user.id)
     });
-    res.json(reviewView(review));
+    res.json(isExhibit ? exhibitReviewView(review, req.user.id) : reviewView(review));
   } catch (e) {
+    if (e.code === 11000) return res.status(isExhibit ? 409 : 400).json({ error: 'Вы уже оценили это произведение' });
     res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
 });
@@ -584,12 +660,14 @@ app.put('/api/reviews/:id', auth, async (req, res) => {
     if (!signedBody(req.body)) return res.status(400).json({ error: 'Заверьте запись архивной печатью' });
     const entry = normalizeReview(req.body, CRITERIA[review.mediaType]);
     if (!entry) return res.status(400).json({ error: 'Проверьте оценки и длину комментария (до 6000 символов)' });
+    if (isExhibitType(review.mediaType) && !validExhibitSteps(entry.criteria))
+      return res.status(400).json({ error: 'По каждому критерию можно поставить оценку от 0 до 10 с шагом 0,5' });
     const { criteria, comment } = entry;
     review.criteria   = criteria;
     review.comment    = comment;
     review.totalScore = calcTotal(criteria);
     await review.save();
-    res.json(reviewView(review));
+    res.json(isExhibitType(review.mediaType) ? exhibitReviewView(review, req.user.id) : reviewView(review));
   } catch (e) {
     res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
@@ -606,10 +684,17 @@ app.delete('/api/reviews/:id', auth, async (req, res) => {
 
 app.get('/api/reviews/:type/:id', async (req, res) => {
   try {
-    const reviews = await Review.find({
-      tmdbId: Number(req.params.id),
-      mediaType: req.params.type
-    }).sort({ createdAt: -1 });
+    const { type, id } = req.params;
+    if (isExhibitType(type)) {
+      res.set('Cache-Control', 'private, no-store');
+      if (!exhibitTitle(type, id)) return res.status(404).json({ error: 'Экспонат не найден' });
+      const viewerId = viewerFromBearer(req);
+      if (req.get('Authorization') !== undefined && !viewerId)
+        return res.status(401).json({ error: 'Срок входа истёк. Войдите снова.' });
+      const reviews = await Review.find({ mediaType: type, exhibitId: id }).sort({ createdAt: -1 });
+      return res.json(reviews.map(r => exhibitReviewView(r, viewerId)));
+    }
+    const reviews = await Review.find({ tmdbId: Number(id), mediaType: type }).sort({ createdAt: -1 });
     res.json(reviews.map(reviewView));
   } catch (e) {
     res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
@@ -619,14 +704,11 @@ app.get('/api/reviews/:type/:id', async (req, res) => {
 // My reviews
 app.get('/api/profile/reviews', auth, async (req, res) => {
   try {
-    const filter = { userId: req.user.id };
-    // ?type=game returns only game reviews; ?type=cinema returns movie+tv
-    if (req.query.type === 'game') {
-      filter.mediaType = 'game';
-    } else if (req.query.type === 'cinema') {
-      filter.mediaType = { $in: ['movie', 'tv'] };
-    }
+    const type = req.query.type;
+    const museumOnly = isExhibitType(type);
+    const filter = { userId: req.user.id, mediaType: museumOnly ? type : legacyProfileType(type) };
     const reviews = await Review.find(filter).sort({ createdAt: -1 });
+    if (museumOnly) return res.json(reviews.map(r => exhibitReviewView(r, req.user.id)));
     // enrich with TMDB data for cinema, RAWG for games
     const enriched = await Promise.all(reviews.map(async r => {
       try {
@@ -673,7 +755,7 @@ const GENRE_NAMES = {
 // Full archive — reviews enriched with poster, year, genres, director/creator
 app.get('/api/profile/archive', auth, async (req, res) => {
   try {
-    const reviews = await Review.find({ userId: req.user.id }).sort({ createdAt: -1 });
+    const reviews = await Review.find({ userId: req.user.id, mediaType: legacyProfileType() }).sort({ createdAt: -1 });
     const enriched = await Promise.all(reviews.map(async r => {
       try {
         const [detail, credits] = await Promise.all([
@@ -715,13 +797,7 @@ app.get('/api/profile/:username', async (req, res) => {
     const user = await User.findOne({ username: req.params.username }).select('_id username avatar createdAt');
     if (!user) return res.status(404).json({ error: 'Observer не найден' });
 
-    const filter = { userId: user._id };
-    if (req.query.type === 'game') {
-      filter.mediaType = 'game';
-    } else if (req.query.type === 'cinema') {
-      filter.mediaType = { $in: ['movie', 'tv'] };
-    }
-
+    const filter = { userId: user._id, mediaType: legacyProfileType(req.query.type) };
     const reviews = await Review.find(filter).sort({ createdAt: -1 });
     const enriched = await Promise.all(reviews.map(async r => {
       try {

@@ -52,7 +52,7 @@ function art(x,badge=true){
  svg.setAttribute('focusable','false');box.append(svg);if(badge)box.append(node('span','card-idx',code(x)));return box;
 }
 const search=get('search'),genre=get('genre'),order=get('order'),catalog=get('catalog'),journal=get('journal'),form=get('entry-form');
-const detail=get('detail'),editor=get('editor'),ask=get('confirm-delete'), list=get('journal-list'),KEY='ta.music.v1';
+const detail=get('album-page'),editor=get('editor'),ask=get('confirm-delete'), list=get('journal-list'),KEY='ta.music.v1';
 let active='catalog',editing=null,removing=null,toastTimer, journalRows=[],readFault='';
 function today(){const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
 function prettyDate(s){const parts=s.split('-');return [parts[2],parts[1],parts[0]].join('.')}
@@ -143,7 +143,7 @@ function clearPreview(){
   prior.tile.toggle.textContent='Обложка'}
 }
 function considerPreview(tile){
- if(!option.checked||detail.open||preview?.pinned||preview?.tile===tile||scheduled?.tile===tile)return;
+ if(!option.checked||!detail.hidden||preview?.pinned||preview?.tile===tile||scheduled?.tile===tile)return;
  clearPreview();
  const timer=setTimeout(()=>{if(scheduled?.tile!==tile)return;scheduled=null;lastAutoStart=Date.now();openTilePreview(tile,false)},Math.max(420,1300-(Date.now()-lastAutoStart)));
  scheduled={tile,timer};
@@ -152,7 +152,7 @@ function leavePreview(tile){
  if(scheduled?.tile===tile || preview?.tile===tile && !preview.pinned)clearPreview();
 }
 async function openTilePreview(tile,pinned){
- if(detail.open||active!=='catalog')return;
+ if(!detail.hidden||active!=='catalog')return;
  if(preview?.tile===tile && !tile.root.classList.contains('preview-error')){
   if(pinned && !preview.pinned){preview.pinned=true;return}
   if(pinned)clearPreview();return;
@@ -219,13 +219,223 @@ function storeEdition(x){
  }
  return block;
 }
-function showDetail(x){
- clearPreview();get('detail-code').textContent='ЭКСПОНАТ '+code(x);const c=get('detail-content'),summary=node('div','detail-top'),tags=node('div'),h=node('h2','',x.title);h.id='detail-title';tags.append(node('div','code',x.year+' / '+x.genre),h,node('p','',x.artist));summary.append(art(x,false),tags);
- const note=node('div','catalogue-note');note.append(node('div','eyebrow','ТОЧКА ВХОДА'),node('p','',x.track),node('div','eyebrow','НА ЧТО ОБРАТИТЬ ВНИМАНИЕ'),node('p','note-copy',x.prompt));
- const source=node('a','source','Страница релиза у артиста или издателя ↗');source.href=x.source;source.target='_blank';source.rel='noopener noreferrer';
- const acts=node('div','actions'),timeline=node('a','secondary','В хронологию');timeline.href='personal-wing.html#'+new URLSearchParams({kind:'music',title:x.artist+' · '+x.title,ref:x.id}).toString();acts.append(btn('Записать прослушивание',()=>{detail.close();openEditor(null,x)},'primary'),timeline);
- closeEdition();c.replaceChildren(summary,storeEdition(x),note,acts,source,node('p','footnote','В каталоге используются архивные иллюстрации; обложка издания подгружается отдельно.'));detail.showModal();detail.scrollTop=0;
+const numberText=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+const scoreText=n=>numberText.format(n),MAX_PUBLIC=110;
+function scoreTotal(template,scores){
+ const raw=template.reduce((sum,c,i)=>sum+scores[i]*c.multiplier,0);
+ const maxRaw=template.reduce((sum,c)=>sum+10*c.multiplier,0);
+ return Number(((raw/maxRaw)*MAX_PUBLIC).toFixed(2));
 }
+const sealPaths=new Set(['/museum-seal-folio.svg','/museum-seal-orbit.svg','/museum-seal-index.svg']);
+let dossier=null,backFocus=null,backScroll=0,publicRemoval=null;
+const reveal=get('music-reveal'),deletePublic=get('music-review-delete');
+function readToken(){try{const t=localStorage.getItem('rated_token');return typeof t==='string'&&t.length<=8192?t:''}catch(e){return ''}}
+function requestError(status){const e=new Error('music request');e.status=status;return e}
+async function musicRequest(path,{method='GET',body,token='',signal}={}){
+ const c=new AbortController(),abort=()=>c.abort(),timer=setTimeout(abort,10000);
+ if(signal?.aborted)c.abort();else signal?.addEventListener('abort',abort,{once:true});
+ try {
+  const headers={Accept:'application/json'};
+  if(token)headers.Authorization='Bearer '+token;
+  if(body)headers['Content-Type']='application/json';
+  const reply=await fetch(path,{method,headers,body:body?JSON.stringify(body):undefined,signal:c.signal,redirect:'error',cache:'no-store',credentials:'same-origin'});
+  if(!reply.ok)throw requestError(reply.status);
+  return await reply.json();
+ }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
+}
+function publicCriteria(raw){
+ if(!Array.isArray(raw)||raw.length!==3||raw.some((item,i)=>item?.key!==['sound','craft','echo'][i]||
+    typeof item.name!=='string'||!item.name.trim()||item.name.length>100||!Number.isFinite(item.multiplier)||item.multiplier<=0||item.multiplier>100))throw Error('criteria');
+ return raw.map(({key,name,multiplier})=>({key,name,multiplier}));
+}
+function validScore(n){return Number.isFinite(n)&&n>=0&&n<=10}
+function publicReviews(raw,x){
+ if(!Array.isArray(raw))throw Error('reviews');
+ return raw.filter(r=>r&&r.mediaType==='music'&&r.exhibitId===x.id&&typeof r._id==='string'&&/^[a-f0-9]{24}$/i.test(r._id)
+  &&typeof r.username==='string'&&r.username.length<=80&&Number.isFinite(r.totalScore)&&r.totalScore>=0&&r.totalScore<=MAX_PUBLIC
+  &&Array.isArray(r.criteria)).map(r=>({_id:r._id,username:r.username,totalScore:r.totalScore,
+    createdAt:typeof r.createdAt==='string'?r.createdAt:'',comment:typeof r.comment==='string'?r.comment.slice(0,6000):'',
+    signatureData:sealPaths.has(r.signatureData)?r.signatureData:'',isOwn:r.isOwn===true,
+    criteria:r.criteria.filter(c=>c&&validScore(c.score)).slice(0,3).map(c=>({name:typeof c.name==='string'?c.name.slice(0,100):'',score:c.score}))}));
+}
+function dossierMedia(state){
+ const x=state.album,media=node('div','dossier-media'),face=node('div','dossier-folio'),view=node('figure','record-table');
+ view.setAttribute('aria-hidden','true');
+ const sleeve=node('div','dossier-sleeve'),disc=node('div','vinyl-disc'),round=node('div','vinyl-press');
+ const stamp=node('span','vinyl-stamp',String(x.n+1).padStart(3,'0'));
+ round.append(stamp,node('i'));disc.append(round);sleeve.append(art(x,false),node('span','sleeve-number',code(x)));
+ const needle=node('i','vinyl-needle');
+ view.append(disc,sleeve,needle);
+ const panel=node('div','vinyl-controls'),play=btn('Показать пластинку',()=>{
+  const playing=play.getAttribute('aria-pressed')==='true';play.setAttribute('aria-pressed',String(!playing));
+  view.classList.toggle('groove-open',!playing);view.classList.toggle('groove-seen',true);
+  play.textContent=playing?'Показать пластинку':'Вернуть в конверт';
+ },'secondary vinyl-toggle');
+ play.setAttribute('aria-pressed','false');
+ panel.append(play,node('span','footnote','Визуальный эффект, без звука'));
+ face.append(view,panel);media.append(face);
+ const info=node('div','dossier-info'),title=node('h1','dossier-heading',x.title);title.id='dossier-title';title.tabIndex=-1;
+ const artCode=node('p','eyebrow','// ЗАЛ ЗВУКА / АЛЬБОМ'),meta=node('p','dossier-meta',x.artist+'  /  '+x.year+'  /  '+x.genre);
+ const scoreBox=node('div','dossier-score');state.scoreMount=scoreBox;scoreBox.setAttribute('aria-live','polite');
+ const quickRate=btn('Оценить альбом ↓',()=>{const destination=get('rate-title');destination.focus({preventScroll:true});destination.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})},'primary dossier-rating-link');
+ const cue=node('div','dossier-cue');cue.append(node('p','code','ТОЧКА ВХОДА / 01'),node('h2','entry-track',x.track),node('p','note-copy',x.prompt));
+ const privateOps=node('div','dossier-actions');
+ const month=node('a','secondary','В мой месяц ↗');
+ month.href='personal-wing.html#'+new URLSearchParams({kind:'music',title:x.artist+' · '+x.title,ref:x.id}).toString();
+ privateOps.append(btn('Записать в личный журнал',()=>openEditor(null,x),'secondary'),month);
+ const source=node('a','source','Страница релиза у артиста или издателя ↗');source.href=x.source;source.target='_blank';source.rel='noopener noreferrer';
+ info.append(artCode,title,meta,scoreBox,quickRate,cue,privateOps,source,storeEdition(x));
+ media.append(info);return media;
+}
+function dossierScore(d){
+ const p=d.scoreMount;
+ if(d.reportsError){p.replaceChildren(node('p','note-copy','Публичную оценку пока не удалось загрузить.'));return}
+ if(!d.reviews){p.replaceChildren(node('p','note-copy','Читаем отчёты фонотеки…'));return}
+ if(!d.reviews.length){p.replaceChildren(node('p','note-copy','Публичных оценок пока нет.'));return}
+ const mean=d.reviews.reduce((a,r)=>a+r.totalScore,0)/d.reviews.length;
+ const r=node('div','dossier-score-row'),value=node('strong',mean>100?'score-glyph gold':'score-glyph',scoreText(mean));
+ r.append(node('span','score-sum','Σ ='),value,node('span','score-denom','/ '+MAX_PUBLIC));
+ p.replaceChildren(r,node('p','score-caption','СРЕДНЕЕ ИЗ ПОКАЗАННЫХ ОТЧЁТОВ · '+d.reviews.length));
+}
+function reportCard(r){
+ const card=node('article','music-report'),row=node('div','music-report-header'),identity=node('div','report-identity');identity.append(node('h3','report-name',r.username));
+ const t=new Date(r.createdAt);if(Number.isFinite(t.getTime())){const time=node('time','report-date',t.toLocaleDateString('ru-RU'));time.dateTime=t.toISOString();identity.append(time)}
+ if(r.isOwn)identity.append(node('span','code own-report','ВАША ОЦЕНКА'));
+ const score=node('p',r.totalScore>100?'report-score gold':'report-score');score.append(node('strong','',scoreText(r.totalScore)),node('span','score-denom',' / '+MAX_PUBLIC));row.append(identity,score);card.append(row);
+ if(r.criteria.length){const recap=node('div','report-criteria');for(const c of r.criteria){const item=node('div','report-criterion');
+  const label=node('span','',c.name||'Критерий'),meter=node('progress');meter.value=c.score;meter.max=10;meter.setAttribute('aria-label',(c.name||'Критерий')+': '+scoreText(c.score)+' из 10');item.append(label,meter);recap.append(item)}card.append(recap)}
+ if(r.comment)card.append(node('p','report-comment',r.comment));
+ if(r.signatureData){const mark=node('img','report-seal');mark.src=r.signatureData;mark.alt='Архивная печать';mark.width=36;mark.height=36;card.append(mark)}
+ return card;
+}
+function paintReports(d){
+ const p=get('music-reports');dossierScore(d);
+ get('reports-title').textContent='// ОТЧЁТЫ'+(d.reviews?' · '+d.reviews.length:'');
+ if(d.reportsError){p.replaceChildren(node('p','note-copy','Не удалось открыть публичные отчёты.'),btn('Загрузить ещё раз',()=>loadDossier(d)));return}
+ if(!d.reviews){p.replaceChildren(node('p','note-copy','Загружаем отчёты…'));return}
+ if(!d.reviews.length){p.replaceChildren(node('p','note-copy','На этой пластинке пока нет публичных отметок.'));return}
+ p.replaceChildren(...d.reviews.map(reportCard));
+}
+function signInMessage(p,message='Войдите в THE ARCHIVE, чтобы опубликовать оценку.'){
+ const link=node('a','primary','Войти в киноархиве ↗');link.href='cinema.html';link.target='_blank';link.rel='noopener noreferrer';
+ p.replaceChildren(node('p','note-copy',message),link,node('p','footnote','Вход откроется в новой вкладке. Здесь останется досье.'));
+}
+function paintRating(d,focusForm=false){
+ const p=get('music-rate');
+ if(d.needLogin||!readToken()){signInMessage(p,d.needLogin?'Сеанс закончился. Войдите заново, чтобы продолжить.':undefined);return}
+ if(d.criteriaError||d.reportsError){p.replaceChildren(node('p','note-copy','Оценку нельзя отправить, пока не загружены критерии и отчёты.'),btn('Загрузить ещё раз',()=>loadDossier(d)));return}
+ if(!d.criteria||!d.reviews){p.replaceChildren(node('p','note-copy','Готовим форму оценки…'));return}
+ const own=d.reviews.find(r=>r.isOwn),f=node('form','public-rating'),sliders=[];
+ f.append(node('p','note-copy',own?'Можно изменить своё наблюдение, комментарий и печать.':'Имя наблюдателя, итог и комментарий будут видны в досье всем. Личный журнал не публикуется.'));
+ for(const [i,c] of d.criteria.entries()){
+  const wrap=node('label','music-criterion'),name=node('span','criterion-label',c.name),control=node('span','criterion-ui'),range=node('input','music-slider');
+  range.type='range';range.min='0';range.max='10';range.step='0.5';range.value=d.draft?.scores?.[i]??own?.criteria?.[i]?.score??5;
+  range.setAttribute('aria-label',c.name);const value=node('output','criterion-value'),weight=node('span','criterion-weight',scoreText(c.multiplier/d.criteria.reduce((n,k)=>n+k.multiplier,0)*100)+' %');
+  value.setAttribute('aria-hidden','true');control.append(range,value,weight);wrap.append(name,control);sliders.push({range,value});f.append(wrap)
+ }
+ const sum=node('div','music-live-score'),out=node('output','score-glyph');out.setAttribute('aria-live','off');out.id='music-total';
+ sum.append(node('span','code','ВАШ ИТОГ'),out,node('span','score-denom','/ '+MAX_PUBLIC));
+ const label=node('label','rate-comment-label'),comment=node('textarea','public-comment');comment.maxLength=6000;comment.rows=4;comment.placeholder='Что изменилось после второго прослушивания?';comment.value=d.draft?.comment??own?.comment??'';label.append(node('span','','Публичный комментарий (необязательно)'),comment);
+ const consent=node('label','public-consent'),check=node('input');check.type='checkbox';check.required=true;const sealNote=node('span');sealNote.append(node('b','','Заверить запись'),node('small','','Использовать архивную печать без рисунков и подписей от руки'));consent.append(check,sealNote);
+ const error=node('p','error');error.setAttribute('role','alert');const actions=node('div','public-actions'),send=node('button','primary',own?'Обновить оценку':'Опубликовать оценку');send.type='submit';actions.append(send);
+ if(own)actions.append(btn('Удалить оценку',()=>{publicRemoval={d,own,source:document.activeElement};deletePublic.showModal()},'secondary'));
+ f.append(sum,label,consent,error,actions);
+ const draft=()=>{d.draft={scores:sliders.map(r=>Number(r.range.value)),comment:comment.value}};
+ function sync(){
+  const scores=sliders.map(({range,value})=>{const n=Number(range.value);value.textContent=scoreText(n);range.style.setProperty('--criterion-progress',(n*10)+'%');return n});
+  const total=scoreTotal(d.criteria,scores);out.textContent=scoreText(total);sum.classList.toggle('gold',total>100);sum.style.setProperty('--music-progress',(total/MAX_PUBLIC*100)+'%')
+ }
+ for(const s of sliders)s.range.addEventListener('input',()=>{sync();draft()});
+ comment.addEventListener('input',draft);f.addEventListener('submit',async e=>{
+  e.preventDefault();if(!check.checked||send.disabled||dossier!==d)return;draft();send.disabled=true;error.textContent='';
+  const attrs={criteria:d.draft.scores.map(score=>({score})),comment:d.draft.comment.trim(),sealAccepted:true};
+  try{
+   const token=readToken();if(!token)throw requestError(401);
+   const payload=await musicRequest(own?'/api/reviews/'+own._id:'/api/reviews',{method:own?'PUT':'POST',token,
+     body:own?attrs:{...attrs,mediaType:'music',exhibitId:d.album.id},signal:d.abort.signal});
+   if(dossier!==d)return;
+   if(!Number.isFinite(payload?.totalScore)||payload.totalScore<0||payload.totalScore>MAX_PUBLIC){
+    d.draft=null;toast('Отчёт отправлен. Обновляем досье…');await loadDossier(d,{focusForm:true});return
+   }
+   d.draft=null;await loadDossier(d);
+   if(dossier===d)showResult(d.album,payload.totalScore,!!own);
+  }catch(e){if(dossier!==d)return;
+   if(e.status===401){d.needLogin=true;paintRating(d);return}
+   error.textContent=e.status===409?'Оценка уже есть. Обновите отчёты ниже, сохранив черновик.':'Не удалось сохранить оценку. Текст и значения остались в форме.';
+   if(e.status===409&&!error.querySelector('button'))error.append(document.createTextNode(' '),btn('Обновить отчёты',()=>loadDossier(d)));
+  }finally{send.disabled=false}
+ });
+ sync();p.replaceChildren(f);if(focusForm)f.querySelector('button')?.focus();
+}
+async function loadDossier(d,{focusForm=false}={}){
+ if(dossier!==d)return;
+ const seq=++d.loading;d.reportsError=false;d.criteriaError=false;
+ paintReports(d);paintRating(d);
+ const token=readToken();
+ const reads=[musicRequest('/api/criteria/music',{signal:d.abort.signal}).then(publicCriteria),
+   musicRequest('/api/reviews/music/'+encodeURIComponent(d.album.id),{token,signal:d.abort.signal}).catch(e=>{
+    if(e.status!==401||!token)throw e;d.needLogin=true;
+    return musicRequest('/api/reviews/music/'+encodeURIComponent(d.album.id),{signal:d.abort.signal});
+   }).then(r=>publicReviews(r,d.album))];
+ const [criteria,reports]=await Promise.allSettled(reads);
+ if(dossier!==d||seq!==d.loading)return;
+ d.criteria=criteria.status==='fulfilled'?criteria.value:null;d.criteriaError=criteria.status!=='fulfilled';
+ d.reviews=reports.status==='fulfilled'?reports.value:null;d.reportsError=reports.status!=='fulfilled';
+ paintReports(d);paintRating(d,focusForm);
+}
+reveal.addEventListener('close',()=>{if(dossier)get('music-rate').querySelector('.public-actions button')?.focus();});
+function showResult(album,total,updated){
+ get('reveal-title').textContent=updated?'Оценка обновлена':'Оценка опубликована';
+ get('reveal-album').textContent=album.artist+' · '+album.title;
+ const score=get('reveal-score');score.textContent=scoreText(total)+' / '+MAX_PUBLIC;score.classList.toggle('gold',total>100);
+ reveal.showModal();
+}
+get('public-remove-yes').addEventListener('click',async()=>{
+ const selection=publicRemoval;if(!selection||dossier!==selection.d)return;
+ const {d,own}=selection,remove=get('public-remove-yes');if(remove.disabled)return;remove.disabled=true;
+ try{
+  const token=readToken();if(!token)throw requestError(401);
+  await musicRequest('/api/reviews/'+own._id,{method:'DELETE',token,signal:d.abort.signal});
+  if(dossier===d){if(deletePublic.open)deletePublic.close();d.draft=null;await loadDossier(d,{focusForm:true});toast('Публичная оценка удалена.')}
+ }catch(e){if(dossier===d){if(deletePublic.open)deletePublic.close();toast('Не удалось удалить оценку.');if(e.status===401){d.needLogin=true;paintRating(d)}}}
+ finally{remove.disabled=false;publicRemoval=null}
+});
+function mountDossier(x){
+ if(dossier?.album===x)return;
+ if(dossier)dossier.abort.abort();clearPreview();closeEdition();
+ const d=dossier={album:x,abort:new AbortController(),reviews:null,criteria:null,draft:null,scoreMount:null,loading:0,needLogin:false};
+ get('dossier-hero').replaceChildren(dossierMedia(d));get('dossier-code').textContent='ЭКСПОНАТ '+code(x);
+ get('shelves').hidden=true;$('.hero').hidden=true;detail.hidden=false;
+ window.scrollTo({top:0,behavior:'instant'});get('dossier-title').focus({preventScroll:true});void loadDossier(d);
+}
+function showDetail(x,opener=document.activeElement){
+ if(!dossier){backFocus=opener;backScroll=window.scrollY}
+ history.pushState({musicFromShelf:true},'', '#'+new URLSearchParams({album:x.id}));mountDossier(x);
+}
+function unmountDossier({restore=true}={}){
+ if(!dossier)return;
+ dossier.abort.abort();dossier=null;closeEdition();
+ for(const dialog of [reveal,deletePublic,editor])if(dialog.open)dialog.close();
+ publicRemoval=null;detail.hidden=true;get('dossier-hero').replaceChildren();get('music-rate').replaceChildren();get('music-reports').replaceChildren();
+ get('shelves').hidden=false;$('.hero').hidden=false;
+ if(restore){window.scrollTo({top:backScroll,behavior:'instant'});(backFocus?.isConnected?backFocus:get('catalog-tab')).focus({preventScroll:true})}
+ backFocus=null;backScroll=0;
+}
+function exitAlbum(){
+ if(!dossier)return;
+ if(history.state?.musicFromShelf)history.back();
+ else{history.replaceState(null,'','#shelves');unmountDossier();get('shelves').scrollIntoView({behavior:'instant'})}
+}
+function routeAlbum(){
+ const p=new URLSearchParams(location.hash.slice(1)),all=p.getAll('album');
+ const album=all.length===1?byId(all[0]):null;
+ if(album){mountDossier(album);return}
+ unmountDossier();
+}
+get('album-back').addEventListener('click',exitAlbum);
+window.addEventListener('popstate',routeAlbum);
+window.addEventListener('hashchange',routeAlbum);
+window.addEventListener('storage',e=>{if((e.key==='rated_token'||e.key===null)&&dossier){dossier.needLogin=false;void loadDossier(dossier)}});
 function drawJournal(){
  get('export').hidden=!journalRows.length;list.replaceChildren();
  if(readFault||!journalRows.length){const d=node('div','empty');d.append(node('h3','',readFault?'Журнал недоступен':'На этой полке пока тихо.'),node('p','',readFault||'Запиши первое прослушивание из каталога или введи свой альбом.'));list.append(d);return}
@@ -246,7 +456,7 @@ form.addEventListener('submit',ev=>{ev.preventDefault();const e=form.elements;co
  const id=editing.id||(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
  const entry={id,albumId,artist,title,date:e.date.value,note:e.note.value.trim(),score:rated?score():null,criteria};
  const ok=write(rows=>{if(editing.id){const i=rows.findIndex(x=>x.id===id);if(i<0)throw Error('Запись уже удалена в другой вкладке.');rows[i]=entry}else{rows.push(entry)}});
- if(ok){editor.close();select('journal');get('journal-tab').focus();toast('Прослушивание сохранено в этом браузере.')}
+ if(ok){editor.close();if(dossier){history.replaceState(null,'','#shelves');unmountDossier({restore:false})}select('journal');get('journal-tab').focus();toast('Прослушивание сохранено в этом браузере.')}
 });
 get('remove-yes').addEventListener('click',()=>{const id=removing;ask.close();if(write(rows=>{const i=rows.findIndex(x=>x.id===id);if(i<0)throw Error('Запись уже удалена в другой вкладке.');rows.splice(i,1)})){get('new-entry').focus();toast('Запись удалена.')}});
 get('export').addEventListener('click',()=>{try{const blob=new Blob([JSON.stringify(read(),null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='archive-music-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){toast(e.message)}});
@@ -264,8 +474,7 @@ importFile.addEventListener('change',async()=>{
 for(const g of [...new Set(data.map(x=>x.genre))].sort((a,b)=>a.localeCompare(b,'ru'))){const o=node('option','',g);o.value=g;genre.append(o)}
 for(const [t,fn] of [[search,'input'],[genre,'change'],[order,'change']])t.addEventListener(fn,draw);
 get('catalog-tab').onclick=()=>select('catalog');get('journal-tab').onclick=()=>select('journal');get('new-entry').onclick=()=>openEditor();get('custom-empty').onclick=()=>openEditor();get('clear').onclick=()=>{search.value='';genre.value='';order.value='shelf';draw();search.focus()};
-detail.addEventListener('close',()=>{if(!detail.open)closeEdition()});
-for(const d of [detail,editor,ask]){for(const b of d.querySelectorAll('.close,.close-action'))b.addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
+for(const d of [editor,ask,reveal,deletePublic]){for(const b of d.querySelectorAll('.close,.close-action'))b.addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
 for(const name of ['rated','sound','craft','echo'])form.elements[name].addEventListener('input',updateScore);
-window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});draw();refresh();
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});draw();refresh();routeAlbum();
 })();

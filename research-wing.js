@@ -132,5 +132,19 @@
   window.addEventListener('hashchange',followHash);
   window.addEventListener('storage',e=>{if(e.key===KEY || e.key===null){sync();render();notify('Картотека обновлена из другой вкладки.');}});
   window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+  // The field diagram is an example of a method, never a classification of journal content.
+  const dials = $('#protocol-dials'), readout = $('#protocol-readout');
+  if (dials && readout) {
+    const buttons = [...dials.querySelectorAll('button[data-field]')];
+    const fields = [...dials.closest('figure').querySelectorAll('[data-protocol-field]')];
+    const descriptions = ['Вопрос: что ты хочешь понять?', 'Свидетельство: что ты заметил?', 'Пересмотр: что могло бы изменить вывод?'];
+    function illuminate(n) {
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.field===n)));
+      fields.forEach(el=>el.toggleAttribute('data-active',el.dataset.protocolField===n));
+      readout.textContent=descriptions[Number(n)-1];
+    }
+    buttons.forEach(b=>b.addEventListener('click',()=>illuminate(b.dataset.field)));
+    illuminate('1');dials.hidden=false;readout.hidden=false;
+  }
   sync();render();followHash();
 })();

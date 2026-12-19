@@ -7,6 +7,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="literature.css">
 <link rel="stylesheet" href="cinema-language.css">
+<link rel="stylesheet" href="literature-dossier.css">
+<script defer src="literature-ratings.js"></script>
 <script defer src="literature.js"></script>
 </head><body class="cinema-language">
 <a class="skip" href="#catalog">К каталогу</a>
@@ -23,9 +25,29 @@
 <div class="register-meta"><p id="count" aria-live="polite"></p><span>ОТКРОЙ КАРТОЧКУ ↗</span></div><div class="grid cinema-grid" id="grid"></div><noscript>Для поиска и ведения полки включи JavaScript.</noscript>
 </section></main>
 <footer><span>THE ARCHIVE &nbsp;/&nbsp; READING ROOM</span><a href="cultural-wing.html">← В культурное крыло</a></footer>
-<dialog id="record" aria-labelledby="record-title"><div class="document"><div class="doc-top"><span id="record-code" class="eyebrow"></span><button type="button" class="dismiss" aria-label="Закрыть карточку">×</button></div><p id="record-byline" class="eyebrow doc-byline"></p><h2 id="record-title"></h2><p id="record-copy" class="doc-copy"></p><div id="record-links" class="record-links"></div>
-<form id="reading"><h3>Читательский формуляр</h3><div class="twocol"><label><span>Отметка</span><select id="status"><option value="want">Хочу прочитать</option><option value="reading">Читаю</option><option value="read">Прочитано</option></select></label><label><span>Дата отметки</span><input type="date" id="day" required></label></div>
-<label><span>Моя оценка от 0 до 10 · необязательно</span><input type="number" step="1" min="0" max="10" inputmode="numeric" id="score" placeholder="Без оценки"></label><label><span>Что останется со мной</span><textarea rows="3" maxlength="1800" id="note" placeholder="Образ, впечатление или мысль после чтения…"></textarea></label>
-<p class="privacy">Личная запись хранится только в этом браузере. Она не публикуется и не синхронизируется с аккаунтом.</p><div class="actions"><button type="submit" class="primary cinema-btn cinema-btn--solid">Сохранить на полку</button><button type="button" id="remove" class="outline cinema-btn" hidden>Убрать с полки</button></div><div id="remove-box" class="confirm" hidden><p>Удалить эту запись с заметкой и оценкой?</p><button type="button" id="remove-yes" class="outline cinema-btn">Удалить запись</button> <button type="button" id="remove-no" class="outline cinema-btn">Оставить</button></div><p id="form-msg" role="status" class="msg"></p></form></div></dialog>
+<dialog id="record" class="book-dossier" aria-labelledby="record-title">
+<div class="leaf-turn" aria-hidden="true"><div class="leaf-face"></div><div class="leaf-back"></div></div>
+<header class="dossier-rail"><button type="button" class="dismiss cinema-btn" aria-label="Закрыть карточку">← В каталог</button><span id="record-code" class="eyebrow"></span></header>
+<div class="dossier-inner cinema-screen">
+<section class="dossier-hero" aria-labelledby="record-title">
+<div class="dossier-cover cinema-frame" id="dossier-cover" aria-hidden="true"></div>
+<div class="dossier-intro"><p id="record-byline" class="eyebrow doc-byline"></p><h2 id="record-title" tabindex="-1"></h2>
+<div id="book-public-summary" class="dossier-mean"><span aria-hidden="true">Σ =</span><strong id="book-mean">—</strong><span>/ 110</span><small id="book-mean-label" role="status">Считаем наблюдения…</small></div>
+<p id="record-copy" class="doc-copy"></p><div id="record-links" class="record-links"></div>
+<div class="dossier-actions"><button type="button" class="cinema-btn cinema-btn--solid" id="go-rating">Оценить книгу ↓</button><button type="button" class="cinema-btn" id="go-private">Моя полка ↓</button></div></div>
+</section>
+<section class="dossier-reports" id="book-reports" aria-label="Публичные оценки">
+<div class="dossier-list"><h3 class="eyebrow" id="reports-title">// НАБЛЮДЕНИЯ</h3><div id="book-observations"></div></div>
+<aside class="dossier-rating" aria-label="Моя публичная оценка"><div id="book-rating-mount"></div></aside>
+</section>
+<details class="dossier-private" id="dossier-private"><summary id="private-summary">Личный формуляр <span>Только в этом браузере</span></summary>
+<form id="reading"><p class="eyebrow">ЛИЧНАЯ ПОЛКА · НЕ ПУБЛИКУЕТСЯ</p><div class="twocol"><label><span>Отметка</span><select id="status"><option value="want">Хочу прочитать</option><option value="reading">Читаю</option><option value="read">Прочитано</option></select></label><label><span>Дата отметки</span><input type="date" id="day" required></label></div>
+<label><span>Личная отметка от 0 до 10 · необязательно</span><input type="number" step="1" min="0" max="10" inputmode="numeric" id="score" placeholder="Без оценки"></label><label><span>Что останется со мной</span><textarea rows="3" maxlength="1800" id="note" placeholder="Образ, впечатление или мысль после чтения…"></textarea></label>
+<p class="privacy">Личная запись хранится только в этом браузере. Она не публикуется и не синхронизируется с аккаунтом.</p><div class="actions"><button type="submit" class="primary cinema-btn cinema-btn--solid">Сохранить на полку</button><button type="button" id="remove" class="outline cinema-btn" hidden>Убрать с полки</button></div><div id="remove-box" class="confirm" hidden><p>Удалить эту запись с заметкой и оценкой?</p><button type="button" id="remove-yes" class="outline cinema-btn">Удалить запись</button> <button type="button" id="remove-no" class="outline cinema-btn">Оставить</button></div><p id="form-msg" role="status" class="msg"></p></form></details>
+</div>
+<div class="book-score-reveal" id="book-score-reveal" role="alertdialog" aria-modal="true" aria-labelledby="book-score-reveal-title" hidden>
+<div><p id="book-score-reveal-title" class="eyebrow">НАБЛЮДЕНИЕ ЗАВЕРЕНО</p><p><strong id="book-score-reveal-value"></strong><small> / 110</small></p><button type="button" id="book-score-continue" class="cinema-btn">Продолжить</button></div>
+</div>
+</dialog>
 <dialog id="custom" aria-labelledby="custom-title"><div class="document"><div class="doc-top"><span class="eyebrow">PRIVATE ACCESSION / РЕГИСТР</span><button type="button" class="dismiss" aria-label="Закрыть форму">×</button></div><h2 id="custom-title">Своя книга</h2><p class="doc-copy">Для книги, которой ещё нет в описи. Она появится только на твоей полке.</p><form id="custom-form"><label><span>Название</span><input id="own-title" required maxlength="160"></label><label><span>Автор · необязательно</span><input id="own-author" maxlength="120"></label><label><span>Моя первая отметка</span><select id="own-status"><option value="want">Хочу прочитать</option><option value="reading">Читаю</option><option value="read">Прочитано</option></select></label><p class="privacy">Без публикации. При очистке данных сайта личная полка будет удалена.</p><button type="submit" class="primary cinema-btn cinema-btn--solid">Добавить на полку</button><p class="msg" id="own-msg" role="status"></p></form></div></dialog>
 </body></html>

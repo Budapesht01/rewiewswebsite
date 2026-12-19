@@ -11,8 +11,8 @@
   <link rel="stylesheet" href="digital-ark.css">
   <link rel="stylesheet" href="cinema-language.css">
   <script defer src="digital-ark.js"></script>
-</head>
-<body class="ark cinema-language">
+<link rel="stylesheet" href="museum-threshold.css"><script defer src="museum-threshold.js"></script></head>
+<body class="ark cinema-language" data-museum-threshold="ark">
   <a class="skip" href="#manifest">Перейти к составу копии</a>
   <header class="mast cinema-rail">
     <nav aria-label="Навигация по музею"><a class="cinema-wordmark" href="index.html">THE ARCHIVE<small>МУЗЕЙ ЖИЗНИ</small></a><a class="cinema-btn" href="personal-wing.html">Личное крыло ↙</a></nav>
@@ -21,7 +21,7 @@
   <main class="wrap">
     <section class="hero" aria-labelledby="ark-title">
       <div>
-        <p class="eyebrow cinema-kicker">// ОФЛАЙН-АРХИВ · П 01</p>
+        <p class="eyebrow cinema-kicker" data-threshold-mark>// ОФЛАЙН-АРХИВ · П 01</p>
         <h1 id="ark-title" class="cinema-title" aria-label="Цифровой ковчег"><span lang="en">DIGITAL<br><em>ARK</em></span></h1>
         <p class="hero-lead">Цифровой ковчег.</p>
         <p class="intro">Сохрани то, что не хочется потерять вместе с браузером. Собери записи из нужных залов в один файл, который останется у тебя.</p>
@@ -29,16 +29,16 @@
       </div>
       <figure class="blueprint">
         <p><span>ЧЕРТЁЖ 01</span><span>ХРАНЕНИЕ / ОФЛАЙН</span></p>
-        <svg viewBox="0 0 640 370" role="img" aria-labelledby="drawing">
+        <svg data-threshold-object viewBox="0 0 640 370" role="img" aria-labelledby="drawing">
           <title id="drawing">Архивный контейнер в разрезе: пять вложенных пластин</title>
           <defs>
             <pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><path d="M21 0H0V21" fill="none" stroke="#292929" stroke-width="1"/></pattern>
-            <g id="packet"><path d="m118 0 204-35 177 81-217 39zM118 0v12l164 88 217-39V46m-217 39v15" fill="#141414" stroke="#a9a9a6"/><path d="m142 0 146 76 185-34M292 50l99-17m-36-14-99 17" fill="none" stroke="#646461" stroke-dasharray="4 5"/></g>
+            <g id="packet"><path d="m118 0 204-35 177 81-217 39zM118 0v12l164 88 217-39V46m-217 39v15" fill="var(--packet-fill,#141414)" stroke="var(--packet-line,#a9a9a6)"/><path d="m142 0 146 76 185-34M292 50l99-17m-36-14-99 17" fill="none" stroke="#646461" stroke-dasharray="4 5"/></g>
           </defs>
           <rect x="20" y="13" width="600" height="339" fill="url(#grid)" stroke="#404040" stroke-width="1"/>
           <path d="M118 55v214m381-163v210M282 153v186" fill="none" stroke="#62625f" stroke-dasharray="3 7"/>
           <g stroke-width="1.25" fill="none">
-            <use href="#packet" y="205" opacity=".65"/><use href="#packet" y="169" opacity=".72"/><use href="#packet" y="133" opacity=".8"/><use href="#packet" y="97" opacity=".88"/><use href="#packet" y="61"/>
+            <use class="ark-plate" data-packet="research" href="#packet" y="205"/><use class="ark-plate" data-packet="collections" href="#packet" y="169"/><use class="ark-plate" data-packet="music" href="#packet" y="133"/><use class="ark-plate" data-packet="literature" href="#packet" y="97"/><use class="ark-plate" data-packet="personal" href="#packet" y="61"/>
             <path d="M322 26v14m-7-7h14m-50 73h12m190 159 48 26h54m-159-214 44-31h116m-445 107-44-11H54m182 150-37 33H52" stroke="#a4a4a1"/>
           </g>
           <g fill="#b9b9b5" font-size="12" font-family="monospace" letter-spacing="2">
@@ -60,6 +60,7 @@
           <label class="source"><span class="source-num" aria-hidden="true">04</span><span><strong>Коллекции</strong><small>Названия фондов, экспонаты и личные подписи к ним</small></span><input type="checkbox" name="source" value="collections"></label>
           <label class="source"><span class="source-num" aria-hidden="true">05</span><span><strong>Исследования</strong><small>Вопросы, наблюдения, источники и выводы</small></span><input type="checkbox" name="source" value="research"></label>
         </fieldset>
+        <div class="packing-guide" id="packing-guide" hidden><p>Метки показывают только выбор, не наличие записей.</p><ol class="packing-strip" aria-hidden="true"><li data-packet="personal">01</li><li data-packet="literature">02</li><li data-packet="music">03</li><li data-packet="collections">04</li><li data-packet="research">05</li></ol></div>
         <fieldset class="formats">
           <legend class="eyebrow">02 &nbsp; / &nbsp; ФОРМАТ</legend>
           <label><input type="radio" name="format" value="json" checked><span><strong>JSON</strong><small>Структурированная копия данных</small></span></label>
@@ -80,7 +81,8 @@
       </section>
       <p class="sr" id="announce" role="status"></p>
     </section>
+  <aside class="ark-route" aria-label="Вернуться в залы"><p class="eyebrow">// К ФОНДАМ</p><a href="personal-wing.html">Личная хроника ↗</a><a href="collector-wing.html" data-threshold-link>Коллекции ↗</a><a href="research-wing.html" data-threshold-link>Исследования ↗</a></aside>
   </main>
-  <footer class="wrap"><span>THE ARCHIVE / DIGITAL ARK</span><a href="index.html">← В главный зал</a></footer>
+  <footer class="wrap"><span>THE ARCHIVE / DIGITAL ARK</span><a href="index.html#wings">← Все крылья</a></footer>
 </body>
 </html>

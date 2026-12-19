@@ -140,6 +140,54 @@
       origin: sourceNames[media] || sourceNames[kind] || "Из кинозала",
     };
   }
+  const reviewTypes = Object.freeze({
+    movie: { kind: "film", name: "Кино", href: "cinema.html" },
+    tv: { kind: "film", name: "Кино", href: "cinema.html" },
+    game: { kind: "game", name: "Игра", href: "game.html" },
+    music: { kind: "music", name: "Альбом", href: "music.html", param: "album" },
+    book: { kind: "book", name: "Книга", href: "literature.html", param: "book" },
+  });
+  const ratingNumber = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+  function profileReview(row, allowed) {
+    if (
+      !row ||
+      typeof row.mediaType !== "string" ||
+      !allowed.includes(row.mediaType) ||
+      !Object.hasOwn(reviewTypes, row.mediaType) ||
+      !safeId(row._id) ||
+      typeof row.createdAt !== "string" ||
+      row.createdAt[10] !== "T" ||
+      !dateOK(row.createdAt.slice(0, 10))
+    ) return null;
+    // These are dates of submitted ratings, not dates of catalogue visits or experiences.
+    const t = new Date(row.createdAt);
+    if (!Number.isFinite(+t)) return null;
+    const date = localDay(t);
+    if (!dateOK(date)) return null;
+    const m = reviewTypes[row.mediaType];
+    const exhibit = m.kind === "music" || m.kind === "book";
+    const ref = exhibit ? row.exhibitId : typeof row.tmdbId === "number" ? String(row.tmdbId) : row.tmdbId;
+    const catalog = catalogue(m.kind, row.mediaType, null, ref);
+    if (exhibit && !catalog) return null;
+    const title = trim(row.title, 160) || m.name + (catalog ? " · " + ref : " без названия");
+    const href = m.param && catalog ? m.href + "#" + new URLSearchParams({ [m.param]: ref }) : m.href;
+    const score =
+      typeof row.totalScore === "number" && Number.isFinite(row.totalScore) && row.totalScore >= 0 && row.totalScore <= 110
+        ? ratingNumber.format(row.totalScore) + " / 110"
+        : null;
+    const source = exhibit ? "Оценка в профиле" + (score ? " · " + score : "") : "Дата оценки · профиль";
+    return {
+      id: "review:" + row.mediaType + ":" + row._id,
+      kind: m.kind,
+      date,
+      title,
+      body: "",
+      catalog,
+      rating: true,
+      source,
+      href,
+    };
+  }
   function sameMedia(a, b) {
     if (a.date !== b.date || a.kind !== b.kind || !culture.has(a.kind)) return false;
     const ka = entryKey(a),
@@ -182,7 +230,9 @@
         origins:
           entry.source && entry.source !== "Образец" ? [{ label: entry.source, href: entry.href }] : [],
       };
-      const k = e.date + "/" + e.kind;
+      // Publishing an album or book review never becomes a listening or reading event.
+      const distinctRating = e.rating && (e.kind === "music" || e.kind === "book");
+      const k = e.date + "/" + e.kind + (distinctRating ? "/rating" : "");
       if (!group.has(k)) group.set(k, []);
       const list = group.get(k);
       if (e.source && list.some((x) => x.id === e.id)) continue;
@@ -252,6 +302,7 @@
     entryKey,
     sameMedia,
     combined,
+    profileReview,
     monthLabel,
     noun,
   };
@@ -266,7 +317,14 @@
     },
     opt = (v, t) => new Option(t, v),
     pad = (n) => String(n).padStart(2, "0");
-  const sourceControls = ["music-source", "books-source", "reviews", "research", "collection"];
+  const profileControls = Object.freeze({
+    reviews: { label: "кино и игры", types: ["movie", "tv", "game"] },
+    "music-reviews": { label: "альбомы", types: ["music"], query: "music" },
+    "book-reviews": { label: "книги", types: ["book"], query: "book" },
+  });
+  const profileIds = Object.keys(profileControls);
+  const profileState = new Map();
+  const sourceControls = ["music-source", "books-source", ...profileIds, "research", "collection"];
   const own = (e) => !e.source,
     SAMPLE = [
       [
@@ -312,9 +370,6 @@
     view = "day",
     edit = null,
     broken = false,
-    profile = [],
-    profileToken = "",
-    reviewReq = null,
     noticeTimer = null,
     sourceProblems = new Map(),
     storageFailure = "",
@@ -332,7 +387,7 @@
     const p = Array.from(sourceProblems.values());
     const note =
       (p.length ? p.join(" ") + " " : "") +
-      "Для оценок нужен вход в профиль. Показывается дата оценки, а не просмотра или игры.";
+      "Для оценок нужен вход в профиль. Показываем дату оценки, а не дату просмотра, игры, прослушивания или чтения.";
     if ($("source-note").textContent !== note) $("source-note").textContent = note;
   }
   function read() {
@@ -499,15 +554,13 @@
         ),
       );
     else sourceProblems.delete("Коллекции");
-    if ($("reviews").checked) {
-      let token;
-      try {
-        token = localStorage.getItem("rated_token");
-      } catch {}
-      if (token && token === profileToken) result.push(...profile);
-      else if (profileToken) {
-        dropReviews();
-        sourceProblems.set("Оценки", "Профиль изменился. Включите оценки заново.");
+    if (profileState.size) {
+      const token = currentToken();
+      for (const [id, state] of profileState) {
+        if (state.token !== token) {
+          dropProfile(id);
+          sourceProblems.set(id, "Профиль изменился. Включите оценки заново.");
+        } else if ($(id).checked) result.push(...state.rows);
       }
     }
     noteSources();
@@ -731,7 +784,12 @@
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(e);
     }
-    const ratings = { "rating-film": "Оценил кино", "rating-game": "Оценил игры" };
+    const ratings = {
+      "rating-film": "Оценил кино",
+      "rating-game": "Оценил игры",
+      "rating-music": "Оценил музыку",
+      "rating-book": "Оценил книги",
+    };
     const keys =
       view === "day"
         ? [...groups.keys()]
@@ -913,106 +971,97 @@
       say("Импорт не выполнен. " + err.message);
     }
   };
-  function dropReviews() {
-    if (reviewReq) reviewReq.abort();
-    reviewReq = null;
-    profile = [];
-    profileToken = "";
-    $("reviews").checked = false;
-    sourceProblems.delete("Оценки");
+  function currentToken() {
+    try {
+      return localStorage.getItem("rated_token") || "";
+    } catch { return ""; }
   }
-  async function loadReviews() {
-    if (!$("reviews").checked) {
-      dropReviews();
+  function dropProfile(id) {
+    profileState.get(id)?.request?.abort();
+    profileState.delete(id);
+    $(id).checked = false;
+    sourceProblems.delete(id);
+  }
+  async function loadProfile(id) {
+    if (!$(id).checked) {
+      dropProfile(id);
       render();
       return;
     }
-    let token;
-    try {
-      token = localStorage.getItem("rated_token");
-    } catch {}
+    const spec = profileControls[id];
+    const token = currentToken();
     if (!token) {
-      dropReviews();
-      sourceProblems.set("Оценки", "Сначала войдите через раздел кино или игр.");
+      dropProfile(id);
+      sourceProblems.set(id, "Войдите в профиль сайта, чтобы показать оценки (" + spec.label + ").");
       render();
       say("В этом браузере нет активного входа в профиль.");
       return;
     }
-    if (reviewReq) reviewReq.abort();
+    profileState.get(id)?.request?.abort();
     const ctl = new AbortController();
-    reviewReq = ctl;
+    const state = { token, request: ctl, rows: [] };
+    profileState.set(id, state);
     const timeout = setTimeout(() => ctl.abort(), 16000);
-    sourceProblems.set("Оценки", "Загружаем оценки…");
+    const active = () => profileState.get(id) === state && $(id).checked;
+    sourceProblems.set(id, "Загружаем оценки: " + spec.label + "…");
     noteSources();
     try {
-      const r = await fetch("/api/profile/reviews", {
+      const r = await fetch("/api/profile/reviews" + (spec.query ? "?type=" + spec.query : ""), {
+        method: "GET",
         headers: { Authorization: "Bearer " + token },
         signal: ctl.signal,
         credentials: "same-origin",
         cache: "no-store",
         redirect: "error",
       });
-      if (!r.ok)
-        throw Error(
-          r.status === 401 || r.status === 403 ? "Вход в профиль истёк." : "Профиль временно недоступен.",
-        );
-      const rows = await r.json();
-      if (!Array.isArray(rows)) throw Error("Ответ профиля не распознан.");
-      if (reviewReq !== ctl || !$("reviews").checked) return;
-      if (token !== localStorage.getItem("rated_token"))
-        throw Error("Профиль изменился. Включите оценки заново.");
-      profile = rows.slice(0, 5000).flatMap((x) => {
-        if (
-          !x ||
-          !["movie", "tv", "game"].includes(x.mediaType) ||
-          !safeId(x._id) ||
-          typeof x.createdAt !== "string"
-        )
-          return [];
-        const t = new Date(x.createdAt);
-        if (!Number.isFinite(+t)) return [];
-        const date = localDay(t);
-        if (!dateOK(date)) return [];
-        return [
-          {
-            id: "review:" + x._id,
-            kind: x.mediaType === "game" ? "game" : "film",
-            date,
-            title:
-              trim(x.title, 160) ||
-              (x.mediaType === "game" ? "Игра" : "Кино") +
-                " · " +
-                trim(String(x.tmdbId || "без названия"), 30),
-            body: "",
-            catalog: catalogue(x.mediaType === "game" ? "game" : "film", x.mediaType, null, String(x.tmdbId)),
-            rating: true,
-            source: "Дата оценки · профиль",
-            href: x.mediaType === "game" ? "game.html" : "cinema.html",
-          },
-        ];
-      });
-      profileToken = token;
-      sourceProblems.set(
-        "Оценки",
-        profile.length ? "Загружено оценок: " + profile.length + "." : "У профиля пока нет оценок.",
-      );
-      if (profile.length)
-        say("Оценки видны в хронологии. Последняя: " + monthLabel(sorted(profile)[0].date.slice(0, 7)) + ".");
+      if (!active()) return;
+      if (currentToken() !== token) {
+        dropProfile(id);
+        sourceProblems.set(id, "Профиль изменился. Включите оценки заново.");
+        render();
+        return;
+      }
+      if (r.status === 401 || r.status === 403) {
+        for (const [source, entry] of profileState) if (entry.token === token) dropProfile(source);
+        sourceProblems.set(id, "Вход в профиль истёк. Войдите заново.");
+        render();
+        return;
+      }
+      if (!r.ok) throw Error();
+      const payload = await r.json();
+      if (!active()) return;
+      if (currentToken() !== token) {
+        dropProfile(id);
+        sourceProblems.set(id, "Профиль изменился. Включите оценки заново.");
+        render();
+        return;
+      }
+      if (!Array.isArray(payload)) throw Error();
+      const rows = new Map();
+      for (const row of payload.slice(0, 5000)) {
+        const e = profileReview(row, spec.types);
+        if (e && !rows.has(e.id)) rows.set(e.id, e);
+      }
+      state.rows = [...rows.values()];
+      const label = spec.label[0].toUpperCase() + spec.label.slice(1);
+      const count = rows.size ? noun(rows.size, ["оценка", "оценки", "оценок"]) : "оценок пока нет";
+      sourceProblems.set(id, label + ": " + count + ".");
+      if (rows.size) {
+        const lastMonth = monthLabel(sorted(state.rows)[0].date.slice(0, 7));
+        say("Оценки видны в хронологии (" + spec.label + "). Последняя: " + lastMonth + ".");
+      }
     } catch (e) {
-      if (reviewReq !== ctl) return;
-      dropReviews();
-      sourceProblems.set(
-        "Оценки",
-        e.name === "AbortError"
-          ? "Профиль не успел ответить. Попробуйте ещё раз."
-          : e.message === "Failed to fetch"
-            ? "Нет связи с профилем."
-            : e.message,
-      );
+      if (!active()) return;
+      dropProfile(id);
+      const timeoutNote = e?.name === "AbortError" ? "Профиль не успел ответить. " : "";
+      sourceProblems.set(id, "Не удалось показать оценки (" + spec.label + "). " + timeoutNote + "Попробуйте ещё раз.");
+      render();
     } finally {
       clearTimeout(timeout);
-      if (reviewReq === ctl) reviewReq = null;
-      render();
+      if (active()) {
+        state.request = null;
+        render();
+      }
     }
   }
   $("occupied").onchange = () => {
@@ -1044,8 +1093,9 @@
   };
   $("demo").onclick = () => demoMode(true);
   $("leave-demo").onclick = () => demoMode(false);
-  for (const id of sourceControls) if (id !== "reviews") $(id).onchange = render;
-  $("reviews").onchange = loadReviews;
+  for (const id of sourceControls) {
+    $(id).onchange = Object.hasOwn(profileControls, id) ? () => loadProfile(id) : render;
+  }
   function recheck() {
     read();
     render();

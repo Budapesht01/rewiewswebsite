@@ -122,9 +122,64 @@
       card.append(poster,caption);card.onclick=()=>show(b);$("grid").append(card);
     });
   }
-  function show(b){current=b;const r=state.records[b.id];$("record-title").textContent=b.title;$("record-code").textContent=b.custom?"PRIVATE / EX LIBRIS":"ФОРМУЛЯР / LIT."+b.id.slice(1);$("record-byline").textContent=[b.author,b.year,b.genre].filter(Boolean).join(" · ");$("record-copy").textContent=b.copy;$("record-links").replaceChildren();
-    if(!b.custom){const src=el("a","","Книга в Project Gutenberg ↗");src.href="https://www.gutenberg.org/ebooks/"+b.pg;src.target="_blank";src.rel="noopener noreferrer";const diary=el("a","","В личную хронологию →");diary.href="personal-wing.html#"+new URLSearchParams({kind:"book",title:b.title,ref:b.id}).toString();$("record-links").append(src,diary);}
-    $("status").value=r?.status||"want";$("day").value=r?.day||today();$("score").value=r?.score??"";$("note").value=r?.note||"";$("form-msg").textContent="";$("remove-box").hidden=true;$("remove").hidden=!r;open($("record"));}
+  const dossier=$("record"), publicId=/^#book=(L00[1-9]|L01[0-4])$/;
+  let paperTimer;
+  function show(b, fromReader=true){
+    if(dossier.open&&current?.id===b.id)return;
+    const rating=window.archiveBookRating,r=state.records[b.id], userUrl="#book="+b.id;
+    current=b;
+    $("record-title").textContent=b.title;
+    $("record-code").textContent=b.custom?"PRIVATE / EX LIBRIS":"ARCHIVE / "+b.id;
+    $("record-byline").textContent=[b.author,b.year,b.genre].filter(Boolean).join(" · ");
+    $("record-copy").textContent=b.copy;$("record-links").replaceChildren();
+    $("dossier-cover").replaceChildren(mark(b.i));
+    $("book-reports").hidden=b.custom;$("book-public-summary").hidden=b.custom;$("go-rating").hidden=b.custom;
+    $("dossier-private").open=b.custom||false;
+    if(!b.custom){
+      const src=el("a","","Книга в Project Gutenberg ↗");
+      src.href="https://www.gutenberg.org/ebooks/"+b.pg;src.target="_blank";src.rel="noopener noreferrer";
+      const diary=el("a","","В личную хронологию →");
+      diary.href="personal-wing.html#"+new URLSearchParams({kind:"book",title:b.title,ref:b.id}).toString();
+      $("record-links").append(src,diary);
+      if(fromReader&&location.hash!==userUrl){
+        try{history.pushState({literatureDossier:true},"",userUrl);}catch{}
+      }
+    }
+    $("status").value=r?.status||"want";$("day").value=r?.day||today();
+    $("score").value=r?.score??"";$("note").value=r?.note||"";
+    $("form-msg").textContent="";$("remove-box").hidden=true;$("remove").hidden=!r;
+    if(!dossier.open)open(dossier);
+    dossier.scrollTop=0;$("record-title").focus({preventScroll:true});
+    clearTimeout(paperTimer);dossier.classList.remove("turning");
+    if(fromReader&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+      dossier.classList.add("turning");
+      paperTimer=setTimeout(()=>dossier.classList.remove("turning"),800);
+    }
+    if(b.custom)rating?.close();
+    else rating?.open(b.id);
+  }
+  function followBook(){
+    const match=location.hash.match(publicId);
+    if(match){const book=books.find(b=>b.id===match[1]);if(book)show(book,false);}
+    else if(dossier.open&&!current?.custom)dossier.close();
+  }
+  dossier.addEventListener("close",()=>{
+    if(dossier.open)return;
+    const needsClear=current&&!current.custom&&location.hash==="#book="+current.id;
+    current=null;window.archiveBookRating?.close();clearTimeout(paperTimer);dossier.classList.remove("turning");
+    if(needsClear){
+      try{
+        if(history.state?.literatureDossier)history.back();
+        else history.replaceState(null,"",location.pathname+location.search);
+      }catch{}
+    }
+  });
+  function goTo(section,heading){
+    section.scrollIntoView({block:"start"});if(heading.tagName!=="SUMMARY")heading.tabIndex=-1;heading.focus({preventScroll:true});
+  }
+  $("go-private").onclick=()=>{$("dossier-private").open=true;goTo($("dossier-private"),$("private-summary"));};
+  $("go-rating").onclick=()=>{const h=$("book-rating-mount").querySelector("h3");if(h)goTo($("book-rating-mount"),h);};
+  window.addEventListener("hashchange",followBook);
   $("reading").addEventListener("submit",e=>{e.preventDefault();if(!current)return;const b=current, day=$("day").value,score=$("score").value===""?null:Number($("score").value);if(!validDay(day))return;const r={status:$("status").value,day,score,note:$("note").value.trim()};if(b.custom)Object.assign(r,{custom:true,title:b.title,author:state.records[b.id]?.author||""});if(!change(records=>{records[b.id]=r;})){$("form-msg").textContent=unavailable;return;}render();$("remove").hidden=false;$("remove-box").hidden=true;$("form-msg").textContent="Сохранено в этом браузере.";$("form-msg").scrollIntoView({block:"nearest"});});
   $("remove").onclick=()=>{$("remove-box").hidden=false;$("remove-no").focus();};$("remove-no").onclick=()=>{$("remove-box").hidden=true;$("remove").focus();};$("remove-yes").onclick=()=>{if(!current)return;if(!change(rs=>{delete rs[current.id];})){$("form-msg").textContent=unavailable;return;}render();$("record").close();};
   $("new-book").onclick=()=>{$("custom-form").reset();$("own-msg").textContent="";open($("custom"));$("own-title").focus();};
@@ -134,5 +189,5 @@
     $("custom").close();reset();setShelf(true);$("catalog").scrollIntoView();});
   [...new Set(books.map(b=>b.genre)),"Своя книга"].sort((a,b)=>a.localeCompare(b,"ru")).forEach(k=>{const o=el("option","",k);o.value=k;$("genre").append(o);});
   $("tab-all").onclick=()=>{reset();setShelf(false);};$("tab-shelf").onclick=()=>{reset();setShelf(true);};$("query").oninput=render;$("sort").onchange=render;$("genre").onchange=render;$("featured").onclick=()=>show(books[0]);
-  window.addEventListener("storage",e=>{if(e.key===key||e.key===null){state=load();render();}});whale();render();
+  window.addEventListener("storage",e=>{if(e.key===key||e.key===null){state=load();render();}});whale();render();followBook();
 })();

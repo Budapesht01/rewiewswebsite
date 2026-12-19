@@ -57,8 +57,10 @@
     .culture .culture-room .dir-arrow {padding-top:3px}
   }
 </style>
+<link rel="stylesheet" href="museum-threshold.css">
+<script src="museum-threshold.js" defer></script>
 </head>
-<body class="museum culture">
+<body class="museum culture" data-museum-threshold="culture">
 <a class="skip" href="#rooms">Перейти к залам</a>
 <main class="room-page">
   <nav class="culture-crumb" aria-label="Где ты в музее">
@@ -66,24 +68,24 @@
   </nav>
 
   <header class="culture-heading">
-    <p class="culture-kicker">// WING 01</p>
-    <h1 class="culture-title">CULTURAL WING</h1>
+    <p class="culture-kicker" data-threshold-mark>// WING 01</p>
+    <h1 class="culture-title" data-threshold-title>CULTURAL WING</h1>
     <p class="culture-intro">Кино, игры, книги и музыка. У каждого зала свой способ описать впечатление.</p>
   </header>
 
   <section id="rooms" aria-labelledby="room-heading">
     <h2 class="culture-label" id="room-heading">// ARCHIVES</h2>
     <nav class="culture-directory" aria-label="Четыре зала культуры">
-      <a class="culture-room" href="cinema.html">
+      <a class="culture-room" data-threshold-link href="cinema.html">
         <span class="folio" aria-hidden="true">C—01</span><div><h3>Cinema Archive</h3><p>Фильмы и сериалы. Кадр, монтаж, сценарий.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
       </a>
-      <a class="culture-room" href="game.html">
+      <a class="culture-room" data-threshold-link href="game.html">
         <span class="folio" aria-hidden="true">C—02</span><div><h3>Games Archive</h3><p>Игры. Механика, мир и выбор.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
       </a>
-      <a class="culture-room" href="literature.html">
+      <a class="culture-room" data-threshold-link href="literature.html">
         <span class="folio" aria-hidden="true">C—03</span><div><h3>Literature Archive</h3><p>Проза, поэзия и то, что остаётся после чтения.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
       </a>
-      <a class="culture-room" href="music.html">
+      <a class="culture-room" data-threshold-link href="music.html">
         <span class="folio" aria-hidden="true">C—04</span><div><h3>Music Archive</h3><p>Альбомы, композиции и память о звуке.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
       </a>
     </nav>

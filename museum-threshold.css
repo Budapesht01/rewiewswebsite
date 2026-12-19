@@ -1,0 +1,81 @@
+/* THE ARCHIVE · quiet cues at each wing threshold. No full-screen intro or required playback. */
+[data-museum-threshold] { --museum-threshold-style: 1; }
+
+@media (prefers-reduced-motion:no-preference) {
+  .museum-threshold-entering [data-threshold-mark] {
+    animation: museum-register-mark 580ms cubic-bezier(.2,.72,.24,1) both;
+  }
+  .museum-threshold-entering[data-museum-threshold="culture"] [data-threshold-title] {
+    animation: museum-contact-registration 560ms cubic-bezier(.21,.7,.25,1) both;
+  }
+  .museum-threshold-entering[data-museum-threshold="personal"] [data-threshold-object] {
+    transform-origin: center;
+    animation: museum-month-register 640ms cubic-bezier(.2,.66,.23,1) both;
+  }
+  .museum-threshold-entering[data-museum-threshold="collector"] [data-threshold-object] {
+    animation: museum-case-lift 620ms cubic-bezier(.22,.72,.25,1) both;
+  }
+  .museum-threshold-entering[data-museum-threshold="research"] [data-threshold-object] {
+    animation: museum-diagram-exposure 680ms ease-out both;
+  }
+  .museum-threshold-entering[data-museum-threshold="ark"] [data-threshold-object] {
+    animation: museum-ark-binding 620ms cubic-bezier(.2,.7,.24,1) both;
+  }
+
+  /* Cinema's dark scan, not its full-screen white flash. */
+  .museum-threshold-cut {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    overflow: hidden;
+    background: repeating-linear-gradient(0deg,#080808 0 3px,#141414 3px 4px);
+    animation: museum-reel-cut 180ms ease-in both;
+  }
+  .museum-threshold-cut::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(242,242,240,.3);
+    animation: museum-reel-tracking 180ms linear both;
+  }
+}
+@keyframes museum-register-mark {
+  from { opacity: .56; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes museum-contact-registration {
+  from { clip-path: inset(0 0 25% 0); opacity: .72; }
+  60% { clip-path: inset(0); }
+  to { clip-path: inset(0); opacity: 1; }
+}
+@keyframes museum-month-register {
+  from { opacity: .64; transform: rotate(-12deg) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes museum-case-lift {
+  from { opacity: .66; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes museum-diagram-exposure {
+  from { clip-path: inset(0 48% 0 0); opacity: .65; }
+  to { clip-path: inset(0); opacity: 1; }
+}
+@keyframes museum-ark-binding {
+  from { clip-path: inset(24% 0 0); opacity: .62; }
+  to { clip-path: inset(0); opacity: 1; }
+}
+@keyframes museum-reel-cut {
+  from { opacity: 0; }
+  to { opacity: .97; }
+}
+@keyframes museum-reel-tracking {
+  from { transform: translateY(0); }
+  to { transform: translateY(100vh); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .museum-threshold-cut { display: none; }
+}

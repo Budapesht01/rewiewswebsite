@@ -16,10 +16,12 @@
     />
     <link rel="stylesheet" href="personal-wing.css" />
     <link rel="stylesheet" href="cinema-language.css" />
+    <link rel="stylesheet" href="museum-threshold.css" />
     <script defer src="literature-titles.js"></script>
     <script defer src="personal-wing.js"></script>
+    <script defer src="museum-threshold.js"></script>
   </head>
-  <body class="cinema-language personal-register">
+  <body class="cinema-language personal-register" data-museum-threshold="personal">
     <a class="skip" href="#folio">К записям месяца</a>
     <header class="station-header">
       <nav class="bar" aria-label="Навигация музея">
@@ -32,7 +34,7 @@
     <main>
       <section class="hero" aria-labelledby="page-title">
         <div class="hero-type">
-          <p class="code flag">// WING 02</p>
+          <p class="code flag" data-threshold-mark>// WING 02</p>
           <h1 id="page-title" lang="en">Personal <span>Wing</span></h1>
           <p class="hero-subtitle">Личный архив</p>
           <p class="lead">
@@ -41,7 +43,7 @@
         </div>
         <figure class="dial" aria-label="Схема: отметки на шкале показывают дни с записями">
           <div class="dial-header code"><span>FIG. 02</span><span>MONTH</span></div>
-          <svg id="dial" viewBox="0 0 270 270" aria-hidden="true" focusable="false"></svg>
+          <svg id="dial" data-threshold-object viewBox="0 0 270 270" aria-hidden="true" focusable="false"></svg>
           <figcaption class="code"><span>ШКАЛА ДНЕЙ</span><span>ЛИСТ / МЕСЯЦ</span></figcaption>
         </figure>
       </section>
@@ -109,6 +111,12 @@
               профиля</label
             >
             <label class="check"
+              ><input id="music-reviews" type="checkbox" autocomplete="off" />Мои оценки альбомов из профиля</label
+            >
+            <label class="check"
+              ><input id="book-reviews" type="checkbox" autocomplete="off" />Мои оценки книг из профиля</label
+            >
+            <label class="check"
               ><input id="research" type="checkbox" autocomplete="off" />Исследования на этом
               устройстве</label
             >
@@ -117,7 +125,7 @@
             >
           </div>
           <p class="sub" id="source-note" role="status">
-            Для оценок нужен вход в профиль. Показывается дата оценки, а не просмотра или игры.
+            Для оценок нужен вход в профиль. Показываем дату оценки, а не дату просмотра, игры, прослушивания или чтения.
           </p>
         </details>
         <div class="searchbar">

@@ -18,20 +18,30 @@
 .research .privacy,.research .prompt-shelf,.research .leaf,.research .tools input,.research .tools select,.research #inquiry-form :is(input,textarea,select){border-color:#3a3a3a}
 .research .privacy{background:#121212;color:#c3c2bf}
 .research .file-actions a{padding:0 12px}
+.research .protocol-aperture{transition:stroke .18s ease,stroke-width .18s ease;stroke:#777}
+.research .protocol-aperture[data-active]{stroke:#f2f2f0;stroke-width:2.4}
+.research .protocol-dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:8px}
+.research .protocol-dials button{min-height:44px;background:transparent;color:var(--soft);border:1px solid #444;font:400 12px var(--mono)}
+.research .protocol-dials button[aria-pressed=true]{color:var(--base);background:var(--paper);border-color:var(--paper)}
+.research .protocol-dials button:hover{border-color:var(--paper)}
+.research .protocol-readout{min-height:3em;margin-top:8px;color:var(--soft);font:11px/1.5 var(--mono)}
 @media(max-width:680px){.research .station .rail{min-height:56px}.research .research-plate{width:min(100%,290px);justify-self:start}}
 @media(max-width:370px){.research .cinema-wordmark{font-size:23px}.research .rail-link{font-size:10px}.research .page-title.cinema-title{font-size:clamp(46px,16vw,58px)}}
 </style>
-<script src="research-wing.js" defer></script></head><body class="museum research cinema-language">
+<script src="research-wing.js" defer></script><link rel="stylesheet" href="museum-threshold.css"><script defer src="museum-threshold.js"></script></head><body class="museum research cinema-language" data-museum-threshold="research">
 <a class="skip" href="#ledger">Перейти к своим наблюдениям</a>
 <header class="station cinema-rail"><nav class="rail" aria-label="Навигация по музею"><a class="cinema-wordmark" href="index.html">THE ARCHIVE<small>МУЗЕЙ ЖИЗНИ</small></a><span class="coord">WING <b>/</b> 04</span><a class="rail-link cinema-btn" href="index.html#wings">Все крылья ↙</a></nav></header>
 <main class="room-page"><div class="wing-hero">
-<div><p class="kicker cinema-kicker">// АРХИВ НАБЛЮДЕНИЙ · W 04</p><h1 class="page-title cinema-title" lang="en">RESEARCH<br><em>WING</em></h1>
+<div><p class="kicker cinema-kicker" data-threshold-mark>// АРХИВ НАБЛЮДЕНИЙ · W 04</p><h1 class="page-title cinema-title" lang="en">RESEARCH<br><em>WING</em></h1>
 <p class="hero-lead">Журнал открытых вопросов.</p><p class="hero-intro">Заметь повторение в собственной жизни. Запиши, что именно повторилось, и оставь место для другой версии.</p>
 <div class="threshold-actions"><a class="cta cinema-btn cinema-btn--solid" id="hero-new" hidden href="#new-leaf">Задать вопрос <span aria-hidden="true">＋</span></a><a class="quiet-link" href="#ledger">Мои записи ↓</a></div></div>
 <figure class="specimen research-plate" aria-label="Три наложенных поля наблюдения"><div class="plate-head"><span>FIG. 04</span><span>FIELD NOTES</span></div>
-<svg viewBox="0 0 340 234" fill="none" aria-hidden="true" focusable="false"><defs><pattern id="r-grid" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" stroke="#292929" stroke-width=".6"/></pattern><pattern id="r-hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 4 0" stroke="#aeaeab" stroke-width=".6"/></pattern><clipPath id="r-clip"><circle cx="158" cy="99" r="52"/></clipPath></defs>
-<rect x="7" y="12" width="325" height="205" fill="url(#r-grid)"/><g stroke="#c2c2bf" stroke-width=".85"><circle cx="139" cy="137" r="52"/><circle cx="192" cy="137" r="52"/><circle cx="158" cy="99" r="52"/></g><circle cx="192" cy="137" r="52" fill="url(#r-hatch)" clip-path="url(#r-clip)"/><g stroke="#848481" stroke-width=".7"><path d="M62 171h29l20-13m48-112v-14h26m43 129 19 14h35"/><path d="M8 21V12h9m306 0h9v9M8 207v9h9m306 0h9v-9"/></g><g fill="#bcbcb8" font-family="monospace" font-size="8"><text x="43" y="174">01</text><text x="190" y="34">02</text><text x="288" y="178">03</text></g></svg>
-<figcaption><span>ПОЛЕ НАБЛЮДЕНИЯ</span><span>ПРОТОКОЛ 01</span></figcaption></figure></div>
+<svg data-threshold-object viewBox="0 0 340 234" fill="none" aria-hidden="true" focusable="false"><defs><pattern id="r-grid" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" stroke="#292929" stroke-width=".6"/></pattern><pattern id="r-hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 4 0" stroke="#aeaeab" stroke-width=".6"/></pattern><clipPath id="r-clip"><circle cx="158" cy="99" r="52"/></clipPath></defs>
+<rect x="7" y="12" width="325" height="205" fill="url(#r-grid)"/><g stroke="#c2c2bf" stroke-width=".85"><circle class="protocol-aperture" data-protocol-field="1" cx="139" cy="137" r="52"/><circle class="protocol-aperture" data-protocol-field="3" cx="192" cy="137" r="52"/><circle class="protocol-aperture" data-protocol-field="2" cx="158" cy="99" r="52"/></g><circle cx="192" cy="137" r="52" fill="url(#r-hatch)" clip-path="url(#r-clip)"/><g stroke="#848481" stroke-width=".7"><path d="M62 171h29l20-13m48-112v-14h26m43 129 19 14h35"/><path d="M8 21V12h9m306 0h9v9M8 207v9h9m306 0h9v-9"/></g><g fill="#bcbcb8" font-family="monospace" font-size="8"><text x="43" y="174">01</text><text x="190" y="34">02</text><text x="288" y="178">03</text></g></svg>
+<figcaption><span>ПОЛЕ НАБЛЮДЕНИЯ</span><span>ПРОТОКОЛ 01</span></figcaption>
+<div id="protocol-dials" class="protocol-dials" role="group" aria-label="Слои схемы исследования" hidden>
+<button type="button" data-field="1" aria-controls="protocol-readout" aria-label="01 — Вопрос" aria-pressed="true">01</button><button type="button" data-field="2" aria-controls="protocol-readout" aria-label="02 — Свидетельство" aria-pressed="false">02</button><button type="button" data-field="3" aria-controls="protocol-readout" aria-label="03 — Пересмотр" aria-pressed="false">03</button>
+</div><p id="protocol-readout" class="protocol-readout" role="status" hidden></p></figure></div>
 <section id="protocol" class="protocol"><div class="section-rule cinema-rule"><span>01 <b>/</b> Практика</span><span>METHOD</span></div>
 <h2 class="sr">Как вести исследование</h2><ol class="steps"><li><span>01 / Вопрос</span><p>Что ты хочешь понять?</p></li><li><span>02 / Свидетельство</span><p>Что ты действительно заметил?</p></li><li><span>03 / Пересмотр</span><p>Что могло бы изменить вывод?</p></li></ol></section>
 <noscript><p class="notice">Для ведения журнала включи JavaScript. Метод исследования и переходы по музею доступны без него.</p></noscript>
@@ -53,6 +63,6 @@
 <label>Предположение и пересмотр<textarea name="reflection" maxlength="2400" rows="3" placeholder="Что это может значить? Есть ли пример, который этому противоречит?"></textarea></label>
 <label>Состояние<select name="status"><option value="open">В работе</option><option value="closed">Завершено</option></select></label>
 <p class="notice error" id="form-error" role="alert" hidden></p><div class="threshold-actions"><button class="cta cinema-btn cinema-btn--solid" type="submit">Сохранить лист →</button><button class="quiet-link" id="cancel-edit" type="button">Отмена</button></div></form></section>
-<aside class="wayfinding"><span class="kicker">СОСЕДНИЕ КРЫЛЬЯ</span><p>Ищи свидетельства среди вещей и впечатлений. Возвращайся сюда, когда появится вопрос.</p><div class="threshold-actions"><a class="text-action" href="collector-wing.html">В коллекцию →</a><a class="text-action" href="personal-wing.html">В личную хронику →</a></div></aside></main>
+<aside class="wayfinding"><span class="kicker">СОСЕДНИЕ КРЫЛЬЯ</span><p>Ищи свидетельства среди вещей и впечатлений. Возвращайся сюда, когда появится вопрос.</p><div class="threshold-actions"><a class="text-action" href="collector-wing.html" data-threshold-link>В коллекцию →</a><a class="text-action" href="personal-wing.html">В личную хронику →</a><a class="text-action" href="digital-ark.html">В цифровой ковчег →</a></div></aside></main>
 <footer class="terminal"><span>THE ARCHIVE <b>/</b> RESEARCH WING</span><a href="index.html#wings">В главный зал ↙</a></footer>
 </body></html>
