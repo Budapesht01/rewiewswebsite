@@ -244,8 +244,11 @@ async function musicRequest(path,{method='GET',body,token='',signal}={}){
  }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
 }
 function publicCriteria(raw){
- if(!Array.isArray(raw)||raw.length!==3||raw.some((item,i)=>item?.key!==['sound','craft','echo'][i]||
-    typeof item.name!=='string'||!item.name.trim()||item.name.length>100||!Number.isFinite(item.multiplier)||item.multiplier<=0||item.multiplier>100))throw Error('criteria');
+ // The server owns the order, labels and coefficients. Never submit the obsolete three-row form.
+ if(!Array.isArray(raw)||raw.length!==11||raw.some((c,i)=>!c||typeof c.key!=='string'||
+   !/^[a-z][a-z0-9_]{0,40}$/.test(c.key)||typeof c.name!=='string'||!c.name.trim()||
+   c.name.length>100||!Number.isFinite(c.multiplier)||(i===10?c.multiplier!==0:c.multiplier<=0||c.multiplier>10))
+   ||new Set(raw.map(c=>c.key)).size!==raw.length||new Set(raw.map(c=>c.name)).size!==raw.length)throw Error('criteria');
  return raw.map(({key,name,multiplier})=>({key,name,multiplier}));
 }
 function validScore(n){return Number.isFinite(n)&&n>=0&&n<=10}
@@ -256,7 +259,7 @@ function publicReviews(raw,x){
   &&Array.isArray(r.criteria)).map(r=>({_id:r._id,username:r.username,totalScore:r.totalScore,
     createdAt:typeof r.createdAt==='string'?r.createdAt:'',comment:typeof r.comment==='string'?r.comment.slice(0,6000):'',
     signatureData:sealPaths.has(r.signatureData)?r.signatureData:'',isOwn:r.isOwn===true,
-    criteria:r.criteria.filter(c=>c&&validScore(c.score)).slice(0,3).map(c=>({name:typeof c.name==='string'?c.name.slice(0,100):'',score:c.score}))}));
+    criteria:r.criteria.filter(c=>c&&validScore(c.score)&&typeof c.name==='string').slice(0,11).map(c=>({name:c.name.slice(0,100),score:c.score,independent:c.multiplier===0}))}));
 }
 function dossierMedia(state){
  const x=state.album,media=node('div','dossier-media'),face=node('div','dossier-folio'),view=node('figure','record-table');
@@ -302,8 +305,13 @@ function reportCard(r){
  const t=new Date(r.createdAt);if(Number.isFinite(t.getTime())){const time=node('time','report-date',t.toLocaleDateString('ru-RU'));time.dateTime=t.toISOString();identity.append(time)}
  if(r.isOwn)identity.append(node('span','code own-report','ВАША ОЦЕНКА'));
  const score=node('p',r.totalScore>100?'report-score gold':'report-score');score.append(node('strong','',scoreText(r.totalScore)),node('span','score-denom',' / '+MAX_PUBLIC));row.append(identity,score);card.append(row);
- if(r.criteria.length){const recap=node('div','report-criteria');for(const c of r.criteria){const item=node('div','report-criterion');
-  const label=node('span','',c.name||'Критерий'),meter=node('progress');meter.value=c.score;meter.max=10;meter.setAttribute('aria-label',(c.name||'Критерий')+': '+scoreText(c.score)+' из 10');item.append(label,meter);recap.append(item)}card.append(recap)}
+ if(r.criteria.length){
+  const fold=node('details','music-breakdown'),legacy=r.criteria.length===3;
+  const summary=node('summary','',legacy?'Первоначальная шкала · 3 критерия':'Разбор оценки · '+r.criteria.length+' пунктов');
+  const recap=node('div','report-criteria');for(const c of r.criteria){const item=node('div','report-criterion'+(c.independent?' is-independent':''));
+   const label=node('span','',c.name),value=node('b','report-mark',scoreText(c.score)+' / 10'),meter=node('progress');meter.value=c.score;meter.max=10;meter.setAttribute('aria-label',c.name+': '+scoreText(c.score)+' из 10');item.append(label,value,meter);recap.append(item)}
+  fold.append(summary,recap);card.append(fold)
+ }
  if(r.comment)card.append(node('p','report-comment',r.comment));
  if(r.signatureData){const mark=node('img','report-seal');mark.src=r.signatureData;mark.alt='Архивная печать';mark.width=36;mark.height=36;card.append(mark)}
  return card;
@@ -317,38 +325,62 @@ function paintReports(d){
  p.replaceChildren(...d.reviews.map(reportCard));
 }
 function signInMessage(p,message='Войдите в THE ARCHIVE, чтобы опубликовать оценку.'){
- const link=node('a','primary','Войти в киноархиве ↗');link.href='cinema.html';link.target='_blank';link.rel='noopener noreferrer';
+ const link=node('a','primary','Войти в архив ↗');link.href='cinema.html';link.target='_blank';link.rel='noopener noreferrer';
  p.replaceChildren(node('p','note-copy',message),link,node('p','footnote','Вход откроется в новой вкладке. Здесь останется досье.'));
 }
 function paintRating(d,focusForm=false){
- const p=get('music-rate');
- if(d.needLogin||!readToken()){signInMessage(p,d.needLogin?'Сеанс закончился. Войдите заново, чтобы продолжить.':undefined);return}
- if(d.criteriaError||d.reportsError){p.replaceChildren(node('p','note-copy','Оценку нельзя отправить, пока не загружены критерии и отчёты.'),btn('Загрузить ещё раз',()=>loadDossier(d)));return}
- if(!d.criteria||!d.reviews){p.replaceChildren(node('p','note-copy','Готовим форму оценки…'));return}
- const own=d.reviews.find(r=>r.isOwn),f=node('form','public-rating'),sliders=[];
- f.append(node('p','note-copy',own?'Можно изменить своё наблюдение, комментарий и печать.':'Имя наблюдателя, итог и комментарий будут видны в досье всем. Личный журнал не публикуется.'));
+ const p=get('music-rate'),guest=d.needLogin||!readToken();
+ if(d.criteriaError||d.reportsError){p.replaceChildren(node('p','note-copy','Не удалось открыть оценочный лист.'),btn('Загрузить ещё раз',()=>loadDossier(d)));return}
+ if(!d.criteria||!d.reviews){p.replaceChildren(node('p','note-copy','Готовим оценочный лист…'));return}
+ const own=!guest&&d.reviews.find(r=>r.isOwn),f=node('form','public-rating'),sliders=[];
+ const previous=new Map((own?.criteria||[]).map(c=>[c.name,c.score])),legacy=!!own&&d.criteria.some(c=>!previous.has(c.name));
+ const inProgress=d.draft&&(d.draft.reviewId===(own?own._id:null))?d.draft:null;
+ f.append(node('p','music-sheet-id','ФОНОТЕКА  /  '+code(d.album)),
+  node('h3','music-sheet-title',own?'Ваше наблюдение':'Лист прослушивания'),
+  node('p','music-sheet-intro','Десять критериев составляют оценку альбома. Общее впечатление записывается отдельно. Шаг шкалы: 0,5.'));
+ if(guest)f.append(node('p','music-guest',d.needLogin?'Сеанс закончился. Шкала доступна для пробы; для публикации войдите заново.':'Можно попробовать шкалу без входа. Только подписанные отзывы появляются в архиве.'));
+ if(legacy){const info=node('div','legacy-music-note');info.append(node('strong','','Сохранённая оценка: '+scoreText(own.totalScore)+' / 110'),
+   node('p','','Она останется в архиве без изменений. Для нового отчёта выберите балл в каждой новой строке и подпишите отзыв.'));f.append(info)}
+ const intro=node('div','music-sheet-guide');intro.append(node('span','','№ / КРИТЕРИЙ'),node('span','','БАЛЛ · ВЕС'));f.append(intro);
  for(const [i,c] of d.criteria.entries()){
-  const wrap=node('label','music-criterion'),name=node('span','criterion-label',c.name),control=node('span','criterion-ui'),range=node('input','music-slider');
-  range.type='range';range.min='0';range.max='10';range.step='0.5';range.value=d.draft?.scores?.[i]??own?.criteria?.[i]?.score??5;
-  range.setAttribute('aria-label',c.name);const value=node('output','criterion-value'),weight=node('span','criterion-weight',scoreText(c.multiplier/d.criteria.reduce((n,k)=>n+k.multiplier,0)*100)+' %');
-  value.setAttribute('aria-hidden','true');control.append(range,value,weight);wrap.append(name,control);sliders.push({range,value});f.append(wrap)
+  const separate=c.multiplier===0,missing=legacy&&!previous.has(c.name)&&!inProgress?.touched?.includes(c.key);
+  const wrap=node('div','music-criterion'+(separate?' independent-row':'')),name=node('label','criterion-label'),idx=node('span','criterion-index',pad(i+1));
+  idx.setAttribute('aria-hidden','true');name.append(idx,node('span','',c.name));const control=node('div','criterion-ui'),range=node('input','music-slider');
+  range.id='mu-score-'+c.key;name.htmlFor=range.id;range.type='range';range.min='0';range.max='10';range.step='0.5';range.value=inProgress?.values?.[c.key]??previous.get(c.name)??5;
+  const value=node('span','criterion-value'),weight=node('span','criterion-weight',separate?'отдельно':'×'+scoreText(c.multiplier));
+  value.setAttribute('aria-hidden','true');control.append(range,value,weight);wrap.append(name,control);
+  if(separate){const tip=node('span','independent-caption','Без веса · не влияет на итог / 110');tip.id='mu-independent-tip';range.setAttribute('aria-describedby',tip.id);wrap.append(tip)}
+  const part={c,range,value,wrap,touched:!missing,confirm:null};
+  if(missing){const confirm=btn('Оставить 5 из 10',()=>{touch(part);sync();draft();range.focus()},'criterion-confirm');confirm.setAttribute('aria-label','Оставить 5 из 10: '+c.name);part.confirm=confirm;wrap.append(confirm)}
+  sliders.push(part);f.append(wrap)
  }
  const sum=node('div','music-live-score'),out=node('output','score-glyph');out.setAttribute('aria-live','off');out.id='music-total';
- sum.append(node('span','code','ВАШ ИТОГ'),out,node('span','score-denom','/ '+MAX_PUBLIC));
- const label=node('label','rate-comment-label'),comment=node('textarea','public-comment');comment.maxLength=6000;comment.rows=4;comment.placeholder='Что изменилось после второго прослушивания?';comment.value=d.draft?.comment??own?.comment??'';label.append(node('span','','Публичный комментарий (необязательно)'),comment);
- const consent=node('label','public-consent'),check=node('input');check.type='checkbox';check.required=true;const sealNote=node('span');sealNote.append(node('b','','Заверить запись'),node('small','','Использовать архивную печать без рисунков и подписей от руки'));consent.append(check,sealNote);
+ sum.append(node('span','code','Σ  /  ВАШ ИТОГ'),out,node('span','score-denom','/ '+MAX_PUBLIC));
+ const sumStatus=node('p','music-sheet-status');sumStatus.setAttribute('aria-live','polite');f.append(sum,sumStatus);
+ const label=node('label','rate-comment-label'),comment=node('textarea','public-comment');comment.maxLength=6000;comment.rows=4;comment.placeholder='Что вы услышали в этом альбоме?';comment.value=inProgress?.comment??own?.comment??'';label.append(node('span','','Комментарий к отзыву · необязательно'),comment);
+ const consent=node('label','public-consent'),check=node('input');check.type='checkbox';check.required=true;const sealNote=node('span');sealNote.append(node('b','','Подписать отзыв'),node('small','','Поставить личную архивную печать рядом с оценкой'));consent.append(check,sealNote);
  const error=node('p','error');error.setAttribute('role','alert');const actions=node('div','public-actions'),send=node('button','primary',own?'Обновить оценку':'Опубликовать оценку');send.type='submit';actions.append(send);
  if(own)actions.append(btn('Удалить оценку',()=>{publicRemoval={d,own,source:document.activeElement};deletePublic.showModal()},'secondary'));
- f.append(sum,label,consent,error,actions);
- const draft=()=>{d.draft={scores:sliders.map(r=>Number(r.range.value)),comment:comment.value}};
+ f.append(label);
+ if(guest){const invite=node('div','music-guest-footer');signInMessage(invite,'Публикация с личной подписью доступна после входа.');f.append(invite)}
+ else f.append(consent,error,actions);
+ const draft=()=>{d.draft={reviewId:own?own._id:null,values:Object.fromEntries(sliders.map(({c,range})=>[c.key,Number(range.value)])),
+  touched:sliders.filter(s=>s.touched).map(s=>s.c.key),comment:comment.value}};
+ function touch(part){part.touched=true;if(part.confirm){part.confirm.remove();part.confirm=null}}
  function sync(){
-  const scores=sliders.map(({range,value})=>{const n=Number(range.value);value.textContent=scoreText(n);range.style.setProperty('--criterion-progress',(n*10)+'%');return n});
-  const total=scoreTotal(d.criteria,scores);out.textContent=scoreText(total);sum.classList.toggle('gold',total>100);sum.style.setProperty('--music-progress',(total/MAX_PUBLIC*100)+'%')
+  const scores=sliders.map(({range,value,touched,wrap})=>{const n=Number(range.value);value.textContent=touched?scoreText(n):'—';
+   range.setAttribute('aria-valuetext',touched?scoreText(n)+' из 10':'Ещё не выбрано, ползунок на 5 из 10');range.style.setProperty('--criterion-progress',(n*10)+'%');wrap.classList.toggle('is-unset',!touched);return n});
+  const missing=sliders.filter(s=>!s.touched).length,total=missing?null:scoreTotal(d.criteria,scores);
+  out.textContent=total===null?'—':scoreText(total);sum.classList.toggle('gold',total!==null&&total>100);
+  sum.style.setProperty('--music-progress',((total??0)/MAX_PUBLIC*100)+'%');
+  sumStatus.textContent=missing?'Осталось выставить баллы: '+missing+'.':'';sumStatus.hidden=!missing;
  }
- for(const s of sliders)s.range.addEventListener('input',()=>{sync();draft()});
+ for(const s of sliders)s.range.addEventListener('input',()=>{touch(s);sync();draft()});
  comment.addEventListener('input',draft);f.addEventListener('submit',async e=>{
-  e.preventDefault();if(!check.checked||send.disabled||dossier!==d)return;draft();send.disabled=true;error.textContent='';
-  const attrs={criteria:d.draft.scores.map(score=>({score})),comment:d.draft.comment.trim(),sealAccepted:true};
+  e.preventDefault();if(guest||!check.checked||send.disabled||dossier!==d)return;
+  const missing=sliders.find(s=>!s.touched);if(missing){error.textContent='Выберите балл для каждого нового критерия.';missing.range.focus();return}
+  draft();send.disabled=true;error.textContent='';
+  const attrs={criteria:sliders.map(({c})=>({score:d.draft.values[c.key]})),comment:d.draft.comment.trim(),sealAccepted:true};
   try{
    const token=readToken();if(!token)throw requestError(401);
    const payload=await musicRequest(own?'/api/reviews/'+own._id:'/api/reviews',{method:own?'PUT':'POST',token,
@@ -365,7 +397,7 @@ function paintRating(d,focusForm=false){
    if(e.status===409&&!error.querySelector('button'))error.append(document.createTextNode(' '),btn('Обновить отчёты',()=>loadDossier(d)));
   }finally{send.disabled=false}
  });
- sync();p.replaceChildren(f);if(focusForm)f.querySelector('button')?.focus();
+ sync();p.replaceChildren(f);if(focusForm)f.querySelector('input, a, button')?.focus();
 }
 async function loadDossier(d,{focusForm=false}={}){
  if(dossier!==d)return;
@@ -439,7 +471,7 @@ function routeAlbum(){
 get('album-back').addEventListener('click',exitAlbum);
 window.addEventListener('popstate',routeAlbum);
 window.addEventListener('hashchange',routeAlbum);
-window.addEventListener('storage',e=>{if((e.key==='rated_token'||e.key===null)&&dossier){dossier.needLogin=false;void loadDossier(dossier)}});
+window.addEventListener('storage',e=>{if((e.key==='rated_token'||e.key===null)&&dossier){if(e.oldValue||e.key===null)dossier.draft=null;dossier.needLogin=false;dossier.reviews=null;void loadDossier(dossier)}});
 function drawJournal(){
  get('export').hidden=!journalRows.length;list.replaceChildren();
  if(readFault||!journalRows.length){const d=node('div','empty');d.append(node('h3','',readFault?'Журнал недоступен':'На этой полке пока тихо.'),node('p','',readFault||'Запиши первое прослушивание из каталога или введи свой альбом.'));list.append(d);return}
