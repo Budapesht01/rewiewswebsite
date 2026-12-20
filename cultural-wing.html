@@ -1,109 +1,105 @@
 <!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080808">
-<title>Cultural Wing — THE ARCHIVE</title>
-<meta name="description" content="Четыре зала культуры: кино, игры, литература и музыка.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="museum-rooms.css">
-<script src="museum-entry.js" defer></script>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080808">
+<title>Культурное крыло · THE ARCHIVE</title><meta name="description" content="Четыре зала культуры: кино, игры, книги и музыка. Войди в зал или пройди сквозной маршрут по четырём произведениям.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="museum-rooms.css"><link rel="stylesheet" href="museum-threshold.css">
 <style>
-  .culture .room-page,.culture .terminal {width:min(calc(100% - clamp(32px,10vw,64px)),1036px)}
-  .culture .room-page {padding:48px 0 clamp(56px,8vw,96px)}
-  .culture-crumb,.culture .culture-kicker,.culture .culture-label {
-    color:var(--muted);font:400 10px/1.5 var(--mono);letter-spacing:.23em;text-transform:uppercase
-  }
-  .culture-crumb {display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:10.5px;letter-spacing:.12em;margin-bottom:32px}
-  .culture-crumb a {display:inline-flex;align-items:center;min-height:44px}
-  .culture-crumb a:hover {color:var(--paper);text-decoration:underline;text-underline-offset:.32em}
-  .culture-crumb [aria-current] {color:var(--paper)}
-  .culture .culture-heading {padding-bottom:clamp(65px,8vw,99px)}
-  .culture .culture-title {font:400 clamp(44px,7vw,76px)/1 var(--display);letter-spacing:.04em;margin-top:12px}
-  .culture .culture-intro {max-width:480px;margin-top:16px;color:var(--soft);font:13px/1.65 var(--mono)}
-  .culture .culture-label {margin-bottom:20px}
-  .culture .culture-directory {
-    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(26px,4.3vw,64px);border-top:1px solid var(--line)
-  }
-  .culture .culture-room {
-    display:grid;grid-template-columns:40px minmax(0,1fr) 20px;align-items:start;gap:12px;position:relative;
-    min-height:124px;padding:26px 0 27px;border-bottom:1px solid var(--line)
-  }
-  .culture-room::before {content:"";position:absolute;inset:30px auto 30px -9px;border-left:1px solid var(--paper);opacity:0}
-  .culture-room:is(:hover,:focus-visible)::before {opacity:1}
-  .culture-room .folio {padding-top:9px}
-  .culture-room h3 {font:400 clamp(29px,3vw,40px)/1 var(--display);letter-spacing:.035em;text-transform:uppercase}
-  .culture-room p {max-width:33ch;margin-top:8px;color:var(--soft);font:14px/1.55 var(--sans)}
-  .culture-room .dir-arrow {grid-column:3;grid-row:1;padding-top:4px;color:var(--soft)}
-  .culture-room:hover .dir-arrow {color:var(--paper)}
-  .culture .culture-plate {width:min(100%,496px);max-width:496px;margin:clamp(68px,8vw,104px) 0 0;padding-top:12px}
-  .culture .culture-plate::before,.culture .culture-plate::after {background:var(--muted)}
-  .culture .culture-plate .contact-sheet {
-    grid-template-columns:repeat(4,minmax(0,1fr));transform:none;margin:11px 0 8px;padding:5px 0;filter:grayscale(1);opacity:.84
-  }
-  .culture .culture-plate .still {aspect-ratio:1.9}
-  .culture .culture-plate figcaption {color:var(--muted)}
-  .culture .wayfinding {margin-top:clamp(58px,8vw,106px)}
-  @media(max-width:680px) {
-    .culture .room-page {padding-top:30px}
-    .culture-crumb {margin-bottom:38px;gap:9px}
-    .culture .culture-heading {padding-bottom:clamp(62px,20vw,86px)}
-    .culture .culture-directory {grid-template-columns:1fr}
-    .culture .culture-room {grid-template-columns:31px minmax(0,1fr) 19px;min-height:102px;padding:24px 0;gap:10px}
-    .culture-room .folio {padding-top:7px}
-    .culture .culture-room .dir-arrow {padding-top:3px}
-  }
+.culture{--cue:#c4b598}
+.culture .cx-wrap{padding-inline:var(--scale-gutter)}
+.culture .cx-rail{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;border-bottom:1px solid var(--scale-line);background:#080808}
+.culture .cx-brand{display:inline-flex;flex-direction:column;justify-content:center;min-height:48px;color:var(--scale-white);font:400 27px/.95 var(--scale-display);letter-spacing:.115em}
+.culture .cx-brand small{color:#aaa;font:9px/1.5 var(--scale-mono);letter-spacing:.21em}
+.culture .cx-nav{display:flex;align-items:center;gap:clamp(16px,2.4vw,36px);font:11px/1.4 var(--scale-mono)}
+.culture .cx-nav a,.culture .cx-foot a{display:inline-flex;align-items:center;min-height:44px;color:#c6c6bf}
+.culture :is(.cx-nav,.cx-foot) a:hover{color:white;text-decoration:underline;text-underline-offset:.3em}
+.culture .cx-opening{isolation:isolate;display:grid;align-content:center;grid-template-columns:minmax(0,1.35fr) minmax(0,.68fr);gap:clamp(30px,7vw,135px);align-items:center}
+.culture .cx-heading .scale-hero-title{margin:20px 0 25px;line-height:.88;letter-spacing:0;font-size:clamp(80px,11vw,168px)}
+.culture .cx-heading .scale-hero-title em{display:block;color:#8f918d;font-style:normal}
+.culture .cx-heading .scale-deck{margin:0 0 28px;max-width:39ch}
+.culture .cx-entry{display:inline-flex;align-items:center;justify-content:space-between;gap:38px;min-height:46px;padding:8px 18px;font:12px/1.4 var(--scale-mono);border:1px solid #767670}
+.culture .cx-entry:is(:hover,:focus-visible){background:var(--scale-white);color:var(--scale-black)}
+.culture .cx-plan{position:relative;margin:0;align-self:center;justify-self:end;width:100%;max-width:448px;color:#d4d0c3}
+.culture .cx-plan svg{display:block;width:100%;height:auto;background:radial-gradient(ellipse at 42% 60%,#191a16,transparent 71%)}
+.culture .cx-plabel,.culture .cx-rule,.culture .cx-caption,.culture .cx-foot,.culture .cx-obj-meta{display:flex;gap:10px;justify-content:space-between;align-items:baseline;color:#aba9a2;font:10px/1.55 var(--scale-mono);letter-spacing:.12em;text-transform:uppercase}
+.culture .cx-plabel{padding-bottom:12px;border-bottom:1px solid var(--scale-line)}
+.culture .cx-plan figcaption{display:flex;padding-top:12px;border-top:1px solid var(--scale-line);font:10px/1.5 var(--scale-mono);letter-spacing:.04em}
+.culture .cx-plan figcaption span:last-child{color:#c3b499}
+.culture .cx-section{scroll-margin:20px}
+.culture .cx-rule{align-items:center;padding-bottom:20px}
+.culture .cx-section h2{margin-bottom:clamp(26px,4vw,62px)}
+.culture .cx-wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;isolation:isolate}
+.culture .cx-door{--plate-tint:#cac5b4;display:flex;flex-direction:column;position:relative;min-width:0;background:#10110f;border:1px solid #2e2f2c;color:#ededeb;transition:border-color .26s ease}
+.culture .cx-door.game{--plate-tint:#9fbaad}.culture .cx-door.book{--plate-tint:#cab48d}.culture .cx-door.vinyl{--plate-tint:#b4a1b9}
+.culture .cx-door:is(:hover,:focus-visible){z-index:1;border-color:#aaa89f}
+.culture .cx-door svg{color:var(--plate-tint);filter:grayscale(1);display:block;width:100%;height:auto;background:radial-gradient(ellipse at 50% 68%,#24251f 0,transparent 65%),#121310;transition:filter .45s}
+.culture .cx-door:is(:hover,:focus-visible) svg{filter:none}
+.culture .cx-caption{padding:10px 12px;border-bottom:1px solid #32332e;align-items:center;color:#c1bfb6;gap:6px;letter-spacing:.08em}
+.culture .cx-doorbody{padding:clamp(16px,1.8vw,30px);display:flex;flex:1;align-items:flex-start;flex-direction:column;border-top:1px solid #292a26}
+.culture .cx-doorbody h3{font:400 clamp(29px,3vw,54px)/1 var(--scale-display);text-transform:uppercase;letter-spacing:.015em}
+.culture .cx-doorbody p{margin:10px 0 29px;color:#b1b1a9;font:15px/1.5 var(--scale-sans);max-width:32ch}
+.culture .cx-open{width:100%;margin-top:auto;display:flex;justify-content:space-between;align-items:center;color:#e3e3da;font:11px/1.3 var(--scale-mono);padding-top:12px;border-top:1px solid #43443d}
+.culture .cx-open span:last-child{font-size:20px}
+.culture .cx-route{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(24px,8vw,150px)}
+.culture .cx-captionhead{display:block}
+.culture .cx-route .scale-section-title{margin:22px 0 16px}.culture .cx-route .scale-deck{max-width:38ch}
+.culture .cx-routebook{border-top:1px solid #55564f}
+.culture .cx-chapter{border-bottom:1px solid var(--scale-line)}
+.culture .cx-chapter summary{list-style:none;display:grid;grid-template-columns:40px 1fr 24px;align-items:center;gap:16px;cursor:pointer;min-height:56px;padding-block:12px}
+.culture .cx-chapter summary::-webkit-details-marker{display:none}
+.culture .cx-chapter summary small{color:var(--scale-metal);font:11px var(--scale-mono)}
+.culture .cx-chapter summary strong{font:400 clamp(18px,2.3vw,32px)/1.2 var(--scale-sans)}
+.culture .cx-chapter summary:after{content:'+';font:22px/1 var(--scale-mono);color:#bfbbad}
+.culture .cx-chapter[open] summary:after{content:'−'}
+.culture .cx-chapter[open]{background:linear-gradient(to right,#161714 -100%,transparent 100%)}
+.culture .cx-note{margin:4px 22px 24px 56px}
+.culture .cx-note p{font:15px/1.65 var(--scale-sans);color:#c2c1bb;max-width:49ch}
+.culture .cx-note a{display:inline-flex;align-items:center;min-height:44px;padding-top:6px;color:#e8e4d7;font:11px/1.5 var(--scale-mono);text-decoration:underline;text-underline-offset:.35em}
+.culture .cx-cross{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-bottom:1px solid var(--scale-line)}
+.culture .cx-cross a{display:grid;align-content:center;min-height:clamp(125px,18vw,230px);padding:24px var(--scale-gutter);gap:11px}
+.culture .cx-cross a+a{border-left:1px solid var(--scale-line)}
+.culture .cx-cross a:hover{background:#121310}
+.culture .cx-cross strong{font:400 clamp(25px,3.8vw,56px)/1.1 var(--scale-display)}
+.culture .cx-foot{flex-wrap:wrap;min-height:62px;padding-block:8px}
+@media(min-width:1650px){.culture .cx-opening{grid-template-columns:1.55fr 1fr}.culture .cx-plan{justify-self:center}}
+@media(max-width:900px){.culture .cx-wall{grid-template-columns:repeat(2,minmax(0,1fr))}.culture .cx-opening{grid-template-columns:minmax(0,1.28fr) minmax(0,.72fr);gap:22px}}
+@media(max-width:640px){
+ .culture .cx-rail{min-height:56px}.culture .cx-brand{font-size:22px}.culture .cx-brand small{font-size:8px}.culture .cx-nav a:first-child{display:none}
+ .culture .cx-opening{grid-template-columns:1fr;gap:28px;align-content:center}.culture .cx-heading .scale-hero-title{font-size:clamp(68px,17vw,108px);margin:18px 0}
+ .culture .cx-heading .scale-deck{margin-bottom:18px}.culture .cx-plan{max-width:360px;justify-self:start}
+ .culture.scale-wing .cx-opening{padding-block:28px;gap:22px}
+ .culture .cx-plan{max-width:100%;display:grid;grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:0 12px;border-top:1px solid var(--scale-line);padding-top:8px}
+ .culture .cx-plan .cx-plabel{grid-column:1;align-self:end;display:grid;gap:3px;padding:0 0 6px;border:0}
+ .culture .cx-plan .cx-plabel span:last-child{font-size:9px}
+ .culture .cx-plan svg{grid-column:2;grid-row:1/3;height:clamp(100px,28vw,130px)}
+ .culture .cx-plan figcaption{grid-column:1;align-self:start;padding:4px 0 0;letter-spacing:0;border:0}
+ .culture .cx-plan figcaption span:last-child{display:none}
+ .culture .cx-route{grid-template-columns:1fr}.culture .cx-chapter summary{grid-template-columns:25px 1fr 20px;gap:8px}
+ .culture .cx-note{margin-left:33px}.culture .cx-cross{grid-template-columns:1fr}.culture .cx-cross a+a{border-left:0;border-top:1px solid var(--scale-line)}.culture .cx-cross a{min-height:112px}
+ .culture .cx-wall{grid-template-columns:1fr;gap:12px}.culture .cx-door{display:grid;grid-template-columns:35% minmax(0,1fr)}
+ .culture .cx-caption{grid-column:1/-1}.culture .cx-door svg{height:100%;min-height:134px;object-fit:contain}
+ .culture .cx-doorbody{border-top:0;border-left:1px solid #292a26;padding:16px 13px}.culture .cx-doorbody p{font-size:14px;margin:6px 0 12px}
+}
+@media(prefers-reduced-motion:reduce){.culture .cx-door,.culture .cx-door svg{transition:none}}
 </style>
-<link rel="stylesheet" href="museum-threshold.css">
-<script src="museum-threshold.js" defer></script>
+<link rel="stylesheet" href="museum-scale.css"><script src="museum-threshold.js" defer></script>
 </head>
-<body class="museum culture" data-museum-threshold="culture">
+<body class="museum culture scale-wing" data-museum-threshold="culture">
 <a class="skip" href="#rooms">Перейти к залам</a>
-<main class="room-page">
-  <nav class="culture-crumb" aria-label="Где ты в музее">
-    <a href="index.html#wings">THE ARCHIVE</a><span aria-hidden="true">/</span><span aria-current="page">CULTURAL WING</span>
-  </nav>
-
-  <header class="culture-heading">
-    <p class="culture-kicker" data-threshold-mark>// WING 01</p>
-    <h1 class="culture-title" data-threshold-title>CULTURAL WING</h1>
-    <p class="culture-intro">Кино, игры, книги и музыка. У каждого зала свой способ описать впечатление.</p>
-  </header>
-
-  <section id="rooms" aria-labelledby="room-heading">
-    <h2 class="culture-label" id="room-heading">// ARCHIVES</h2>
-    <nav class="culture-directory" aria-label="Четыре зала культуры">
-      <a class="culture-room" data-threshold-link href="cinema.html">
-        <span class="folio" aria-hidden="true">C—01</span><div><h3>Cinema Archive</h3><p>Фильмы и сериалы. Кадр, монтаж, сценарий.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
-      </a>
-      <a class="culture-room" data-threshold-link href="game.html">
-        <span class="folio" aria-hidden="true">C—02</span><div><h3>Games Archive</h3><p>Игры. Механика, мир и выбор.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
-      </a>
-      <a class="culture-room" data-threshold-link href="literature.html">
-        <span class="folio" aria-hidden="true">C—03</span><div><h3>Literature Archive</h3><p>Проза, поэзия и то, что остаётся после чтения.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
-      </a>
-      <a class="culture-room" data-threshold-link href="music.html">
-        <span class="folio" aria-hidden="true">C—04</span><div><h3>Music Archive</h3><p>Альбомы, композиции и память о звуке.</p></div><span class="dir-arrow" aria-hidden="true">↗</span>
-      </a>
-    </nav>
-  </section>
-
-  <aside class="wayfinding">
-    <span class="culture-kicker">СОСЕДНЕЕ КРЫЛО</span>
-    <p>Хочется запомнить не только произведение, но и день, когда оно с тобой случилось?</p>
-    <a class="text-action" href="personal-wing.html">В личную хронику →</a>
-    <a class="quiet-link" href="archive.html">Архив оценок ↗</a>
-  </aside>
-
-  <figure class="specimen culture-plate" aria-label="Контактный лист из четырёх кадров">
-    <div class="plate-head"><span>FIG. 01</span><span>CONTACT SHEET</span></div>
-    <div class="contact-sheet" aria-hidden="true"><div class="still movie-still"><i></i></div><div class="still game-still"><i></i></div><div class="still book-still"><i></i></div><div class="still audio-still"><i></i></div></div>
-    <figcaption><span>КОНТАКТНЫЙ ЛИСТ</span><span>I–IV</span></figcaption>
-  </figure>
-</main>
-<footer class="terminal"><span>THE ARCHIVE <b>/</b> CULTURAL WING</span><a href="index.html#wings">В главный зал ↙</a></footer>
-</body>
-</html>
+<header class="cx-rail cx-wrap"><a class="cx-brand" href="index.html#wings" aria-label="THE ARCHIVE: в главный зал">THE ARCHIVE<small>CULTURAL DIVISION</small></a><nav class="cx-nav" aria-label="Разделы крыла"><a href="#rooms">Указатель залов</a><a href="archive.html">Архив оценок ↗</a></nav></header>
+<main class="scale-frame">
+<section class="scale-hero cx-opening cx-wrap" aria-labelledby="culture-title"><div class="cx-heading"><p class="scale-kicker" data-threshold-mark>// Крыло 01 · Культура</p><h1 class="scale-hero-title" id="culture-title" data-threshold-title>CULTURAL <em>WING</em></h1><p class="scale-deck">Что ты смотрел, во что играл, что читал и слушал. Четыре зала одного личного архива.</p><a class="cx-entry" href="#rooms">Выбрать зал <span aria-hidden="true">↓</span></a></div>
+<figure class="cx-plan" aria-label="План крыла: четыре выставочных зала"><p class="cx-plabel"><span>План крыла</span><span>Чертёж 01 / 04</span></p><svg aria-hidden="true" viewBox="0 0 380 265" focusable="false"><defs><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M 16 0 H0 V16" fill="none" stroke="#aaa791" stroke-opacity=".13" stroke-width=".6"/></pattern></defs><rect x="1" y="1" width="378" height="263" fill="url(#grid)"/><g transform="matrix(.95,-.27,.48,.65,19,74)" fill="none" stroke="#d3d0c3"><path d="M29 30h235v174H29z" fill="#22231e" stroke-opacity=".6"/><path d="M38 40h217v153H38z" stroke-opacity=".38"/><path d="M28 117h239M145 29v176" stroke-dasharray="2 6" stroke-opacity=".4"/><path d="M43 45h91v56h-27m-25 0h-39z" stroke-width="2.7" fill="#171814"/><path d="M81 101v-20q16 0 20 17" stroke-opacity=".55"/><text x="52" y="75" fill="#b9b6a7" stroke="none" font-family="monospace" font-size="12">01</text><path d="M157 45h91v56h-27m-25 0h-39z" stroke-width="2.7" fill="#171814"/><path d="M195 101v-20q16 0 20 17" stroke-opacity=".55"/><text x="166" y="75" fill="#b9b6a7" stroke="none" font-family="monospace" font-size="12">02</text><path d="M43 127h91v56h-27m-25 0h-39z" stroke-width="2.7" fill="#171814"/><path d="M81 183v-20q16 0 20 17" stroke-opacity=".55"/><text x="52" y="157" fill="#b9b6a7" stroke="none" font-family="monospace" font-size="12">03</text><path d="M157 127h91v56h-27m-25 0h-39z" stroke-width="2.7" fill="#171814"/><path d="M195 183v-20q16 0 20 17" stroke-opacity=".55"/><text x="166" y="157" fill="#b9b6a7" stroke="none" font-family="monospace" font-size="12">04</text></g><g stroke="#c7bf9c" fill="none"><path d="M20 33h14m-7-7v14M345 228h14m-7-7v14" opacity=".7"/><path d="M42 217l40 23h39" stroke-width=".7"/></g><text x="127" y="244" fill="#b9b6a7" font-family="monospace" font-size="9" letter-spacing="2">A—A</text></svg><figcaption><span>Четыре зала · общий вестибюль</span><span aria-hidden="true">Σ 04</span></figcaption></figure></section>
+<section class="cx-section cx-wrap scale-band" id="rooms" aria-labelledby="room-heading" tabindex="-1"><div class="cx-rule"><span>// Указатель</span><span>C—01 : C—04</span></div><h2 class="scale-section-title" id="room-heading">Четыре зала</h2><nav class="cx-wall" aria-label="Четыре зала культуры"><a class="cx-door film" data-threshold-link href="cinema.html"><span class="cx-caption"><span>C—01 / Киноархив</span><span aria-hidden="true">35 MM</span></span><svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1"><g transform="translate(6 6) rotate(-13 136 110)"><path d="M37 67h201v105H37z" fill="#22231e" stroke-width="1.5"/><path d="M42 84h190v71H42z" fill="#10120f"/><rect x="44" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="44" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="58" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="58" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="72" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="72" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="86" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="86" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="100" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="100" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="114" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="114" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="128" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="128" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="142" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="142" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="156" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="156" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="170" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="170" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="184" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="184" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="198" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="198" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="212" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="212" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="226" y="70" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><rect x="226" y="159" width="7" height="8" rx="1" fill="currentColor" opacity=".53" stroke="none"/><g transform="translate(45 89)"><rect width="57" height="61" fill="currentColor" fill-opacity=".09"/><circle cx="40" cy="18" r="6" stroke="none" fill="currentColor" opacity=".8"/><path d="M0 50l17-18 10 5 10-11 20 24v11H0z" fill="currentColor" fill-opacity=".2"/><path d="M0 56l16-10 20 7 11-6 10 8v6H0z" fill="#30312a"/></g><g transform="translate(108 89)"><rect width="57" height="61" fill="currentColor" fill-opacity=".09"/><circle cx="40" cy="18" r="6" stroke="none" fill="currentColor" opacity=".8"/><path d="M0 50l17-18 10 5 10-11 20 24v11H0z" fill="currentColor" fill-opacity=".2"/><path d="M0 56l16-10 20 7 11-6 10 8v6H0z" fill="#30312a"/></g><g transform="translate(171 89)"><rect width="57" height="61" fill="currentColor" fill-opacity=".09"/><circle cx="40" cy="18" r="6" stroke="none" fill="currentColor" opacity=".8"/><path d="M0 50l17-18 10 5 10-11 20 24v11H0z" fill="currentColor" fill-opacity=".2"/><path d="M0 56l16-10 20 7 11-6 10 8v6H0z" fill="#30312a"/></g></g></g></svg><div class="cx-doorbody"><h3>Кино</h3><p>Кадр, монтаж и сценарий. Фильмы и сериалы под одной обложкой.</p><span class="cx-open">Войти в зал <span aria-hidden="true">↗</span></span></div></a>
+<a class="cx-door game" data-threshold-link href="game.html"><span class="cx-caption"><span>C—02 / Игровой архив</span><span aria-hidden="true">INPUT</span></span><svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1"><g transform="translate(0 4)"><path d="M18 146h244M26 162h228M39 184h202M56 202h168" opacity=".2"/><path d="M140 123L-70 198" opacity=".22"/><path d="M140 123L-43 198" opacity=".22"/><path d="M140 123L-16 198" opacity=".22"/><path d="M140 123L11 198" opacity=".22"/><path d="M140 123L38 198" opacity=".22"/><path d="M140 123L65 198" opacity=".22"/><path d="M140 123L92 198" opacity=".22"/><path d="M140 123L119 198" opacity=".22"/><path d="M140 123L146 198" opacity=".22"/><path d="M140 123L173 198" opacity=".22"/><path d="M140 123L200 198" opacity=".22"/><path d="M140 123L227 198" opacity=".22"/><path d="M140 123L254 198" opacity=".22"/><path d="M140 123L281 198" opacity=".22"/><path d="M140 123L308 198" opacity=".22"/><path d="M140 123L335 198" opacity=".22"/><path d="M140 123L362 198" opacity=".22"/><g transform="translate(0 -10)"><path d="M140 49l59 34-59 35-59-35z" fill="currentColor" fill-opacity=".2"/><path d="M81 83l59 35v66l-59-35z" fill="currentColor" fill-opacity=".06"/><path d="M140 118l59-35v66l-59 35z" fill="#191c18"/><path d="M92.8 89.8l59-34M151.8 55.8l-59 34M92.8 89.8v66M151.8 111.2v66" opacity=".4"/><path d="M104.6 96.6l59-34M163.6 62.6l-59 34M104.6 96.6v66M163.6 104.4v66" opacity=".4"/><path d="M116.4 103.4l59-34M175.4 69.4l-59 34M116.4 103.4v66M175.4 97.6v66" opacity=".4"/><path d="M128.2 110.2l59-34M187.2 76.2l-59 34M128.2 110.2v66M187.2 90.8v66" opacity=".4"/><path d="M81 98l59 35 59-35" opacity=".4"/><path d="M81 116l59 35 59-35" opacity=".4"/><path d="M81 132l59 35 59-35" opacity=".4"/></g></g></g></svg><div class="cx-doorbody"><h3>Игры</h3><p>Механика, пространство и выбор. От первого уровня до титров.</p><span class="cx-open">Войти в зал <span aria-hidden="true">↗</span></span></div></a>
+<a class="cx-door book" data-threshold-link href="literature.html"><span class="cx-caption"><span>C—03 / Читальный зал</span><span aria-hidden="true">FOLIO</span></span><svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1"><g transform="translate(0 4) rotate(-9 140 120)"><path transform="translate(0 14)" d="M31 80q54-14 102 11 46-27 110-12v76q-58-10-109 13-54-20-103-11z" fill="#26261f" opacity=".82"/><path transform="translate(0 10)" d="M31 80q54-14 102 11 46-27 110-12v76q-58-10-109 13-54-20-103-11z" fill="#26261f" opacity=".82"/><path transform="translate(0 6)" d="M31 80q54-14 102 11 46-27 110-12v76q-58-10-109 13-54-20-103-11z" fill="#26261f" opacity=".82"/><path transform="translate(0 2)" d="M31 80q54-14 102 11 46-27 110-12v76q-58-10-109 13-54-20-103-11z" fill="#26261f" opacity=".82"/><path d="M31 77q53-15 102 12v77q-47-21-102-11z" fill="currentColor" fill-opacity=".24"/><path d="M133 89q61-27 110-12v78q-55-12-110 11z" fill="currentColor" fill-opacity=".14"/><path d="M135 87q43-36 58-43l14 70q-29 12-72 47z" fill="#24251e"/><path d="M137 91q29-21 49-31m-47 41q24-18 48-30m-45 38q25-18 45-27" opacity=".52"/><path d="M42 90q41-6 75 10" opacity=".47"/><path d="M42 99q41-6 75 10" opacity=".47"/><path d="M42 108q41-6 75 10" opacity=".47"/><path d="M42 117q41-6 75 10" opacity=".47"/><path d="M42 126q41-6 75 10" opacity=".47"/><path d="M42 135q41-6 75 10" opacity=".47"/></g></g></svg><div class="cx-doorbody"><h3>Книги</h3><p>Язык, композиция и след, который оставляет последняя страница.</p><span class="cx-open">Войти в зал <span aria-hidden="true">↗</span></span></div></a>
+<a class="cx-door vinyl" data-threshold-link href="music.html"><span class="cx-caption"><span>C—04 / Фонотека</span><span aria-hidden="true">33⅓ RPM</span></span><svg viewBox="0 0 280 230" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1"><g transform="rotate(-12 140 115)"><rect x="35" y="46" width="134" height="142" fill="currentColor" fill-opacity=".09"/><circle cx="166" cy="115" r="69" fill="#10110e" stroke-width="1.8"/><circle cx="166" cy="115" r="24" opacity="0.16"/><circle cx="166" cy="115" r="27" opacity="0.31"/><circle cx="166" cy="115" r="30" opacity="0.16"/><circle cx="166" cy="115" r="33" opacity="0.31"/><circle cx="166" cy="115" r="36" opacity="0.16"/><circle cx="166" cy="115" r="39" opacity="0.31"/><circle cx="166" cy="115" r="42" opacity="0.16"/><circle cx="166" cy="115" r="45" opacity="0.31"/><circle cx="166" cy="115" r="48" opacity="0.16"/><circle cx="166" cy="115" r="51" opacity="0.31"/><circle cx="166" cy="115" r="54" opacity="0.16"/><circle cx="166" cy="115" r="57" opacity="0.31"/><circle cx="166" cy="115" r="60" opacity="0.16"/><circle cx="166" cy="115" r="63" opacity="0.31"/><circle cx="166" cy="115" r="66" opacity="0.16"/><circle cx="166" cy="115" r="21" fill="currentColor" fill-opacity=".36"/><circle cx="166" cy="115" r="3" fill="#10110e"/><path d="M69 51l43 5m-44 1l24 3" opacity=".75"/></g></g></svg><div class="cx-doorbody"><h3>Музыка</h3><p>Звук, исполнение и цельность пластинки. Слушать альбом как одно произведение.</p><span class="cx-open">Войти в зал <span aria-hidden="true">↗</span></span></div></a>
+</nav></section>
+<section class="cx-route cx-wrap scale-band" aria-labelledby="tempo-title"><header><p class="scale-kicker">// Маршрут куратора · 01</p><h2 class="scale-section-title" id="tempo-title">Чувство<br>времени</h2><p class="scale-deck">Четыре произведения об одном ощущении. Открой запись и посмотри, как время растягивается в кадре, в игре, на странице и в звуке.</p></header><div class="cx-routebook"><details class="cx-chapter" name="tempo-route" open><summary><small>01</small><strong>Интерстеллар</strong></summary><div class="cx-note"><p>Почему одна короткая сцена весит больше, чем годы, которые прошли за кадром?</p><a href="cinema.html?media=movie-157336">Кино · открыть досье ↗</a></div></details>
+<details class="cx-chapter" name="tempo-route" ><summary><small>02</small><strong>Portal 2</strong></summary><div class="cx-note"><p>У хорошей головоломки свой ритм: пауза перед решением и секунда, в которую всё сходится.</p><a href="game.html#game=4200">Игры · открыть досье ↗</a></div></details>
+<details class="cx-chapter" name="tempo-route" ><summary><small>03</small><strong>Машина времени</strong></summary><div class="cx-note"><p>Как рассказать о тысячелетиях и при этом ни на мгновение не потерять голос одного человека?</p><a href="literature.html#book=L007">Книги · открыть досье ↗</a></div></details>
+<details class="cx-chapter" name="tempo-route" ><summary><small>04</small><strong>Kiasmos</strong></summary><div class="cx-note"><p>Послушай, как меняется повторяющийся рисунок. В какой момент тот же такт уже звучит иначе?</p><a href="music.html#album=kiasmos">Музыка · открыть досье ↗</a></div></details>
+</div></section>
+<nav class="cx-cross" aria-label="Личные коллекции"><a href="archive.html"><span class="scale-kicker">01 / Твои оценки</span><strong>Архив оценок ↗</strong></a><a href="personal-wing.html"><span class="scale-kicker">02 / Твои дни</span><strong>Личная хроника ↗</strong></a></nav>
+</main><footer class="cx-foot cx-wrap"><span>THE ARCHIVE / CULTURAL WING</span><a href="index.html#wings">В главный зал ↙</a></footer></body></html>

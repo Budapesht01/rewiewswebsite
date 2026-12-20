@@ -61,7 +61,46 @@ function formField(text,field,value='',max){let l=el('label','field'),s=el('span
 function textField(text,value,max,tag='input'){return formField(text,el(tag),value,max);}
 function submitRow(form,label){const a=el('div','actions'),b=el('button','btn primary',label);b.type='submit';a.append(b,button('Отмена',close));form.append(a);}
 function titleValue(f){if(f.value.trim()){f.setCustomValidity('');return f.value.trim();}f.setCustomValidity('Введи название, не только пробелы.');f.reportValidity();f.addEventListener('input',()=>f.setCustomValidity(''),{once:true});return null;}
+// Display cases are illustrations of carriers, never purported photographs of private objects.
+const studies=[
+ {id:'disc',title:'Пластинка без конверта',type:'music',medium:'Винил, 33⅓ об/мин',note:'На выцветшем пятаке нет названия. Узнавали её по едва слышному щелчку перед первой песней.',code:'I'},
+ {id:'mail',title:'Письмо из другого лета',type:'letter',medium:'Бумага и синие чернила',note:'В письме почти нет новостей: только дождь и выбеленная солнцем кухня. Спустя годы именно это и интересно перечитывать.',code:'II'},
+ {id:'pass',title:'Обратный билет',type:'object',medium:'Бумажный билет',note:'Один край сложен пополам. Билет служил закладкой в книге, которую так и не дочитали в дороге.',code:'III'}
+];
+const plateShapes={
+  music:'<g transform="rotate(-13 110 86)"><circle cx="110" cy="85" r="65" fill="#121314" stroke="#828582"/><circle cx="110" cy="85" r="58" fill="none" stroke="#414342" stroke-width="8" stroke-dasharray="75 21 9 23"/><circle cx="110" cy="85" r="51" fill="none" stroke="#656766" stroke-width=".75"/><circle cx="110" cy="85" r="48" fill="none" stroke="#494c4a"/><circle cx="110" cy="85" r="44" fill="none" stroke="#313432" stroke-width="4"/><circle cx="110" cy="85" r="37" fill="none" stroke="#4e504f"/><circle cx="110" cy="85" r="24" fill="#c6c2b5"/><path d="M92 80h36m-32 4h26m-19 10h13" stroke="#55554d"/><circle cx="110" cy="85" r="3.3" fill="#151514"/></g>',
+  letter:'<g transform="rotate(-12 105 85)"><path d="M29 56h152v88H29z" fill="#101111" transform="translate(2 5)"/><path d="M27 53h152v88H27z" fill="#aca99e" stroke="#d3d0c4"/><path d="m27 54 74 53 78-53M27 141l54-53m98 53-54-54" fill="none" stroke="#75736d"/><path d="M74 98h61" stroke="#cec9bd" stroke-width="1"/><circle cx="146" cy="72" r="12" fill="none" stroke="#5d5c56" stroke-width="1.5"/><path d="M138 70h38m-38 4h38m-37 4h22" stroke="#65655e"/><path d="M35 116h32m-32 4h23" stroke="#77766e"/></g>',
+  object:'<g stroke-linejoin="round"><path d="m56 62 57-23 51 24-57 26z" fill="#9b9b93" stroke="#c5c6b9"/><path d="M56 62v56l51 24V89z" fill="#6e7068" stroke="#b0b1a6"/><path d="m107 89 57-26v56l-57 23z" fill="#454741" stroke="#95978b"/><path d="m66 74 28 13m-28-7 17 8" stroke="#a3a59b"/></g>',
+  ticket:'<g transform="rotate(-13 105 85)"><path d="M25 36h163v86h-6a6 6 0 0 0 0 12h6v4H25v-6a6 6 0 0 0 0-12z" fill="#a8a397" stroke="#e2ded1"/><path d="M141 37v100" stroke="#625f59" stroke-dasharray="2 3"/><g stroke="#534f47" fill="none"><path d="M35 53h91m-91 46h90m-91 5h61m-61 16h52"/><path stroke-width="3" d="M152 50v61m6-61v61m8-61v61m5-61v61"/></g><text x="35" y="82" font-family="monospace" font-size="16" fill="#413f3a" letter-spacing="2">RETURN</text></g>',
+  book:'<g transform="rotate(-12 109 88)"><path d="M56 28h102v122H56z" fill="#888981" stroke="#c1c2b9"/><path d="M62 36h94v110H62z" fill="#aaa99e"/><path d="M51 24h100v117H51z" fill="#454742" stroke="#9c9e96"/><path d="M61 25v114m12-86h58m-58 5h35" stroke="#c3c4b8"/></g>',
+  game:'<g transform="rotate(-9 110 86)"><path d="M40 43h137v95H40z" fill="#3b3e3a" stroke="#b2b4a9"/><path d="M51 50h99v53H51z" fill="#a8a99d"/><path d="M64 63h54m-54 8h32m-32 23h72M161 57v49" stroke="#65665c"/><path d="M57 124h92" stroke="#9a998d" stroke-width="5"/></g>',
+  film:'<g transform="rotate(-9 107 84)"><rect x="28" y="42" width="157" height="99" rx="4" fill="#363831" stroke="#a8aaa0"/><rect x="38" y="53" width="138" height="54" fill="#92948a"/><g fill="#282b28" stroke="#b2b2a8" stroke-width="2"><circle cx="63" cy="80" r="16"/><circle cx="148" cy="80" r="16"/></g><path d="M87 73h36v14H87zm-37 48h113" stroke="#aaa99e" fill="#3c3e3a"/></g>',
+  quote:'<g transform="rotate(-8 106 88)"><path d="M41 38h136v101H41z" fill="#b9b8ad" stroke="#d3d3ca"/><path d="M53 56h110m-110 8h83m-83 30h80m-80 8h100m-100 8h55" stroke="#75766e"/><text x="50" y="88" fill="#525349" font-size="25" font-family="serif">“</text></g>'
+};
+function objectPlate(kind,large=false){
+ const wrap=el('span',large?'cab-art cab-art-large':'cab-art');
+ wrap.setAttribute('aria-hidden','true');
+ wrap.innerHTML='<svg focusable="false" viewBox="0 0 215 174" preserveAspectRatio="xMidYMid meet"><path d="M9 21V10h12m173 0h12v11M9 152v11h12m173 0h12v-11" fill="none" stroke="#535451" stroke-width=".7"/>'+plateShapes[kind]+'</svg>';
+ return wrap;
+}
+let gallerySource='samples';
+function renderGallery(){
+ const host=$('showcase');host.replaceChildren();
+ $('show-studies').setAttribute('aria-pressed',String(gallerySource==='samples'));
+ $('show-favourites').setAttribute('aria-pressed',String(gallerySource==='private'));
+ if(gallerySource==='private'&&broken){$('gallery-context').textContent='Личное хранилище недоступно.';const empty=el('div','cab-empty');empty.append(el('h3','','Избранное не удалось прочитать'),el('p','','Мы не меняли твои записи. В картотеке можно проверить состояние хранения или восстановить свою копию.'));const link=el('a','btn','К картотеке ↓');link.href='#studio';empty.append(link);host.append(empty);return;}
+ const items=gallerySource==='samples'?studies.map((i)=>({i,sample:true})):db.collections.flatMap(c=>c.items.filter(i=>i.star).map(i=>({i,c})));
+ $('gallery-context').textContent=gallerySource==='samples'?'Образцы оформления. Не входят в личные фонды.':('Избранное из твоих фондов на этом устройстве · '+items.length);
+ if(!items.length){const empty=el('div','cab-empty');empty.append(el('h3','','Для вещей, к которым возвращаешься'),el('p','','В картотеке открой свой экспонат и нажми «В избранное». Здесь появится его карточка.'));const link=el('a','btn','В мою картотеку ↓');link.href='#studio';empty.append(link);host.append(empty);return;}
+ for(const {i,c,sample} of items){
+   const b=button('',()=>{if(!sample){itemDetail(c,i);return;}openDialog(i.title);body.append(el('p','meta','ОБРАЗЕЦ / '+i.code+' · НЕ ИЗ ЛИЧНОЙ КОЛЛЕКЦИИ'),objectPlate(i.type==='object'?'ticket':i.type,true),listing([['Тип',KINDS[i.type][0]],['Носитель',i.medium]]),el('p','detail',i.note));},'cab-case');
+   b.append(el('span','cab-top',sample?'ОБРАЗЕЦ / '+i.code:'ФОНД / '+fmt(c.seq)+' · '+fmt(i.seq)),objectPlate(sample&&i.type==='object'?'ticket':i.type),el('span','cab-kind',KINDS[i.type][0]),el('strong','cab-title',i.title),el('span','cab-enter','Читать этикетку ↗'));host.append(b);
+ }
+}
+$('show-studies').onclick=()=>{gallerySource='samples';renderGallery();};$('show-favourites').onclick=()=>{gallerySource='private';renderGallery();};
+
 function render(){
+ renderGallery();
  const c=selected(),fl=$('fund-list'),fh=$('fund-head');fl.replaceChildren();fh.replaceChildren();$('counts').textContent='Фонды: '+fmt(db.collections.length)+'   /   Экспонаты: '+fmt(totals(db));
  if(!db.collections.length)fl.append(el('p','quiet','Пока нет фондов.'));
  for(const f of db.collections){
@@ -86,7 +125,7 @@ function showRows(){
  meta.append(serial,kind);if(i.star)meta.append(el('span','row-star','Избранное'));
  copy.append(el('strong','',i.title));
  const fields=[i.author,i.when].filter(Boolean).join(' · ');if(fields)copy.append(el('small','',fields));
- b.append(meta,copy,open);s.append(b);
+ b.append(meta,objectPlate(i.type),copy,open);s.append(b);
  }
 }
 for(const [k,v] of Object.entries(KINDS))$('kind-filter').append(option(k,v[0]));
@@ -114,7 +153,7 @@ function itemForm(c,i){
  const data={id:i?.id||uid(),seq:i&&dest===c.id?i.seq:seq(dst.items),title,type:type.f.value,author:who.f.value.trim(),when:when.f.value,medium:medium.f.value.trim(),note:note.f.value.trim(),created:i?.created||new Date().toISOString(),star:i?.star||false};
  if(i)src.items=src.items.filter(x=>x.id!==i.id);dst.items.push(data);return s;}))return;active=dest;resetFilters();close();render();report('Экспонат сохранён.');};
 }
-function itemDetail(c,i){openDialog(i.title);const k=KINDS[i.type];body.append(el('p','meta accent','Фонд '+fmt(c.seq)+' / Экспонат '+fmt(i.seq)),listing([['Коллекция',c.title],['Тип',k[0]],[k[2],i.author],[k[3],i.medium],['Дата',i.when]]));
+function itemDetail(c,i){openDialog(i.title);const k=KINDS[i.type];body.append(objectPlate(i.type,true),el('p','meta accent','Фонд '+fmt(c.seq)+' / Экспонат '+fmt(i.seq)),listing([['Коллекция',c.title],['Тип',k[0]],[k[2],i.author],[k[3],i.medium],['Дата',i.when]]));
  if(i.note)body.append(el('p','detail',i.note));
  const a=el('div','actions');a.append(button('Редактировать',()=>itemForm(c,i),'btn primary'),button(i.star?'Убрать из избранного':'В избранное',()=>{if(!save(s=>{s.collections.find(f=>f.id===c.id).items.find(x=>x.id===i.id).star=!i.star;return s;}))return;close();render();report(i.star?'Убрано из избранного.':'Добавлено в избранное.');}),button('Удалить',()=>confirmAction('Удалить экспонат?','Из фонда «'+c.title+'» будет удалена запись «'+i.title+'».','Удалить экспонат',()=>{if(!save(s=>{const f=s.collections.find(z=>z.id===c.id);f.items=f.items.filter(x=>x.id!==i.id);return s;}))return;close();render();report('Экспонат удалён.');},()=>itemDetail(c,i)),'btn danger'));body.append(a);
 }

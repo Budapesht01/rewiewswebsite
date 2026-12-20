@@ -11,29 +11,30 @@
   <link rel="stylesheet" href="digital-ark.css">
   <link rel="stylesheet" href="cinema-language.css">
   <script defer src="digital-ark.js"></script>
-<link rel="stylesheet" href="museum-threshold.css"><script defer src="museum-threshold.js"></script></head>
-<body class="ark cinema-language" data-museum-threshold="ark">
+<link rel="stylesheet" href="museum-threshold.css"><script defer src="museum-threshold.js"></script><link rel="stylesheet" href="museum-scale.css"></head>
+<body class="ark cinema-language scale-wing" data-museum-threshold="ark">
   <a class="skip" href="#manifest">Перейти к составу копии</a>
   <header class="mast cinema-rail">
     <nav aria-label="Навигация по музею"><a class="cinema-wordmark" href="index.html">THE ARCHIVE<small>МУЗЕЙ ЖИЗНИ</small></a><a class="cinema-btn" href="personal-wing.html">Личное крыло ↙</a></nav>
     <p>ПРОТОКОЛ СОХРАНЕНИЯ &nbsp; / &nbsp; 01</p>
   </header>
-  <main class="wrap">
-    <section class="hero" aria-labelledby="ark-title">
+  <main class="wrap scale-frame">
+    <section class="hero scale-hero" aria-labelledby="ark-title">
       <div>
-        <p class="eyebrow cinema-kicker" data-threshold-mark>// ОФЛАЙН-АРХИВ · П 01</p>
-        <h1 id="ark-title" class="cinema-title" aria-label="Цифровой ковчег"><span lang="en">DIGITAL<br><em>ARK</em></span></h1>
+        <p class="eyebrow cinema-kicker scale-kicker" data-threshold-mark>// ОФЛАЙН-АРХИВ · П 01</p>
+        <h1 id="ark-title" class="cinema-title scale-hero-title" aria-label="Цифровой ковчег"><span lang="en">DIGITAL<br><em>ARK</em></span></h1>
         <p class="hero-lead">Цифровой ковчег.</p>
-        <p class="intro">Сохрани то, что не хочется потерять вместе с браузером. Собери записи из нужных залов в один файл, который останется у тебя.</p>
-        <a class="jump cinema-btn" href="#manifest">Выбрать разделы <span aria-hidden="true">↓</span></a>
+        <p class="intro scale-deck">Сохрани то, что не хочется потерять вместе с браузером. Собери записи из нужных залов в один файл, который останется у тебя.</p>
+        <a class="jump cinema-btn" href="#manifest">Собрать копию <span aria-hidden="true">↓</span></a>
       </div>
       <figure class="blueprint">
-        <p><span>ЧЕРТЁЖ 01</span><span>ХРАНЕНИЕ / ОФЛАЙН</span></p>
+        <p><span>Модуль А / разнесённый вид</span><span>1 : 5</span></p>
         <svg data-threshold-object viewBox="0 0 640 370" role="img" aria-labelledby="drawing">
           <title id="drawing">Архивный контейнер в разрезе: пять вложенных пластин</title>
           <defs>
             <pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><path d="M21 0H0V21" fill="none" stroke="#292929" stroke-width="1"/></pattern>
-            <g id="packet"><path d="m118 0 204-35 177 81-217 39zM118 0v12l164 88 217-39V46m-217 39v15" fill="var(--packet-fill,#141414)" stroke="var(--packet-line,#a9a9a6)"/><path d="m142 0 146 76 185-34M292 50l99-17m-36-14-99 17" fill="none" stroke="#646461" stroke-dasharray="4 5"/></g>
+            <linearGradient id="plate-tone" x2="1" y2=".6"><stop stop-color="#65655e"/><stop offset=".25" stop-color="#383a36"/><stop offset=".8" stop-color="#202420"/><stop offset="1" stop-color="#575952"/></linearGradient>
+            <g id="packet"><path d="m118 0 204-35 177 81-217 39zM118 0v12l164 88 217-39V46m-217 39v15" fill="var(--packet-fill,url(#plate-tone))" stroke="var(--packet-line,#a9a9a6)"/><path d="m142 0 146 76 185-34M292 50l99-17m-36-14-99 17" fill="none" stroke="#646461" stroke-dasharray="4 5"/><g stroke="#c8c8bc" stroke-width=".8" fill="none" opacity=".8"><path d="m160 4 131 68 156-27m-211 1 43-7m-32 12 42-7m-31 13 40-7m-30 12 40-7"/><path d="m365 2 65 29-34 7-63-31z"/></g><g fill="#c6c4b8"><ellipse cx="145" cy="3" rx="3" ry="1.5"/><ellipse cx="479" cy="46" rx="3" ry="1.5"/><ellipse cx="283" cy="76" rx="3" ry="1.5"/></g></g>
           </defs>
           <rect x="20" y="13" width="600" height="339" fill="url(#grid)" stroke="#404040" stroke-width="1"/>
           <path d="M118 55v214m381-163v210M282 153v186" fill="none" stroke="#62625f" stroke-dasharray="3 7"/>
@@ -48,12 +49,13 @@
         <figcaption><span>РИС. A &nbsp; / &nbsp; ЛИЧНЫЕ ФОНДЫ</span><span>5 СЕКЦИЙ</span></figcaption>
       </figure>
     </section>
-    <section id="manifest" class="manifest" aria-labelledby="manifest-title">
-      <header class="manifest-header"><p class="eyebrow cinema-rule">01 &nbsp; / &nbsp; ОПИСЬ КОПИИ</p><h2 id="manifest-title">Что сохранить</h2><p>Ковчег прочитает только отмеченные разделы, когда ты нажмёшь «Подготовить копию».</p></header>
-      <form id="export-form">
+    <nav class="station-rail" aria-label="Станции ковчега"><a href="#manifest"><b>01</b> Опись фондов</a><a href="#format-station"><b>02</b> Формат копии</a><a href="#safety-station"><b>03</b> Хранение</a></nav>
+    <section id="manifest" class="manifest scale-band" aria-labelledby="manifest-title">
+      <header class="manifest-header"><p class="eyebrow cinema-rule">01 &nbsp; / &nbsp; ОПИСЬ КОПИИ</p><h2 class="scale-section-title" id="manifest-title">Что сохранить</h2><p>Ковчег прочитает только отмеченные разделы, когда ты нажмёшь «Подготовить копию».</p></header>
+      <form id="export-form"><div class="vault-grid"><div class="vault-ledger">
         <fieldset class="sources" aria-describedby="local-scope">
           <legend class="sr">Разделы для копии</legend>
-          <div class="selectbar"><span>ФОНД / СОСТАВ</span><button type="button" class="text-btn" id="toggle-all">Выбрать все</button></div>
+          <div class="selectbar"><span>№ &nbsp; / &nbsp; РЕЕСТР ФОНДОВ</span><button type="button" class="text-btn" id="toggle-all">Выбрать все</button></div>
           <label class="source"><span class="source-num" aria-hidden="true">01</span><span><strong>Личный дневник</strong><small>События, места и мысли, которые ты сам записал</small></span><input type="checkbox" name="source" value="personal"></label>
           <label class="source"><span class="source-num" aria-hidden="true">02</span><span><strong>Литература</strong><small>Свои книги, отметки о чтении, оценки и заметки</small></span><input type="checkbox" name="source" value="literature"></label>
           <label class="source"><span class="source-num" aria-hidden="true">03</span><span><strong>Музыка</strong><small>Даты прослушиваний, оценки и впечатления</small></span><input type="checkbox" name="source" value="music"></label>
@@ -61,26 +63,30 @@
           <label class="source"><span class="source-num" aria-hidden="true">05</span><span><strong>Исследования</strong><small>Вопросы, наблюдения, источники и выводы</small></span><input type="checkbox" name="source" value="research"></label>
         </fieldset>
         <div class="packing-guide" id="packing-guide" hidden><p>Метки показывают только выбор, не наличие записей.</p><ol class="packing-strip" aria-hidden="true"><li data-packet="personal">01</li><li data-packet="literature">02</li><li data-packet="music">03</li><li data-packet="collections">04</li><li data-packet="research">05</li></ol></div>
-        <fieldset class="formats">
+        </div><div class="dispatch">
+        <p class="eyebrow scale-kicker">Упаковочный лист &nbsp; / &nbsp; А</p>
+        <div class="dispatch-sheet"><p class="dispatch-stamp" aria-hidden="true">ARK</p><p class="dispatch-head"><span>ОТМЕЧЕНО ФОНДОВ</span><b id="marked-count">00 / 05</b></p><p class="dispatch-chosen" id="dispatch-chosen">Фонды пока не выбраны</p></div>
+        <fieldset class="formats" id="format-station">
           <legend class="eyebrow">02 &nbsp; / &nbsp; ФОРМАТ</legend>
           <label><input type="radio" name="format" value="json" checked><span><strong>JSON</strong><small>Структурированная копия данных</small></span></label>
-          <label><input type="radio" name="format" value="html"><span><strong>HTML</strong><small>Читаемая копия для браузера без интернета</small></span></label>
+          <label><input type="radio" name="format" value="html"><span><strong>HTML</strong><small>Читаемая копия для браузера и печати</small></span></label>
         </fieldset>
-        <aside class="private" aria-labelledby="privacy-title">
-          <span class="seal" aria-hidden="true">↓</span>
-          <div><h3 id="privacy-title">Файл останется у тебя</h3>
-          <p id="local-scope">Копия берётся из этого браузера на этом домене. Файл не отправляется на сервер. Ковчег не запрашивает данные для входа, профиль и серверные оценки.</p>
-          <p>Файл не защищён паролем и может содержать личные тексты. Ковчег не загружает его обратно в музей.</p></div>
-        </aside>
+        <p class="format-help" id="format-help">JSON хранит поля записей отдельно: даты, заголовки, оценки и текст.</p>
         <div class="actions"><button type="submit" class="primary cinema-btn cinema-btn--solid" id="prepare" disabled>Подготовить копию</button><span id="selection">Разделы не выбраны</span></div>
         <noscript><p>Для создания копии включи JavaScript. Страница не обращается к серверу за данными.</p></noscript>
-      </form>
+      </div></div></form>
       <section id="result" class="receipt" aria-labelledby="result-title" hidden>
         <p class="eyebrow">03 &nbsp; / &nbsp; ОТЧЁТ</p><h3 id="result-title">Состав файла</h3>
         <ul id="results"></ul><div class="actions"><a class="primary cinema-btn cinema-btn--solid" id="download" hidden download>Скачать файл ↓</a><button type="button" id="clear" class="text-btn">Свернуть отчёт</button></div>
       </section>
       <p class="sr" id="announce" role="status"></p>
     </section>
+  <aside class="private" id="safety-station" aria-labelledby="privacy-title">
+          <span class="seal" aria-hidden="true">03</span>
+          <div><h3 id="privacy-title">Хранение копии</h3>
+          <p id="local-scope">Копия берётся из этого браузера на этом домене. Файл не отправляется на сервер. Ковчег не запрашивает данные для входа, профиль и серверные оценки.</p>
+          <p>Файл не защищён паролем и может содержать личные тексты. Храни его там, куда нет доступа у других. Ковчег не загружает копии обратно в музей.</p></div>
+        </aside>
   <aside class="ark-route" aria-label="Вернуться в залы"><p class="eyebrow">// К ФОНДАМ</p><a href="personal-wing.html">Личная хроника ↗</a><a href="collector-wing.html" data-threshold-link>Коллекции ↗</a><a href="research-wing.html" data-threshold-link>Исследования ↗</a></aside>
   </main>
   <footer class="wrap"><span>THE ARCHIVE / DIGITAL ARK</span><a href="index.html#wings">← Все крылья</a></footer>

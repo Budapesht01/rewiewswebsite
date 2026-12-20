@@ -8,17 +8,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/collector-wing.css">
   <link rel="stylesheet" href="/cinema-language.css"><script src="/collector-wing.js" defer></script>
-<link rel="stylesheet" href="museum-threshold.css"><script defer src="museum-threshold.js"></script></head>
-<body class="cinema-language" data-museum-threshold="collector">
+<link rel="stylesheet" href="museum-threshold.css"><script defer src="museum-threshold.js"></script><link rel="stylesheet" href="museum-scale.css"></head>
+<body class="cinema-language scale-wing collector-large" data-museum-threshold="collector">
 <a class="skip" href="#studio">К моим коллекциям</a>
 <header class="station"><div class="page nav"><a href="/#wings" class="brand cinema-wordmark">THE ARCHIVE</a><nav aria-label="Навигация"><a href="/#wings">Все крылья ↙</a><a href="#studio">Мои фонды</a></nav></div></header>
-<main>
-<section class="page hero" aria-labelledby="wing-title">
-  <div class="hero-copy"><p class="meta cinema-kicker" data-threshold-mark>// WING 03 / ЛИЧНЫЕ КОЛЛЕКЦИИ</p><h1 class="hero-title cinema-title" id="wing-title"><span>COLLECTOR</span> <span>WING</span></h1>
-    <p class="lead">Билет хранит дату. Ты помнишь, кто сидел рядом. Собери вещи, книги и записи в свой музей и подпиши, почему каждая из них здесь.</p>
-    <a class="btn primary" href="#studio">Открыть картотеку</a>
+<main class="scale-frame">
+<section class="page hero scale-hero" aria-labelledby="wing-title">
+  <div class="hero-copy"><p class="meta cinema-kicker scale-kicker" data-threshold-mark>// COLLECTOR WING · ЗАЛ ВЕЩЕЙ</p><h1 class="hero-title cinema-title scale-hero-title" id="wing-title"><span>ВЕЩИ</span><span class="second-line">ПОМНЯТ</span></h1>
+    <p class="lead scale-deck">Билет хранит дату. Ты помнишь, кто сидел рядом. Собери вещи, книги и записи в свой музей и подпиши, почему каждая из них здесь.</p>
+    <div class="exhibit-actions"><a class="btn primary" href="#showroom">В выставочный зал ↓</a><a class="under" href="#studio">Моя картотека ↗</a></div>
   </div>
-  <figure class="specimen"><div class="plate-head meta"><span>// ФОНД ОБРАЗЦОВ</span><span>FIG. 03</span></div>
+  <figure class="specimen"><div class="plate-head meta"><span>// МАГНИТНАЯ ЛЕНТА · ОБРАЗЕЦ</span><span>FIG. A</span></div>
     <svg class="tape" data-threshold-object viewBox="0 0 480 300" role="img" aria-labelledby="tape-title"><title id="tape-title">Графический этюд: аудиокассета со стёртой бумажной наклейкой</title>
       <defs>
         <pattern id="case-rib" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h4" stroke="#adb1ac" stroke-width=".65" opacity=".34"/></pattern>
@@ -55,8 +55,15 @@
     <p class="tape-transcript" id="tape-transcript" role="status" hidden></p>
   </figure>
 </section>
-<section class="page studio" id="studio" aria-labelledby="studio-title">
-  <div class="section-top"><div><p class="meta cinema-kicker">// 01 / ЧАСТНАЯ ОПИСЬ</p><h2 id="studio-title">Картотека</h2></div><button class="btn primary" type="button" id="new-fund">Создать коллекцию</button></div>
+<nav class="page cabinet-nav" aria-label="Разделы коллекционного крыла"><a href="#showroom"><span>01</span> Витрина</a><a href="#studio"><span>02</span> Картотека</a><a href="#conservation"><span>03</span> Хранилище</a></nav>
+<section id="showroom" class="page display-hall scale-band" aria-labelledby="gallery-title">
+  <header class="hall-head"><div><p class="meta scale-kicker">// 01 / ЭКСПОЗИЦИЯ</p><h2 class="scale-section-title" id="gallery-title">Витрина</h2></div><p>Один предмет занимает целый кадр. Открой его, чтобы прочесть историю, а не только инвентарный номер.</p></header>
+  <div class="gallery-switch" role="group" aria-label="Источник экспонатов"><button type="button" aria-pressed="true" id="show-studies">Образцы музея</button><button type="button" aria-pressed="false" id="show-favourites">Моё избранное</button></div>
+  <p class="gallery-context" id="gallery-context" aria-live="polite">Образцы оформления. Не входят в личные фонды.</p>
+  <div id="showcase" class="showcase"></div><noscript><p>Включи JavaScript для просмотра экспонатов.</p></noscript>
+</section>
+<section class="page studio scale-band" id="studio" aria-labelledby="studio-title">
+  <div class="section-top"><div><p class="meta cinema-kicker">// 02 / ЧАСТНАЯ ОПИСЬ</p><h2 class="scale-section-title" id="studio-title">Картотека</h2></div><button class="btn primary" type="button" id="new-fund">Создать коллекцию</button></div>
   <div class="statusline"><span id="counts" class="meta"></span><span class="meta storage-label">Локально в браузере</span></div>
   <p id="storage-warning" class="warning" role="alert" hidden></p>
   <div class="studio-layout"><aside class="funds" aria-label="Ваши коллекции"><p class="meta cap">// ФОНДЫ</p><div id="fund-list"></div></aside>
@@ -67,7 +74,7 @@
     </div><div id="shelf" class="shelf"></div></div>
   </div>
 </section>
-<section class="page preservation"><div><p class="meta cinema-kicker">// 02 / СОХРАННОСТЬ</p><h2>Копия фонда</h2><p>Записи хранятся в этом профиле браузера, на этом домене. Они не отправляются на сервер, не привязаны к аккаунту и доступны тем, кто пользуется этим же браузером. Скачай копию перед очисткой данных или сменой устройства.</p></div><div class="backup-actions"><button type="button" id="export" class="btn">Скачать JSON</button><button type="button" id="import" class="btn">Восстановить из копии</button><input id="import-file" type="file" accept=".json,application/json" hidden></div></section>
+<section id="conservation" class="page preservation scale-band"><div><p class="meta cinema-kicker">// 03 / СОХРАННОСТЬ</p><h2 class="scale-section-title">Копия фонда</h2><p>Записи хранятся в этом профиле браузера, на этом домене. Они не отправляются на сервер, не привязаны к аккаунту и доступны тем, кто пользуется этим же браузером. Скачай копию перед очисткой данных или сменой устройства.</p></div><div class="backup-actions"><button type="button" id="export" class="btn">Скачать JSON</button><button type="button" id="import" class="btn">Восстановить из копии</button><input id="import-file" type="file" accept=".json,application/json" hidden></div></section>
 <aside class="page collection-route" aria-label="Куда дальше">
   <p class="meta">// СОСЕДНИЕ ФОНДЫ</p>
   <a href="/research-wing.html" data-threshold-link>К наблюдениям <span aria-hidden="true">↗</span></a>

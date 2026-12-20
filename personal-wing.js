@@ -681,6 +681,7 @@
     demo = on;
     resetFilters();
     render();
+    $("period-title").focus({preventScroll:true});
     $("folio").scrollIntoView();
   }
   function drawCard(x) {
@@ -705,6 +706,71 @@
     }
     if (meta.children.length) art.insertBefore(meta, own(x) ? art.lastChild : null);
     return art;
+  }
+  // The atlas is a view of the current folio, not a second store of memories.
+  // Empty dates open a local draft; occupied dates link directly to their entries.
+  function focusInLedger(target) {
+    const node = $(target) || $("chron-title");
+    node.focus({ preventScroll: true });
+    node.scrollIntoView({ block: "start" });
+  }
+  function atlas(list) {
+    const byDate = new Map(), byType = new Map();
+    for (const e of list) {
+      byDate.set(e.date, (byDate.get(e.date) || 0) + 1);
+      const group = byType.get(e.kind) || { count: 0, latest: "" };
+      group.count += 1;
+      if (!group.latest) group.latest = e.title;
+      byType.set(e.kind, group);
+    }
+    const label = monthLabel(month), dayfmt = new Intl.DateTimeFormat("ru", {
+      day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
+    });
+    $("cover-date").textContent = label;
+    $("cover-status").textContent = demo ? "ОБРАЗЕЦ · 7 ЗАПИСЕЙ" : "ЛИЧНЫЙ ЛИСТ";
+    $("chron-stamp").textContent = (demo ? "ОБРАЗЕЦ / " : "") + label;
+    $("cover-sample").textContent = demo ? "В мой архив ↗" : "Образец: январь 2025 ↗";
+    $("cover-new").disabled = demo || broken;
+    $("calendar-hint").textContent = demo || broken
+      ? "Дни с отметкой открывают записи. Остальные дни пусты."
+      : "День с отметкой открывает записи. Пустая дата начинает новую запись.";
+    const dates = document.createDocumentFragment(), themes = document.createDocumentFragment();
+    for (let d=1; d<=daysIn(month); d++) {
+      const date = month+"-"+pad(d), count = byDate.get(date) || 0;
+      const title = dayfmt.format(new Date(date+"T12:00:00Z"));
+      const day = action(pad(d), () => {
+        if (count) {
+          resetFilters(); view = "day"; render(); focusInLedger("journal-"+date);
+        } else if (!demo && !broken) {
+          openEditor(); if ($("editor").open) $("date").value = date;
+        }
+      }, "journal-day");
+      if (d === 1) day.style.gridColumnStart = String(1+((new Date(date+"T12:00:00Z").getUTCDay()+6)%7));
+      day.disabled = !count && (demo || broken);
+      if (count) day.classList.add("occupied");
+      day.setAttribute("aria-label", title + ": " + (count ? noun(count,["запись","записи","записей"]) : demo || broken ? "нет записей" : "добавить запись"));
+      if (!demo && date === now()) day.setAttribute("aria-current","date");
+      dates.append(day);
+    }
+    for (const [k,v] of Object.entries(ALL)) {
+      const data = byType.get(k);
+      if (k === "item" && !data) continue;
+      const btn = action("", () => {
+        if (data) {
+          resetFilters(); $("filter").value = k; render(); focusInLedger("chron-title");
+        } else if (KINDS[k] && !demo && !broken) {
+          openEditor(); if ($("editor").open) $("kind").value = k;
+        }
+      }, "subject-row");
+      btn.disabled = !data && (demo || broken);
+      btn.setAttribute("aria-label", data ? v[1]+": "+noun(data.count,["запись","записи","записей"])+". Показать в ленте" : v[1]+(btn.disabled ? ": нет записей" : ": добавить запись"));
+      const title = el("span","subject-name",v[1]);
+      if (data && data.latest) title.append(el("small","",data.latest));
+      btn.append(title, el("span","subject-count",data ? pad(data.count)+" ↗" : btn.disabled ? "—" : "+"));
+      themes.append(btn);
+    }
+    $("day-plates").replaceChildren(dates);
+    $("topic-plates").replaceChildren(themes);
   }
   function render() {
     if (!monthOK(month)) month = now().slice(0, 7);
@@ -751,6 +817,7 @@
     $("by-kind").setAttribute("aria-pressed", String(view === "kind"));
     $("folio-number").textContent = "FOLIO / " + month.replace("-", ".");
     dial(list);
+    atlas(list);
     const out = $("timeline");
     out.replaceChildren();
     if (broken && !demo) out.append(el("p", "warning", storageFailure));
@@ -814,6 +881,7 @@
             : noun(rows.length, ["запись", "записи", "записей"]),
         ),
       );
+      if (d) { h.id = "journal-" + k; h.tabIndex = -1; }
       group.append(h);
       const col = el("div", "");
       for (const x of rows) col.append(drawCard(x));
@@ -1092,6 +1160,8 @@
     render();
   };
   $("demo").onclick = () => demoMode(true);
+  $("cover-sample").onclick = () => demoMode(!demo);
+  $("cover-new").onclick = () => openEditor();
   $("leave-demo").onclick = () => demoMode(false);
   for (const id of sourceControls) {
     $(id).onchange = Object.hasOwn(profileControls, id) ? () => loadProfile(id) : render;

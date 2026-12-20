@@ -8,17 +8,22 @@
 <link rel="stylesheet" href="literature.css">
 <link rel="stylesheet" href="cinema-language.css">
 <link rel="stylesheet" href="literature-dossier.css">
-<script defer src="literature-ratings.js"></script>
+<link rel="stylesheet" href="museum-scale.css"><script defer src="literature-ratings.js"></script>
 <script defer src="literature.js"></script>
-</head><body class="cinema-language">
+</head><body class="cinema-language scale-wing reading-floor">
 <a class="skip" href="#catalog">К каталогу</a>
 <header class="mast cinema-rail"><nav class="crumb" aria-label="Навигация по музею"><a class="wordmark cinema-wordmark" href="index.html">THE ARCHIVE</a><span aria-hidden="true">/</span><a href="cultural-wing.html">CULTURAL WING</a></nav><span class="mast-code">LIT &nbsp;/&nbsp; 03</span></header>
-<main class="cinema-screen"><section class="hero" aria-labelledby="zone-title"><div class="intro"><p class="eyebrow cinema-kicker">// 03 &nbsp; / &nbsp; ЧИТАЛЬНЫЙ ЗАЛ</p>
-<h1 id="zone-title" class="cinema-title" aria-label="Литературный архив">Literature<br><em>Archive</em></h1>
+<main class="cinema-screen scale-frame"><section class="hero scale-hero reading-stage" aria-labelledby="zone-title"><div class="intro"><p class="eyebrow scale-kicker">КУЛЬТУРНОЕ КРЫЛО &nbsp; / &nbsp; ЗАЛ 03</p>
+<h1 id="zone-title" class="cinema-title" aria-label="Литературный архив">READING<br><em>ROOM</em></h1>
 <p class="lede cinema-lede">Книжный фонд и личная полка. Здесь можно найти книгу и сохранить дату, оценку или мысль, которая осталась после чтения.</p>
-<a class="textlink cinema-btn" href="#catalog">К описи <span aria-hidden="true">↓</span></a></div>
-<figure class="plate"><div class="plate-top"><span>КАДР 03.01</span><span>1851 &nbsp;/&nbsp; 001</span></div><div class="plate-image"><svg id="hero-art" class="cinema-art" viewBox="0 0 640 315" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Гравюра: силуэт кита на фоне океанографической сетки"></svg></div><figcaption><span>РИС. 01 &nbsp; / &nbsp; БЕЛЫЙ КИТ</span><button type="button" class="plate-link" id="featured">К экспонату ↗</button></figcaption></figure></section>
-<section class="catalog cinema-rule" id="catalog" aria-labelledby="catalog-title"><div class="catalog-heading"><h2 id="catalog-title" class="eyebrow cinema-kicker">// КНИЖНЫЙ ФОНД</h2><button id="new-book" type="button" class="outline cinema-btn">+ Своя книга</button></div>
+<nav class="reading-jumps" aria-label="По читальному залу"><a class="textlink cinema-btn" href="#reading-routes">К маршрутам ↓</a><a href="#catalog">Вся опись ↗︎</a></nav></div>
+<figure class="plate"><div class="plate-top"><span>АТЛАС ОБРАЗОВ &nbsp;/&nbsp; ТАБЛИЦА I</span><span>1851</span></div><div class="plate-image"><svg id="hero-art" class="cinema-art" viewBox="0 0 640 315" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Гравюра: силуэт кита на фоне океанографической сетки"></svg></div><figcaption><span><small>КНИГА ПРИ ВХОДЕ</small><strong>Моби Дик, или Белый Кит</strong></span><button type="button" class="plate-link" id="featured">К экспонату ↗︎</button></figcaption></figure></section>
+<section class="reading-routes" id="reading-routes" aria-labelledby="routes-title">
+ <p class="eyebrow scale-kicker">// 01 &nbsp; МАРШРУТЫ ЧТЕНИЯ</p><h2 class="scale-section-title" id="routes-title">Между строк</h2>
+ <p class="routes-intro">Одна тема, три книги. Сопоставь, как разные авторы пишут о похожих вещах.</p>
+ <div class="route-selectors" role="group" aria-label="Тема маршрута"><button type="button" aria-pressed="true" data-reading-route="0">I &nbsp; Двойники</button><button type="button" aria-pressed="false" data-reading-route="1">II &nbsp; Дома</button><button type="button" aria-pressed="false" data-reading-route="2">III &nbsp; Улики</button></div>
+ <div class="reading-spread"><div class="spread-art" aria-hidden="true" id="spread-art"></div><div class="spread-list"><p class="eyebrow" id="route-suptitle"></p><h3 id="route-question"></h3><div id="route-books"></div></div></div><p class="sr-only-route" id="route-change" role="status"></p></section>
+ <section class="catalog cinema-rule" id="catalog" aria-labelledby="catalog-title"><div class="catalog-heading"><div><p class="eyebrow scale-kicker">// 02 &nbsp; КНИЖНЫЙ ФОНД</p><h2 id="catalog-title" class="scale-section-title">Полная опись</h2></div><button id="new-book" type="button" class="outline cinema-btn">+ Своя книга</button></div>
 <div class="tabs" aria-label="Раздел каталога"><button type="button" id="tab-all" aria-pressed="true">Каталог</button><button type="button" id="tab-shelf" aria-pressed="false">Моя полка <small id="shelf-n">0</small></button></div>
 <p class="local-notice" id="local-notice" hidden>Твои записи хранятся только в этом браузере, без привязки к аккаунту. Очистка данных сайта удалит их.</p>
 <div class="tools"><label class="find"><span>Поиск по описи</span><input id="query" type="search" maxlength="160" placeholder="Название, автор или тема" autocomplete="off"></label><label><span>Жанр</span><select id="genre"><option value="">Все жанры</option></select></label><label><span>Порядок</span><select id="sort"><option value="curated">По описи</option><option value="recent">От новых к старым</option><option value="early">От старых к новым</option><option value="az">По названию</option></select></label></div>

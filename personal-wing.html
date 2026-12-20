@@ -17,11 +17,12 @@
     <link rel="stylesheet" href="personal-wing.css" />
     <link rel="stylesheet" href="cinema-language.css" />
     <link rel="stylesheet" href="museum-threshold.css" />
+    <link rel="stylesheet" href="museum-scale.css" />
     <script defer src="literature-titles.js"></script>
     <script defer src="personal-wing.js"></script>
     <script defer src="museum-threshold.js"></script>
   </head>
-  <body class="cinema-language personal-register" data-museum-threshold="personal">
+  <body class="cinema-language scale-wing personal-register" data-museum-threshold="personal">
     <a class="skip" href="#folio">К записям месяца</a>
     <header class="station-header">
       <nav class="bar" aria-label="Навигация музея">
@@ -31,34 +32,38 @@
         <a href="index.html#wings" class="quiet">← Все крылья</a>
       </nav>
     </header>
-    <main>
-      <section class="hero" aria-labelledby="page-title">
+    <main class="scale-frame">
+      <section class="hero scale-hero" aria-labelledby="page-title">
         <div class="hero-type">
-          <p class="code flag" data-threshold-mark>// WING 02</p>
-          <h1 id="page-title" lang="en">Personal <span>Wing</span></h1>
-          <p class="hero-subtitle">Личный архив</p>
-          <p class="lead">
-            Что смотрели и читали, куда ходили и о чём думали. Всё это можно собрать на одной странице месяца.
-          </p>
+          <p class="code flag scale-kicker" data-threshold-mark>02 / PERSONAL ARCHIVE</p>
+          <h1 id="page-title" class="scale-hero-title">Мой<br /><span>месяц</span></h1>
+          <p class="lead scale-deck">Фильм, к которому возвращался. Улица, где не был раньше. Мысль, которую иначе забудешь.</p>
+          <div class="cover-actions">
+            <button type="button" class="bright" id="cover-new">＋ Новая запись</button>
+            <button type="button" class="quiet-action" id="cover-sample">Образец: январь 2025 ↗</button>
+          </div>
         </div>
         <figure class="dial" aria-label="Схема: отметки на шкале показывают дни с записями">
-          <div class="dial-header code"><span>FIG. 02</span><span>MONTH</span></div>
+          <div class="dial-header code"><span>FIG. 02 / 01</span><span>РЕГИСТР ДНЕЙ</span></div>
           <svg id="dial" data-threshold-object viewBox="0 0 270 270" aria-hidden="true" focusable="false"></svg>
-          <figcaption class="code"><span>ШКАЛА ДНЕЙ</span><span>ЛИСТ / МЕСЯЦ</span></figcaption>
+          <figcaption class="code"><span id="cover-date">ТЕКУЩИЙ ЛИСТ</span><span id="cover-status">ДНЕВНИК</span></figcaption>
         </figure>
       </section>
+      <nav class="chapter-rail" aria-label="Разделы личного крыла">
+        <a href="#folio"><span>01</span> Мой месяц</a><a href="#chronicle"><span>02</span> Записи</a><a href="#cabinet"><span>03</span> Картотека</a>
+      </nav>
       <noscript
         ><p class="warning">
           Для работы личного архива включите JavaScript. Записи хранятся в этом браузере.
         </p></noscript
       >
-      <section id="folio" aria-labelledby="period-title">
+      <section id="folio" class="scale-band" aria-labelledby="period-title">
         <div class="sectionhead">
           <span class="code flag">01 / МОЙ МЕСЯЦ</span><span id="mode" class="code tag">ЛИЧНЫЕ ЗАПИСИ</span>
         </div>
         <div class="period">
           <div>
-            <h2 id="period-title">Хронология</h2>
+            <h2 class="scale-section-title" id="period-title" tabindex="-1">Хронология</h2>
             <p id="month-stat" class="sub"></p>
           </div>
           <div class="pagers">
@@ -82,6 +87,24 @@
           <span>Образец, не ваши записи. Здесь ничего нельзя изменить.</span
           ><button type="button" id="leave-demo" class="plain">Вернуться в мой архив ↗</button>
         </div>
+        <div class="month-atlas">
+          <section aria-labelledby="calendar-title" class="calendar-plate">
+            <p class="code plate-code">ТАБЛИЦА I / ДАТЫ</p>
+            <h3 id="calendar-title">Ритм месяца</h3>
+            <div class="week-head" aria-hidden="true"><span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>ВС</span></div>
+            <div id="day-plates" class="day-plates" role="group" aria-labelledby="calendar-title"></div>
+            <p id="calendar-hint" class="plate-hint">Отметка под числом означает день с записью.</p>
+          </section>
+          <section aria-labelledby="topics-title" class="subjects-plate">
+            <p class="code plate-code">ТАБЛИЦА II / ТЕМЫ</p>
+            <h3 id="topics-title">Из чего он сложился</h3>
+            <div id="topic-plates" class="topic-plates"></div>
+          </section>
+        </div>
+      </section>
+      <section id="chronicle" class="scale-band" aria-labelledby="chron-title">
+        <div class="sectionhead"><span class="code flag">02 / ХРОНИКА</span><span class="code" id="chron-stamp"></span></div>
+        <h2 class="scale-section-title" id="chron-title" tabindex="-1">Лента записей</h2>
         <div class="tools">
           <div class="switch" role="group" aria-label="Как показать записи">
             <button id="by-day" type="button" aria-pressed="true">По дням</button
@@ -149,10 +172,10 @@
           <span class="code">КОНЕЦ ЛИСТА</span><span id="folio-number" class="code"></span>
         </div>
       </section>
-      <section class="settings" aria-labelledby="cabinet">
+      <section class="settings scale-band" aria-labelledby="cabinet">
         <div>
-          <p class="code flag">02 / ХРАНЕНИЕ</p>
-          <h2 id="cabinet">Картотека</h2>
+          <p class="code flag">03 / ХРАНЕНИЕ</p>
+          <h2 id="cabinet" class="scale-section-title">Картотека</h2>
           <p>
             Дневник хранится в этом браузере на этом устройстве, без отправки на сервер и без привязки к
             аккаунту. На общем устройстве его сможет открыть другой человек. При очистке данных сайта записи

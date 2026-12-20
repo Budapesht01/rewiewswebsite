@@ -3,25 +3,31 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090909"><meta name="description" content="Фонотека THE ARCHIVE. Альбомы, слушательские маршруты и личный журнал прослушиваний.">
-<title>Фонотека · THE ARCHIVE</title><link rel="stylesheet" href="music.css"><link rel="stylesheet" href="cinema-language.css"><script defer src="music.js"></script>
+<title>Фонотека · THE ARCHIVE</title><link rel="stylesheet" href="music.css"><link rel="stylesheet" href="cinema-language.css"><link rel="stylesheet" href="museum-scale.css"><script defer src="music.js"></script>
 </head>
-<body class="cinema-language music-room">
+<body class="cinema-language music-room scale-wing">
 <a href="#content" class="skip">К содержанию</a>
 <header class="mast cinema-rail"><a href="index.html" class="brand cinema-wordmark">THE ARCHIVE<span class="brand-dot"></span></a><span class="mast-sep"></span><a href="cultural-wing.html" class="back">← <span>Культурное крыло</span></a><span class="mast-id">C—04 / MU</span></header>
-<main id="content">
-<section class="hero" aria-labelledby="hero-title">
- <div class="hero-type"><div class="eyebrow cinema-kicker"><i></i> ФОНОТЕКА / КУЛЬТУРНОЕ КРЫЛО</div><h1 class="cinema-title" id="hero-title" aria-label="Music Archive. Фонотека"><span>MUSIC</span><span>ARCHIVE<span class="hero-period">.</span></span></h1>
- <p>Пластинки и паузы между ними. Сохрани не только то, что звучало, но и то, что осталось после.</p>
- <a href="#shelves" class="jump"><span>↓</span> К стеллажу</a></div>
- <div class="hero-art" aria-hidden="true"><div class="record-print"><div class="grooves"><div class="record-label">MU<br><b>●</b></div></div><div class="record-meta"><span>SOUND<br>ARCHIVE</span><span>⅓<br>RPM</span></div></div><span class="art-caption">FIG. 01 / ЭТЮД ДЛЯ ПЛАСТИНКИ</span></div>
+<main id="content" class="scale-frame">
+<section class="hero scale-hero pressing-floor" aria-labelledby="hero-title">
+ <div class="hero-type"><p class="eyebrow scale-kicker">КУЛЬТУРНОЕ КРЫЛО &nbsp; / &nbsp; ЗАЛ 04</p>
+ <h1 class="cinema-title" id="hero-title" aria-label="Music Archive. Фонотека"><span>MUSIC</span><span class="outline-type">ARCHIVE</span></h1>
+ <p>Пластинки и паузы между ними. Выбери альбом, вслушайся в одну деталь и оставь свой след.</p>
+ <nav class="stage-links" aria-label="По фонотеке"><a class="jump" href="#sound-program">К сеансам ↓</a><a href="#album-index">Весь каталог ↗︎</a></nav></div>
+ <figure class="turntable"><div class="deck-top"><span>PLATE &nbsp;/&nbsp; 01</span><span>STEREO &nbsp; · &nbsp; 33⅓</span></div>
+ <div class="deck-window" aria-hidden="true"><div class="platter"><div class="disc-stamp"><b>A</b><span>THE ARCHIVE</span><i></i></div></div><div class="tone-arm"><i></i></div><span class="deck-cross">+</span></div>
+ <figcaption class="deck-foot"><span><small>ПЕРВАЯ ДОРОЖКА</small><strong>Nina Simone / Pastel Blues</strong></span><a id="open-first-disc" href="#album=pastel-blues" aria-label="Открыть досье Pastel Blues">Досье ↗︎</a></figcaption></figure>
 </section>
 <section class="shelves" id="shelves" aria-label="Стеллаж и журнал">
 <div class="tabs"><button class="tab selected" id="catalog-tab" aria-pressed="true" aria-controls="catalog">Каталог</button><button class="tab" id="journal-tab" aria-pressed="false" aria-controls="journal">Мой журнал <span id="journal-count">00</span></button></div>
 <section id="catalog" aria-label="Каталог фонотеки">
- <div class="section-head"><div class="eyebrow"><i></i> ОТКРЫТЫЙ ФОНД / 01</div><h2>Стеллаж альбомов</h2><p>Открой досье, чтобы начать слушать, поставить оценку или посмотреть отчёты.</p></div>
+ <section class="sound-program" id="sound-program" aria-labelledby="program-title">
+ <header class="program-heading"><p class="eyebrow scale-kicker">// 01 &nbsp; ПРОГРАММА ПРОСЛУШИВАНИЯ</p><h2 class="scale-section-title" id="program-title">Три способа слушать</h2><p>Выбери, за чем следить в музыке. В каждом сеансе три альбома и своя точка входа.</p></header>
+ <div class="program-picks" role="group" aria-label="Выбрать сеанс"><button data-program="0" aria-pressed="true">01 &nbsp; Пульс</button><button data-program="1" aria-pressed="false">02 &nbsp; Воздух</button><button data-program="2" aria-pressed="false">03 &nbsp; Голос</button></div><div class="program-wall" id="program-wall"></div><p class="sr-only-program" role="status" id="program-change"></p></section>
+ <div class="section-head" id="album-index"><div class="eyebrow scale-kicker"><i></i> 02 / ПОЛНАЯ ОПИСЬ</div><h2 class="scale-section-title">Стеллаж альбомов</h2><p>Открой досье, чтобы начать слушать, поставить оценку или посмотреть отчёты.</p></div>
  <div class="filters"><label>Поиск<input type="search" id="search" maxlength="160" placeholder="Альбом, артист или трек"></label><label>Жанр<select id="genre"><option value="">Все жанры</option></select></label><label>Порядок<select id="order"><option value="shelf">По шифру</option><option value="recent">Сначала новые</option><option value="early">Сначала ранние</option><option value="alpha">По названию</option></select></label></div>
  <div class="list-meta"><span>НОМЕР / ЭКСПОНАТ</span><span id="count" role="status"></span></div>
- <div class="cover-guide"><p>Кнопка «Обложка» раскрывает оригинал из iTunes Store. По запросу Apple получает IP-адрес и номер издания, но не данные журнала.</p><label class="inline cover-option"><input id="cover-hover" type="checkbox"> При наведении и фокусе</label></div>
+ <details class="cover-guide"><summary>Обложки iTunes Store и настройки просмотра</summary><p>Кнопка «Обложка» раскрывает оригинал из iTunes Store. По запросу Apple получает IP-адрес и номер издания, но не данные журнала.</p><label class="inline cover-option"><input id="cover-hover" type="checkbox"> При наведении и фокусе</label></details>
  <div id="titles" class="covers cinema-grid"></div><div class="empty" id="empty-catalog" hidden><h3>Такой записи нет на стеллаже.</h3><p>Сбрось фильтры или внеси прослушивание своего альбома.</p><button id="clear" class="secondary">Сбросить фильтры</button> <button id="custom-empty" class="secondary">Записать свой альбом</button></div>
 </section>
 <section id="journal" hidden aria-labelledby="journal-title">

@@ -1,0 +1,31 @@
+/* THE ARCHIVE · full-scale rooms. Measured from the Cinema and Games entry halls:
+   60px station, 40px gutters, a viewport-height opening and edge-to-edge shelves.
+   Components are opt-in. The selected exhibit, forms, overlays and private data
+   all stay under the individual room's control. */
+body.scale-wing {
+  --scale-black:#080808; --scale-white:#f2f2f0; --scale-metal:#a9aaa5;
+  --scale-line:#343530; --scale-faint:#222320; --scale-gutter:clamp(20px,3.125vw,56px);
+  --scale-mono:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
+  --scale-display:'Bebas Neue','Arial Narrow','Liberation Sans Narrow',Impact,sans-serif;
+  --scale-sans:'DM Sans',system-ui,sans-serif;
+  --scale-nav-h:60px;
+  background-color:var(--scale-black); color:var(--scale-white); color-scheme:dark;
+}
+.scale-wing .scale-frame {box-sizing:border-box;width:100%;max-width:none;min-width:0;margin-inline:auto;}
+.scale-wing .scale-hero {box-sizing:border-box;position:relative;min-width:0;min-height:clamp(500px,calc(100vh - var(--scale-nav-h)),940px);min-height:clamp(500px,calc(100svh - var(--scale-nav-h)),940px);padding-block:clamp(56px,8vh,112px);border-bottom:1px solid var(--scale-line);}
+.scale-wing .scale-hero-title {color:var(--scale-white);font:400 clamp(66px,9.5vw,154px)/.92 var(--scale-display);letter-spacing:.015em;text-transform:uppercase;overflow-wrap:break-word;}
+.scale-wing .scale-kicker {font:400 11px/1.6 var(--scale-mono);color:var(--scale-metal);letter-spacing:.18em;text-transform:uppercase;}
+.scale-wing .scale-deck {max-width:45ch;color:#b9bab5;font:400 clamp(15px,1.15vw,19px)/1.62 var(--scale-sans);}
+.scale-wing .scale-band {box-sizing:border-box;min-width:0;padding-block:clamp(60px,8vw,130px);border-bottom:1px solid var(--scale-line);}
+.scale-wing .scale-section-title {font:400 clamp(36px,5.8vw,94px)/1 var(--scale-display);color:var(--scale-white);letter-spacing:.012em;overflow-wrap:break-word;}
+.scale-wing .scale-frame :is(a,button,summary,input,select,textarea):focus-visible {outline:2px solid #e8dfc7;outline-offset:3px;}
+@media (max-width:700px){
+  body.scale-wing{--scale-gutter:clamp(16px,4.6vw,27px);--scale-nav-h:56px}
+  .scale-wing .scale-hero{min-height:clamp(350px,57vh,510px);min-height:clamp(350px,57svh,510px);padding-block:clamp(42px,8vw,68px)}
+  .scale-wing .scale-hero-title{font-size:clamp(52px,12.6vw,86px)}
+  .scale-wing .scale-section-title{font-size:clamp(34px,8.7vw,58px)}
+  .scale-wing .scale-band{padding-block:clamp(47px,12vw,75px)}
+  .scale-wing .scale-kicker{font-size:10px;letter-spacing:.13em}
+}
+@media(max-height:500px) and (orientation:landscape){.scale-wing .scale-hero{min-height:unset;padding-block:48px}}
+@media print{.scale-wing .scale-hero,.scale-wing .scale-band{min-height:0;padding-block:16px;break-inside:avoid}}
