@@ -3049,6 +3049,47 @@ body.vhs-on {
   line-height: 1.3;
 }
 
+
+/* Games dossier and comparison: touch and keyboard use without changing the score formula. */
+.criterion-name { display:block; }
+.score-slider:focus-visible, .game-score-breakdown summary:focus-visible,
+.compare-search-item:focus-visible, .compare-slot-clear:focus-visible { outline:2px solid var(--white); outline-offset:2px; }
+.game-score-breakdown { border-block:1px solid var(--line); font:12px/1.5 'DM Mono',monospace; }
+.game-score-breakdown summary { display:flex; align-items:center; justify-content:space-between; min-height:44px; cursor:pointer; color:#b6b5b1; list-style:none; }
+.game-score-breakdown summary::-webkit-details-marker { display:none; }
+.game-score-breakdown summary::after { content:'+'; color:var(--white); }
+.game-score-breakdown[open] summary::after { content:'−'; }
+.game-score-breakdown dl { padding-bottom:12px; }
+.game-score-breakdown dl > div { display:grid; grid-template-columns:minmax(0,1fr) max-content; gap:12px; padding:7px 0; border-top:1px solid var(--line); }
+.game-score-breakdown dt { color:#b6b5b1; overflow-wrap:anywhere; }
+.game-score-breakdown dd { color:var(--white); font-variant-numeric:tabular-nums; }
+.game-score-breakdown dd small { color:#aaa9a4; }
+.compare-search-item { width:100%; min-height:44px; border:0; background:none; text-align:left; color:inherit; font:inherit; }
+.compare-search-item-year { display:block; }
+.compare-slot-filled-title, .compare-total-num span, .compare-vu-name { overflow-wrap:anywhere; }
+#radar-block-mount { container-type:inline-size; }
+@container (max-width:640px) {
+  .radar-block { padding:20px 14px; }
+  .radar-block-inner { flex-direction:column; align-items:stretch; gap:22px; }
+  .radar-svg-wrap { width:min(100%,300px); margin-inline:auto; }
+  .radar-svg-wrap svg { display:block; width:100%; height:auto; }
+  .radar-diff-row, .radar-diff-header { grid-template-columns:minmax(0,1fr) 32px 32px 34px; font-size:12px; line-height:1.45; }
+  .radar-diff-name, .radar-diff-header, .radar-diff-avg { color:#aaa9a4; }
+}
+@media (max-width:768px), (pointer:coarse) {
+  .criterion-name { font-size:13px; line-height:1.45; margin-bottom:0; color:#b6b5b1; }
+  .criterion-control { min-width:0; }
+  .score-slider { height:44px; min-width:0; background:linear-gradient(to right,#72726d,#72726d) center/100% 2px no-repeat; touch-action:pan-y; }
+  .score-slider::-webkit-slider-thumb { width:14px; height:14px; }
+  .score-slider::-moz-range-thumb { width:14px; height:14px; }
+  .game-score-breakdown summary { font-size:13px; }
+  .micro-histogram { margin-bottom:6px; }
+  .mh-label, .mh-bar-wrap::after { display:none; }
+  .compare-slot-filled { padding-right:54px; }
+  .compare-slot-clear { width:44px; height:44px; top:4px; right:4px; }
+  .compare-search-input { min-height:44px; }
+  .compare-total-num, .compare-vu-side { min-width:0; }
+}
 </style>
 <link rel="stylesheet" href="responsive.css"/>
 <style>
@@ -3400,12 +3441,12 @@ body.vhs-on {
   <div class="back-btn" onclick="showPage('home')">← Назад</div>
   <div class="compare-header">
     <div class="compare-title">// СРАВНЕНИЕ</div>
-    <div class="compare-sub">выберите два тайтла — система сопоставит их по каждому критерию, VU-метрами</div>
+    <div class="compare-sub">Выберите две игры, чтобы сравнить оценки по каждому критерию.</div>
   </div>
   <div class="compare-slots">
     <div class="compare-slot" id="compare-slot-a" data-side="a">
       <div class="compare-slot-empty" id="compare-empty-a">
-        <input type="text" class="compare-search-input" id="compare-search-a" placeholder="Найти фильм или сериал…" autocomplete="off" oninput="compareSearch('a')"/>
+        <input type="text" class="compare-search-input" id="compare-search-a" aria-label="Первая игра для сравнения" placeholder="Найти игру…" autocomplete="off" oninput="compareSearch('a')"/>
         <div class="compare-search-results" id="compare-results-a"></div>
       </div>
       <div class="compare-slot-filled" id="compare-filled-a" style="display:none"></div>
@@ -3413,7 +3454,7 @@ body.vhs-on {
     <div class="compare-vs">VS</div>
     <div class="compare-slot" id="compare-slot-b" data-side="b">
       <div class="compare-slot-empty" id="compare-empty-b">
-        <input type="text" class="compare-search-input" id="compare-search-b" placeholder="Найти фильм или сериал…" autocomplete="off" oninput="compareSearch('b')"/>
+        <input type="text" class="compare-search-input" id="compare-search-b" aria-label="Вторая игра для сравнения" placeholder="Найти игру…" autocomplete="off" oninput="compareSearch('b')"/>
         <div class="compare-search-results" id="compare-results-b"></div>
       </div>
       <div class="compare-slot-filled" id="compare-filled-b" style="display:none"></div>
@@ -3474,10 +3515,28 @@ document.addEventListener('DOMContentLoaded', () => {
   loadTrending();
   loadHeroStats();
   initWheelScroll();
+  const linked = gameFromHash(location.hash);
+  if (linked !== null) openGame(linked);
+});
+
+function gameFromHash(hash) {
+  const match = /^#game=([1-9]\d{0,15})$/.exec(hash);
+  return match && Number.isSafeInteger(Number(match[1])) ? Number(match[1]) : null;
+}
+
+window.addEventListener('hashchange', (event) => {
+  const linked = gameFromHash(location.hash);
+  if (linked !== null) openGame(linked);
+  else if (gameFromHash(new URL(event.oldURL).hash) !== null) showPage('home');
 });
 
 // ─── 1. PAGE TRANSITIONS ─────────────────────────────────────────────────────
 function showPage(name) {
+  if (name !== 'media') {
+    ++gameRequestGeneration;
+    if (gameFromHash(location.hash) !== null)
+      history.replaceState(history.state, '', location.pathname + location.search);
+  }
   const pageId = name === 'media' ? 'media-page'
                : name === 'profile' ? 'profile-page'
                : name === 'catalogue' ? 'catalogue-page'
@@ -5238,19 +5297,25 @@ function compareSearch(side) {
   compareTimers[side] = setTimeout(async () => {
     try {
       const items = await api(`/api/games/search?q=${encodeURIComponent(q)}`);
-      resultsBox.innerHTML = items.map(item => {
-        const poster = item.background_image || '';
+      if (input.value.trim() !== q || compareState[side]) return;
+      resultsBox.replaceChildren();
+      for (const item of items) {
         const title = item.title || item.name || '';
-        const year = (item.release_date || item.first_air_date || '').slice(0, 4);
-        return `<div class="compare-search-item" onclick='selectCompareItem("${side}", ${JSON.stringify({ id: item.id, type: item.media_type, title, year, poster: item.poster_path || '' }).replace(/'/g, "&#39;")})'>
-          ${poster ? `<img src="${poster}" alt=""/>` : '<div style="width:32px;height:46px;background:var(--mid)"></div>'}
-          <div>
-            <div class="compare-search-item-title">${escHtml(title)}</div>
-            <div class="compare-search-item-year">Игра${year ? ' · ' + year : ''}</div>
-          </div>
-        </div>`;
-      }).join('');
-    } catch(e) {}
+        const year = (item.release_date || '').slice(0, 4);
+        const poster = item.background_image || '';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'compare-search-item';
+        button.innerHTML = `${poster ? `<img src="${escHtml(poster)}" alt=""/>` : ''}
+          <span><span class="compare-search-item-title">${escHtml(title)}</span>
+          <span class="compare-search-item-year">Игра${year ? ' · ' + escHtml(year) : ''}</span></span>`;
+        button.addEventListener('click', () => selectCompareItem(side, { id: item.id, title, year, poster }));
+        resultsBox.append(button);
+      }
+      if (!items.length) resultsBox.textContent = 'Игра не найдена';
+    } catch(e) {
+      if (input.value.trim() === q && !compareState[side]) resultsBox.textContent = 'Поиск недоступен. Попробуйте ещё раз.';
+    }
   }, 350);
 }
 
@@ -5263,8 +5328,8 @@ function selectCompareItem(side, item) {
   filled.style.display = 'flex';
   const poster = item.background_image || item.poster || '';
   filled.innerHTML = `
-    <button class="compare-slot-clear" onclick="clearCompareSlot('${side}')">✕</button>
-    ${poster ? `<img src="${poster}" alt="${escHtml(item.title)}"/>` : '<div style="width:70px;height:104px;background:var(--mid)"></div>'}
+    <button class="compare-slot-clear" type="button" aria-label="Убрать игру из сравнения" onclick="clearCompareSlot('${side}')">✕</button>
+    ${poster ? `<img src="${escHtml(poster)}" alt=""/>` : '<div style="width:70px;height:104px;background:var(--mid)"></div>'}
     <div>
       <div class="compare-slot-filled-title">${escHtml(item.title)}</div>
       <div class="compare-slot-filled-year">Игра${item.year ? ' · ' + item.year : ''}</div>
@@ -5279,6 +5344,7 @@ function clearCompareSlot(side) {
   document.getElementById(`compare-filled-${side}`).innerHTML = '';
   document.getElementById(`compare-empty-${side}`).style.display = 'block';
   document.getElementById('compare-results-block').innerHTML = '';
+  document.getElementById(`compare-search-${side}`).focus();
 }
 
 function vuSegHTML(score, isB) {
@@ -5301,23 +5367,21 @@ async function renderCompareResults() {
   const block = document.getElementById('compare-results-block');
   const { a, b } = compareState;
   if (!a || !b) { block.innerHTML = ''; return; }
-  if (a.type !== b.type) {
-    block.innerHTML = '<div class="compare-results-empty">Сравнение доступно только между двумя фильмами или двумя сериалами</div>';
-    return;
-  }
+  const stillSelected = () => compareState.a === a && compareState.b === b;
   block.innerHTML = morseLoaderHTML();
   try {
     const [dataA, dataB] = await Promise.all([
-      api(`/api/media/${a.type}/${a.id}/criteria-avg`),
-      api(`/api/media/${b.type}/${b.id}/criteria-avg`)
+      api(`/api/games/${a.id}/criteria-avg`),
+      api(`/api/games/${b.id}/criteria-avg`)
     ]);
+    if (!stillSelected()) return;
     const scoreA = document.getElementById('compare-score-a');
     const scoreB = document.getElementById('compare-score-b');
     if (scoreA) scoreA.innerHTML = `${dataA.avgTotal != null ? dataA.avgTotal : '—'}<span>/110</span>`;
     if (scoreB) scoreB.innerHTML = `${dataB.avgTotal != null ? dataB.avgTotal : '—'}<span>/110</span>`;
 
     if (!dataA.count || !dataB.count) {
-      block.innerHTML = '<div class="compare-results-empty">У одного из тайтлов пока нет оценок — сравнение появится, как только наберутся отзывы</div>';
+      block.innerHTML = '<div class="compare-results-empty">У одной из игр пока нет оценок. Сравнение появится после первых отзывов о каждой игре.</div>';
       return;
     }
 
@@ -5352,7 +5416,7 @@ async function renderCompareResults() {
 
     block.innerHTML = html;
   } catch(e) {
-    block.innerHTML = '<div class="compare-results-empty">Ошибка загрузки сравнения</div>';
+    if (stillSelected()) block.innerHTML = '<div class="compare-results-empty">Ошибка загрузки сравнения</div>';
   }
 }
 
@@ -5378,7 +5442,12 @@ function openGame(id) {
   return openMedia(id, 'game');
 }
 
+let gameRequestGeneration = 0;
 async function openMedia(id, type) {
+  const generation = ++gameRequestGeneration;
+  const linked = gameFromHash(location.hash);
+  if (linked !== null && linked !== Number(id) && Number.isSafeInteger(Number(id)) && Number(id) > 0)
+    history.replaceState(history.state, '', '#game=' + Number(id));
   showPage('media');
   const content = document.getElementById('media-content');
   content.innerHTML = morseLoaderHTML('min-height:60vh');
@@ -5388,11 +5457,13 @@ async function openMedia(id, type) {
       api(`/api/games/${id}/reviews`),
       api(`/api/criteria/game`)
     ]);
+    if (generation !== gameRequestGeneration) return;
     const imdbData = {};
     state.currentMedia = { id, type, media };
     state.criteria = criteriaList;
     renderMediaPage(media, type, reviews, criteriaList, imdbData);
   } catch(e) {
+    if (generation !== gameRequestGeneration) return;
     content.innerHTML = '<div class="empty-state"><p>Ошибка загрузки</p></div>';
   }
 }
@@ -5498,7 +5569,7 @@ function renderMediaPage(media, type, reviews, criteriaList, imdbData = {}) {
   mountMonthEntry(content, title, type, media.id);
 
   // init sliders
-  if (!myReview) initSliders(criteriaList);
+  if (state.user) initSliders(criteriaList);
 
 
 
@@ -5545,10 +5616,13 @@ function renderReviews(reviews, criteriaList) {
         : 'rgba(240,239,233,0.08)';
       return `<div class="mh-bar-wrap" data-tip="${escHtml(fullLabel)}: ${c.score}">
         <div class="mh-bar" style="height:${pct}%;background:${bg}"></div>
-        <div class="mh-label">${shortLabel}</div>
+        <div class="mh-label">${escHtml(shortLabel)}</div>
       </div>`;
     }).join('');
 
+    const breakdown = r.criteria.map(c =>
+      `<div><dt>${escHtml(c.name)}</dt><dd>${Number(c.score)}<small> / 10</small></dd></div>`
+    ).join('');
     const dateObj = new Date(r.createdAt);
     const date = new Date(r.createdAt).toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' });
     const dateUpper = date.toUpperCase();
@@ -5586,7 +5660,8 @@ function renderReviews(reviews, criteriaList) {
           <div class="review-score-big ${scoreTierClass(r.totalScore)}" data-score="${r.totalScore}">${r.totalScore}<span>/110</span></div>
         </div>
         <div class="review-criteria-named">
-          <div class="micro-histogram">${bars}</div>
+          <div class="micro-histogram" aria-hidden="true">${bars}</div>
+          ${breakdown ? `<details class="game-score-breakdown"><summary>Баллы по критериям</summary><dl>${breakdown}</dl></details>` : ''}
         </div>
         ${r.comment ? `<p class="review-comment">${escHtml(r.comment)}</p>` : ''}
         <div class="review-footer">
@@ -5620,9 +5695,9 @@ function renderRatingForm(type, criteriaList, myReview) {
 
   const rows = criteriaList.map((c, i) => `
     <div class="criterion-row${c.multiplier === 0 ? ' criterion-row-independent' : ''}">
-      <div class="criterion-name">${escHtml(c.name)}</div>
+      <label class="criterion-name" for="criterion-score-${i}">${escHtml(c.name)}</label>
       <div class="criterion-control">
-        <input type="range" class="score-slider" min="0" max="10" step="0.5" value="${vals[i]}" data-idx="${i}" oninput="onSlider(this)"/>
+        <input id="criterion-score-${i}" type="range" class="score-slider" min="0" max="10" step="0.5" value="${vals[i]}" data-idx="${i}" oninput="onSlider(this)"/>
         <div class="score-val" id="sv-${i}">${vals[i]}</div>
         <div class="mult-badge${c.multiplier === 0 ? ' mult-badge-independent' : ''}">${c.multiplier === 0 ? 'не влияет' : '×' + c.multiplier}</div>
       </div>
@@ -5711,9 +5786,8 @@ function buildRadar(reviews, myReview, criteriaList) {
     const delta = Math.round((mine[i] - avg[i]) * 10) / 10;
     const dc = delta > 0 ? 'pos' : delta < 0 ? 'neg' : 'neu';
     const ds = delta > 0 ? `+${delta}` : delta === 0 ? '—' : `${delta}`;
-    const shortName = c.name.split(/[\s,]/)[0].slice(0,6).toUpperCase();
     return `<div class="radar-diff-row">
-      <div class="radar-diff-name">${shortName}</div>
+      <div class="radar-diff-name">${escHtml(c.name)}</div>
       <div class="radar-diff-avg">${avg[i]}</div>
       <div class="radar-diff-mine">${mine[i]}</div>
       <div class="radar-diff-delta ${dc}">${ds}</div>
@@ -5725,7 +5799,7 @@ function buildRadar(reviews, myReview, criteriaList) {
       <div class="radar-block-title">// ты vs все</div>
       <div class="radar-block-inner">
         <div class="radar-svg-wrap">
-          <svg width="300" height="300" viewBox="0 0 300 300" overflow="visible">${svg}</svg>
+          <svg width="300" height="300" viewBox="-35 -22 370 345" aria-hidden="true">${svg}</svg>
           <div style="display:flex;gap:14px;margin-top:10px;justify-content:center">
             <div class="radar-legend-item">
               <div class="radar-legend-dot" style="background:#333;border:1px solid #444"></div>

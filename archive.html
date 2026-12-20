@@ -75,6 +75,8 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   transition:transform .3s cubic-bezier(.16,1,.3,1), border-bottom-color .25s, width .3s;
   overflow:hidden;
 }
+.spine,.timeline-item{color:inherit;text-decoration:none;}
+.spine:focus-visible,.timeline-item:focus-visible{outline:2px solid var(--white);outline-offset:-2px;}
 .spine:hover{transform:translateY(-18px);border-bottom-color:var(--white);width:54px;}
 .spine.gold{border-bottom-color:var(--gold);}
 .spine.gold:hover{border-bottom-color:var(--gold);}
@@ -232,9 +234,16 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
 .wrapped-hint b{color:var(--white);}
 
 /* ── EMPTY / LOADING ── */
-.archive-empty{padding:100px 32px;text-align:center;}
-.archive-empty .empty-icon{font-family:'Bebas Neue',sans-serif;font-size:80px;color:var(--mid);margin-bottom:16px;}
-.archive-empty p{font-family:'DM Mono',monospace;font-size:12px;color:var(--dim);letter-spacing:.05em;line-height:1.8;}
+#topbar a,.archive-state a{color:inherit;text-decoration:none;}
+#topbar a.btn-ghost{color:var(--dim);display:inline-flex;align-items:center;min-height:44px;}
+.archive-state{max-width:54rem;margin:0 auto;padding:clamp(64px,12vh,140px) clamp(20px,7vw,72px);}
+.archive-state h1,.archive-state h2{font-family:'Bebas Neue','DM Sans',sans-serif;font-size:clamp(2.5rem,7vw,5.75rem);font-weight:400;line-height:1.04;letter-spacing:-.025em;}
+.archive-state .state-copy{font-size:clamp(1rem,2vw,1.15rem);line-height:1.6;max-width:38ch;color:#b9b9b4;margin:1.25rem 0 2rem;}
+.state-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.state-actions .btn-solid,.state-actions .btn-ghost{display:inline-flex;align-items:center;justify-content:center;min-height:44px;}
+.state-actions a.btn-solid{color:var(--black);}
+#topbar a:focus-visible,.state-actions :focus-visible{outline:2px solid currentColor;outline-offset:3px;}
+.state-actions :is(a,button)[hidden],.archive-state[hidden]{display:none;}
 #vhs-rewind-canvas{position:fixed;inset:0;z-index:99999;pointer-events:none;opacity:0;width:100vw;height:100vh;}
 #loading-screen{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:var(--black);flex-direction:column;gap:16px;}
 #loading-screen.hidden{display:none;}
@@ -259,10 +268,10 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   <div class="loading-bar"></div>
 </div>
 
-<nav id="topbar">
-  <div class="logo" onclick="goToRated()">ARCHIVE<span>МУЗЕЙ ТВОЕГО ВКУСА</span></div>
+<nav id="topbar" aria-label="Навигация по музею">
+  <a class="logo" href="index.html#wings" data-rewind>ARCHIVE<span>МУЗЕЙ ТВОЕГО ВКУСА</span></a>
   <div class="nav-right">
-    <button class="btn-ghost" onclick="goToRated()">← Rated</button>
+    <a class="btn-ghost" href="cultural-wing.html" data-rewind>← К залам</a>
   </div>
 </nav>
 
@@ -271,7 +280,7 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   <!-- HERO -->
   <div class="archive-hero">
     <div class="archive-label">// личная коллекция — <span id="hero-username">@user</span></div>
-    <div class="archive-title">ТВОЙ<br/><em>АРХИВ</em></div>
+    <div class="archive-title" id="archive-title" tabindex="-1">ТВОЙ<br/><em>АРХИВ</em></div>
     <div class="archive-sub" id="hero-sub">Загрузка...</div>
     <div class="year-selector" id="year-selector"></div>
   </div>
@@ -390,11 +399,25 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
 
 </div>
 
-<div class="archive-empty" id="empty-state" style="display:none">
-  <div class="empty-icon">◈</div>
-  <p>Архив пуст — оцени хотя бы одно произведение на RATED,<br/>и музей твоего вкуса начнёт собираться.</p>
-  <button class="btn-solid" style="margin-top:20px" onclick="goToRated()">Перейти на RATED</button>
-</div>
+<main class="archive-state" id="archive-state" aria-labelledby="archive-state-title" hidden>
+  <div class="archive-label">// Личная коллекция · RATED</div>
+  <div aria-live="polite">
+    <h1 id="archive-state-title" tabindex="-1">Архив оценок</h1>
+    <p class="state-copy" id="archive-state-copy"></p>
+  </div>
+  <div class="state-actions">
+    <a class="btn-solid" id="archive-action" href="cinema.html?from=archive">Войти в архив</a>
+    <button class="btn-solid" type="button" id="archive-retry" hidden>Повторить загрузку</button>
+    <a class="btn-ghost" href="cultural-wing.html">В культурное крыло ↗</a>
+  </div>
+</main>
+<noscript>
+  <style>#loading-screen{display:none;}</style>
+  <section class="archive-state"><div class="archive-label">// Личная коллекция · RATED</div>
+    <h2>Архив оценок</h2><p class="state-copy">Чтобы войти и открыть свою полку, включи JavaScript.</p>
+    <div class="state-actions"><a class="btn-ghost" href="cultural-wing.html">В культурное крыло ↗</a></div>
+  </section>
+</noscript>
 
 <script>
 var TMDB_IMG = 'https://image.tmdb.org/t/p/w300';
@@ -403,15 +426,18 @@ var archiveData = [];
 var activeYear = 'all';
 var wrappedYear = null;
 
-var token = localStorage.getItem('rated_token');
-var userRaw = localStorage.getItem('rated_user');
-var user = userRaw ? JSON.parse(userRaw) : null;
-if (!token) { window.location.href = '/'; }
-document.getElementById('hero-username').textContent = '@' + (user && user.username ? user.username : 'user');
+var token = null;
+var user = null;
+try { token = localStorage.getItem('rated_token'); } catch (_) {}
+try { user = JSON.parse(localStorage.getItem('rated_user') || 'null'); } catch (_) {}
+document.getElementById('hero-username').textContent = user && user.username ? '@' + user.username : 'профиль';
 
 function apiGet(url) {
-  return fetch(url, { headers: { 'Authorization': 'Bearer ' + token } })
-    .then(function(r){ if (!r.ok) throw new Error('err'); return r.json(); });
+  return fetch(url, { cache: 'no-store', headers: { 'Authorization': 'Bearer ' + token } })
+    .then(function(r){
+      if (!r.ok) { var err = new Error('archive-unavailable'); err.status = r.status; throw err; }
+      return r.json();
+    });
 }
 
 // ── VHS TRANSITION ──────────────────────────────────────────────────────────
@@ -461,27 +487,60 @@ function vhsRewindTransition(cb) {
   setTimeout(function(){if(!canvas._cbC){canvas._cbC=true;cb();}},215);
   requestAnimationFrame(frame);
 }
-function goToRated(){vhsRewindTransition(function(){window.location.href='/';});}
+document.querySelectorAll('a[data-rewind]').forEach(function(link){
+  link.addEventListener('click',function(e){
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    vhsRewindTransition(function(){ window.location.href = link.href; });
+  });
+});
 
 // ── UTILS ────────────────────────────────────────────────────────────────────
-function escHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function plural(n,one,few,many){n=Math.abs(n)%100;var n1=n%10;if(n>10&&n<20)return many;if(n1>1&&n1<5)return few;if(n1===1)return one;return many;}
 var MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
 var MONTHS_GEN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 
 // ── LOAD ─────────────────────────────────────────────────────────────────────
-function loadArchive(){
+var archiveStates = {
+  guest: ['Архив оценок', 'Войди, чтобы увидеть свою полку оценок, хронологию и итоги года. Каталоги доступны и без входа.'],
+  expired: ['Сеанс завершён', 'Войди ещё раз, чтобы открыть оценки своего профиля.'],
+  empty: ['Полка пока пуста', 'Поставь первую оценку фильму, сериалу или игре. Здесь появятся полка и хронология.'],
+  error: ['Полка не загрузилась', 'Не удалось получить оценки. Проверь соединение и попробуй ещё раз.']
+};
+function showArchiveState(key,restoreFocus){
+  var el = document.getElementById('archive-state'), action = document.getElementById('archive-action');
+  document.getElementById('archive-state-title').textContent = archiveStates[key][0];
+  document.getElementById('archive-state-copy').textContent = archiveStates[key][1];
+  action.hidden = key === 'error';
+  action.textContent = key === 'empty' ? 'Выбрать фильм' : 'Войти в архив';
+  action.href = key === 'empty' ? 'cinema.html' : 'cinema.html?from=archive';
+  document.getElementById('archive-retry').hidden = key !== 'error';
+  document.getElementById('loading-screen').classList.add('hidden');
+  el.hidden = false;
+  if (restoreFocus) document.getElementById('archive-state-title').focus();
+}
+function loadArchive(restoreFocus){
+  if (!token) { showArchiveState('guest',restoreFocus); return; }
+  document.getElementById('archive-state').hidden = true;
+  document.getElementById('loading-screen').classList.remove('hidden');
   apiGet('/api/profile/archive').then(function(data){
-    archiveData=data;
-  }).catch(function(){archiveData=[];}).then(function(){
+    if (!Array.isArray(data)) throw new Error('archive-response');
+    if (!data.length) { showArchiveState('empty',restoreFocus); return; }
+    archiveData = data;
     document.getElementById('loading-screen').classList.add('hidden');
-    if(!archiveData.length){document.getElementById('empty-state').style.display='block';return;}
     document.getElementById('archive-root').style.display='block';
     buildYearSelector();
     renderAll();
     loadRecos();
+    if (restoreFocus) document.getElementById('archive-title').focus();
+  }).catch(function(err){
+    document.getElementById('archive-root').style.display='none';
+    showArchiveState(err.status === 401 ? 'expired' : 'error',restoreFocus);
   });
 }
+document.getElementById('archive-retry').addEventListener('click', function(){ loadArchive(true); });
 
 // ── YEAR SELECTOR ────────────────────────────────────────────────────────────
 function buildYearSelector(){
@@ -529,6 +588,30 @@ function renderHeroSub(data){
 }
 
 // ── ПОЛКА: крупные корешки с постером ─────────────────────────────────────
+// Poster paths and links use the provider for the media type, not a shared ID namespace.
+function archiveTarget(r){
+  var id=Number(r.tmdbId);
+  if(!Number.isSafeInteger(id)||id<=0)return '';
+  if(r.mediaType==='game')return 'game.html#game='+id;
+  return r.mediaType==='movie'||r.mediaType==='tv' ? 'https://www.themoviedb.org/'+r.mediaType+'/'+id : '';
+}
+function archiveLink(r,attrs,children){
+  var href=archiveTarget(r);
+  if(!href)return '<div '+attrs+'>'+children+'</div>';
+  var external=r.mediaType!=='game'?' target="_blank" rel="noopener noreferrer"':'';
+  return '<a '+attrs+' href="'+href+'"'+external+'>'+children+'</a>';
+}
+function archiveImageStyle(r){
+  var src=r.mediaType==='game' ? r.background_image : r.poster;
+  if(typeof src!=='string')return '';
+  if(r.mediaType==='game'){
+    if(!/^https:\/\/media\.rawg\.io\/media\/[a-zA-Z0-9._/%-]+\.(?:jpg|jpeg|png|webp)$/i.test(src))return '';
+  }else{
+    if(!/^\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(src))return '';
+    src=TMDB_IMG+src;
+  }
+  return 'background-image:url('+src+')';
+}
 function renderShelf(data){
   var shelf=document.getElementById('spine-shelf');
   var sorted=data.slice().sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt);});
@@ -545,16 +628,16 @@ function renderShelf(data){
   shelf.innerHTML=sorted.map(function(r){
     var isGold=r.totalScore>100;
     var title=(r.title||'???').toUpperCase();
-    var posterStyle=r.poster?'background-image:url('+TMDB_IMG+r.poster+')':'';
+    var posterStyle=archiveImageStyle(r);
     // цветная полоска (имитация цвета обложки через hue от id)
     var hue=(r.tmdbId*37)%360;
-    return '<div class="spine'+(isGold?' gold':'')+'" onclick="window.open(\'https://www.themoviedb.org/'+r.mediaType+'/'+r.tmdbId+'\',\'_blank\')">'+
+    var label=escHtml(r.title||'Без названия')+' · '+escHtml(String(r.totalScore));
+    return archiveLink(r,'class="spine'+(isGold?' gold':'')+'" aria-label="'+label+'"',
       '<div class="spine-poster" style="'+posterStyle+'"></div>'+
       '<div class="spine-color-bar" style="background:hsl('+hue+',40%,50%)"></div>'+
-      '<div class="spine-score">'+r.totalScore+'</div>'+
-      '<div class="spine-title">'+escHtml(title)+' '+r.year+'</div>'+
-      '<div class="spine-tooltip"><b>'+r.totalScore+'</b>'+escHtml(r.title)+(r.year?' · '+r.year:'')+'</div>'+
-    '</div>';
+      '<div class="spine-score">'+escHtml(String(r.totalScore))+'</div>'+
+      '<div class="spine-title">'+escHtml(title)+' '+escHtml(r.year)+'</div>'+
+      '<div class="spine-tooltip"><b>'+escHtml(String(r.totalScore))+'</b>'+escHtml(r.title)+(r.year?' · '+escHtml(r.year):'')+'</div>');
   }).join('');
 }
 
@@ -1060,11 +1143,11 @@ function renderTimeline(data){
       var items=byYear[y][m];
       var itemsHtml=items.map(function(r){
         var isGold=r.totalScore>100;
-        var ps=r.poster?'background-image:url('+TMDB_IMG+r.poster+')':'background:#111';
-        return '<div class="timeline-item'+(isGold?' gold':'')+'" title="'+escHtml(r.title)+' · '+r.totalScore+'" onclick="window.open(\'https://www.themoviedb.org/'+r.mediaType+'/'+r.tmdbId+'\',\'_blank\')">'
-          +'<div class="timeline-item-poster" style="'+ps+'"></div>'
-          +'<div class="timeline-item-score">'+r.totalScore+'</div>'
-        +'</div>';
+        var ps=archiveImageStyle(r)||'background:#111';
+        var label=escHtml(r.title||'Без названия')+' · '+escHtml(String(r.totalScore));
+        return archiveLink(r,'class="timeline-item'+(isGold?' gold':'')+'" title="'+label+'" aria-label="'+label+'"',
+          '<div class="timeline-item-poster" style="'+ps+'"></div>'+
+          '<div class="timeline-item-score">'+escHtml(String(r.totalScore))+'</div>');
       }).join('');
       return '<div class="timeline-month-group">'
         +'<div class="timeline-month-label">// '+MONTHS[Number(m)]+' · '+items.length+' '+plural(items.length,'запись','записи','записей')+'</div>'

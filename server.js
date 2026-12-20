@@ -757,6 +757,24 @@ app.get('/api/profile/archive', auth, async (req, res) => {
   try {
     const reviews = await Review.find({ userId: req.user.id, mediaType: legacyProfileType() }).sort({ createdAt: -1 });
     const enriched = await Promise.all(reviews.map(async r => {
+      // The legacy tmdbId field holds a RAWG ID for games. Do not mix provider IDs.
+      if (r.mediaType === 'game') {
+        const entry = {
+          _id: r._id, tmdbId: r.tmdbId, mediaType: r.mediaType, totalScore: r.totalScore,
+          comment: r.comment, criteria: r.criteria, createdAt: r.createdAt,
+          title: `Игра №${r.tmdbId}`, background_image: null, poster: null, backdrop: null,
+          year: '', genres: [], genreIds: [], director: null
+        };
+        try {
+          const game = normalizeGame(await rawg(`/games/${r.tmdbId}`));
+          entry.title = game.title || entry.title;
+          entry.background_image = game.background_image;
+          entry.year = (game.release_date || '').slice(0, 4);
+          entry.genres = game.genres.map(genre => genre.name).filter(Boolean);
+          // genreIds is consumed by TMDB recommendations, not the RAWG catalogue.
+        } catch { /* The owner's review remains available if RAWG is offline. */ }
+        return entry;
+      }
       try {
         const [detail, credits] = await Promise.all([
           tmdb(`/${r.mediaType}/${r.tmdbId}`),
