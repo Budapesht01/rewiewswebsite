@@ -3,8 +3,8 @@
    Components are opt-in. The selected exhibit, forms, overlays and private data
    all stay under the individual room's control. */
 body.scale-wing {
-  --scale-black:#080808; --scale-white:#f2f2f0; --scale-metal:#a9aaa5;
-  --scale-line:#343530; --scale-faint:#222320; --scale-gutter:clamp(20px,3.125vw,56px);
+  --scale-black:#080808; --scale-white:#f2f2f0; --scale-metal:#b3b3b3;
+  --scale-line:#303030; --scale-faint:#222; --scale-gutter:clamp(20px,3.125vw,56px);
   --scale-mono:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
   --scale-display:'Bebas Neue','Arial Narrow','Liberation Sans Narrow',Impact,sans-serif;
   --scale-sans:'DM Sans',system-ui,sans-serif;
@@ -18,7 +18,7 @@ body.scale-wing {
 .scale-wing .scale-deck {max-width:45ch;color:#b9bab5;font:400 clamp(15px,1.15vw,19px)/1.62 var(--scale-sans);}
 .scale-wing .scale-band {box-sizing:border-box;min-width:0;padding-block:clamp(60px,8vw,130px);border-bottom:1px solid var(--scale-line);}
 .scale-wing .scale-section-title {font:400 clamp(36px,5.8vw,94px)/1 var(--scale-display);color:var(--scale-white);letter-spacing:.012em;overflow-wrap:break-word;}
-.scale-wing .scale-frame :is(a,button,summary,input,select,textarea):focus-visible {outline:2px solid #e8dfc7;outline-offset:3px;}
+.scale-wing .scale-frame :is(a,button,summary,input,select,textarea):focus-visible {outline:2px solid var(--scale-white);outline-offset:3px;}
 @media (max-width:700px){
   body.scale-wing{--scale-gutter:clamp(16px,4.6vw,27px);--scale-nav-h:56px}
   .scale-wing .scale-hero{min-height:clamp(350px,57vh,510px);min-height:clamp(350px,57svh,510px);padding-block:clamp(42px,8vw,68px)}
@@ -29,3 +29,239 @@ body.scale-wing {
 }
 @media(max-height:500px) and (orientation:landscape){.scale-wing .scale-hero{min-height:unset;padding-block:48px}}
 @media print{.scale-wing .scale-hero,.scale-wing .scale-band{min-height:0;padding-block:16px;break-inside:avoid}}
+
+/* Projection. Keep the typography independent of each room's working forms. */
+body.scale-wing {
+  --scale-ease:cubic-bezier(.2,.72,.24,1);
+}
+body.scale-wing .scale-frame .scale-hero {
+  background:var(--scale-black);
+  border-color:var(--scale-line);
+}
+body.scale-wing .scale-hero > figure {
+  filter:grayscale(1);
+  border-color:#393939;
+  box-shadow:none;
+}
+body.scale-wing .scale-frame .scale-hero .scale-kicker {
+  display:flex;
+  max-width:none;
+  align-items:center;
+  gap:12px;
+  color:var(--scale-metal);
+  letter-spacing:.13em;
+}
+body.scale-wing .scale-hero .scale-kicker::before {
+  content:"";
+  display:block;
+  flex:0 0 24px;
+  height:2px;
+  background:var(--scale-white);
+}
+body.scale-wing .scale-hero :is(.scale-deck,.lede,.hero-type > p:not(.eyebrow,.flag)) {
+  color:#bdbdbd;
+  max-width:42ch;
+}
+body.scale-wing .scale-frame .scale-section-title {
+  color:var(--scale-white);
+  letter-spacing:-.035em;
+  text-wrap:balance;
+}
+body.scale-wing .scale-frame .scale-hero h1 {
+  color:var(--scale-white);
+  font-family:var(--scale-display);
+  text-transform:uppercase;
+}
+body.scale-wing:is(.personal-register,.research,.collector-large,.rating-hall) .scale-hero h1.scale-hero-title {
+  font-weight:700;
+  letter-spacing:-.045em;
+  line-height:.98;
+}
+body.scale-wing.rating-hall .scale-hero .hall-heading {
+  max-width:100%;
+  width:auto;
+  text-wrap:balance;
+}
+body.scale-wing .scale-frame .scale-hero h1 :is(em,span:last-child:not([lang])) {
+  font-style:normal;
+  color:#aaa;
+}
+@supports (-webkit-text-stroke:1px white) {
+  body.scale-wing .scale-frame .scale-hero h1 :is(em,span:last-child:not([lang])) {
+    -webkit-text-stroke:clamp(1px,.095vw,1.6px) #ddd;
+    color:transparent;
+  }
+  /* The plate exposes the second line of type. Keyboard and touch use the same cue. */
+  body.scale-wing .scale-frame .scale-hero:is(:focus-within,:active) h1 :is(em,span:last-child:not([lang])) {
+    color:var(--scale-white);
+  }
+  @media (hover:hover) {
+    body.scale-wing .scale-frame .scale-hero:has(figure:hover) h1 :is(em,span:last-child:not([lang])) {
+      color:var(--scale-white);
+    }
+  }
+}
+@media (forced-colors:active) {
+  body.scale-wing .scale-frame .scale-hero h1 :is(em,span:last-child:not([lang])) {
+    -webkit-text-stroke:0;
+    color:CanvasText;
+  }
+}
+
+/* A film leader at the foot of the opening. The white gate tracks the
+   first screen as it scrolls out. Without view timelines it stays at zero. */
+body.scale-wing .scale-frame .scale-hero::after {
+  content:"";
+  position:absolute;
+  inset:auto var(--scale-gutter) 11px;
+  height:8px;
+  pointer-events:none;
+  border:0;
+  background:
+    linear-gradient(#eee 0 0) 0 100% / 32px 3px no-repeat,
+    repeating-linear-gradient(90deg,#666 0 1px,transparent 1px 5%) left bottom / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg,#444 0 1px,transparent 1px 1%) left bottom / 100% 3px no-repeat;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .scale-wing .scale-hero h1 {
+    animation:scale-title-in .52s var(--scale-ease);
+  }
+  .scale-wing .scale-hero h1 :is(em,span) {
+    transition:color .36s var(--scale-ease);
+  }
+  @supports (animation-timeline:view()) {
+    .scale-wing .scale-hero { view-timeline-name:--opening; }
+    .scale-wing .scale-frame .scale-hero::after {
+      animation:scale-gate linear both;
+      animation-timeline:--opening;
+      animation-range:exit-crossing 0% exit-crossing 100%;
+    }
+    .scale-wing .scale-frame .scale-section-title {
+      animation:scale-heading linear both;
+      animation-timeline:view();
+      animation-range:entry 0% entry 100%;
+    }
+  }
+}
+@keyframes scale-title-in {
+  from {opacity:.3;transform:translateY(14px);clip-path:inset(-10% 0 60% -5%)}
+  to {opacity:1;transform:none;clip-path:inset(-10% -5%)}
+}
+@keyframes scale-gate {
+  to {background-position:100% 100%,left bottom,left bottom}
+}
+@keyframes scale-heading {
+  from {opacity:.55;transform:translateY(12px)}
+  to {opacity:1;transform:none}
+}
+@media (min-width:721px) and (max-width:1000px) {
+  body.scale-wing.research .scale-hero h1.scale-hero-title {font-size:9.6vw}
+}
+@media (max-width:700px) {
+  body.scale-wing .scale-frame .scale-hero .scale-kicker {gap:8px;letter-spacing:.08em;font-size:10px}
+  body.scale-wing .scale-hero .scale-kicker::before {flex-basis:14px}
+  body.scale-wing.culture .cx-heading h1.scale-hero-title {font-size:clamp(64px,21vw,116px)}
+  body.scale-wing:is(.music-room,.reading-floor) .scale-hero h1.cinema-title {font-size:clamp(70px,23vw,128px)}
+  body.scale-wing.rating-hall .scale-hero .hall-heading {font-size:clamp(48px,15vw,86px)}
+  body.scale-wing.personal-register .hero.scale-hero {min-height:clamp(530px,78svh,700px)}
+  body.scale-wing .scale-frame .scale-hero::after {bottom:8px}
+}
+@media print {
+  .scale-wing .scale-frame .scale-hero::after {display:none}
+}
+
+/* One short mechanical movement per plate. Keep transforms on the
+   details, leaving the room's own transitions on the outer SVG intact. */
+@media (prefers-reduced-motion:no-preference) {
+  .scale-wing .cx-plan path[stroke-width="2.7"] {
+    animation:scale-plan 1.1s var(--scale-ease) both;
+  }
+  .scale-wing .turntable .platter {
+    animation:scale-spin 1.8s var(--scale-ease);
+  }
+  .scale-wing .turntable .tone-arm {
+    animation:scale-needle .85s var(--scale-ease);
+  }
+  .scale-wing #hero-art g[clip-path] path {
+    animation:scale-engrave 1.3s var(--scale-ease) both;
+  }
+  .scale-wing #dial line {
+    animation:scale-tick .56s ease-out;
+  }
+  .scale-wing #dial line:nth-of-type(3n) {animation-delay:.12s}
+  .scale-wing #dial line:nth-of-type(3n+1) {animation-delay:.24s}
+  .scale-wing .tape circle[r="12"] {
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:scale-reel 1.25s var(--scale-ease);
+  }
+  .scale-wing .protocol-aperture[data-active] {
+    animation:scale-focus .68s var(--scale-ease);
+  }
+  /* Inside <use>, the symbol cannot match a body ancestor. Keep the
+     original SVG translation as the resting position of drawer B02. */
+  .center-drawer {
+    transform:translate(calc(138px + var(--drawer-offset,0px)),calc(71px - var(--drawer-offset,0px) * .5));
+  }
+  .scale-wing .cabinet-art > svg {
+    animation:scale-drawer 1.65s var(--scale-ease);
+  }
+  .scale-wing .blueprint .ark-plate {
+    animation:scale-stack 1s var(--scale-ease) both;
+  }
+  .scale-wing .ark-plate[data-packet="collections"] {animation-delay:.07s}
+  .scale-wing .ark-plate[data-packet="music"] {animation-delay:.14s}
+  .scale-wing .ark-plate[data-packet="literature"] {animation-delay:.21s}
+  .scale-wing .ark-plate[data-packet="personal"] {animation-delay:.28s}
+
+  .scale-wing .cx-door::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    border:1px solid var(--scale-white);
+    pointer-events:none;
+    clip-path:inset(0 100% 0 0);
+    transition:clip-path .4s var(--scale-ease);
+  }
+  .scale-wing .cx-door:is(:hover,:focus-visible)::after {clip-path:inset(0)}
+}
+@keyframes scale-plan {
+  from {stroke-dasharray:0 320}
+  to {stroke-dasharray:320 320}
+}
+@keyframes scale-spin {
+  from {transform:translateY(-50%) rotate(-192deg)}
+  to {transform:translateY(-50%) rotate(-12deg)}
+}
+@keyframes scale-needle {
+  from {transform:rotate(5deg)}
+  to {transform:rotate(21deg)}
+}
+@keyframes scale-engrave {
+  from {stroke-dasharray:0 600}
+  to {stroke-dasharray:600 600}
+}
+@keyframes scale-tick {
+  45% {stroke:#fff;stroke-width:2.5}
+}
+@keyframes scale-reel {
+  from {transform:rotate(-180deg)}
+  to {transform:rotate(0)}
+}
+@keyframes scale-focus {
+  from {r:67px;opacity:.35}
+  to {r:52px;opacity:1}
+}
+@property --drawer-offset {
+  syntax:"<length>";
+  inherits:true;
+  initial-value:0px;
+}
+@keyframes scale-drawer {
+  from,to {--drawer-offset:0px}
+  35%,60% {--drawer-offset:-12px}
+}
+@keyframes scale-stack {
+  from {translate:0 -26px}
+  to {translate:0 0}
+}
