@@ -34,19 +34,56 @@ dialog.book-dossier {
 .book-observation p{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbc9c0}
 .review-dateline{display:flex;gap:11px;align-items:center;min-height:24px;color:#a7a7a4;font:400 10px/1.4 var(--film-mono,monospace)}
 .review-dateline img{width:50px;height:26px;object-fit:contain}
-.review-criteria-list{margin:7px 0 0;font:400 10px/1.6 var(--film-mono,monospace);color:#a7a7a4}
-.book-rating-form{gap:12px}
-.book-rating-form .criterion{display:grid;grid-template-columns:minmax(95px,.7fr) minmax(0,1fr) 32px 38px;align-items:center;gap:8px;border-top:1px solid #303030;padding-top:8px;min-height:46px;color:#eee}
-.book-rating-form input[type=range]{padding:0;min-height:36px;border:0;background:transparent;accent-color:#e4e3df;cursor:ew-resize}
-.criterion output{text-align:right;font:400 12px/1 var(--film-mono,monospace)}
-.criterion small{padding:4px 2px;border:1px solid #414140;text-align:center;color:#bbb;font:400 10px/1 var(--film-mono,monospace)}
-.book-total{padding:10px 0;border-top:1px solid #383838;border-bottom:1px solid #383838;margin:1px 0}
-.book-total span{color:#aeaea9;font:400 10px/1.7 var(--film-mono,monospace)}
-.book-total output{margin-right:5px;font:400 47px/1 var(--film-display,sans-serif);color:#f2f2f0}
-.book-total span:first-child{display:block}
-.book-rating-form .seal-consent{display:flex;flex-direction:row;align-items:center;gap:9px;border:1px solid #444;color:#e5e5e2;padding:10px}
-.book-rating-form .seal-consent input{width:19px;height:19px;min-height:0;flex:none;margin:0;accent-color:#c8a96e}
-.book-rating-form .seal-consent span{font-size:12px;color:#d4d4d0}
+.book-observation{border:1px solid #30302d;padding:clamp(14px,2.4vw,27px);margin-bottom:4px}
+.book-observation .review-value.gold{color:#c8a96e}
+.review-breakdown{margin-top:9px}
+.review-breakdown summary{min-height:44px;cursor:pointer;padding:7px 0;color:#b6b5b0;font:400 11px/1.5 var(--film-mono,monospace)}
+.review-bars{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:4px;padding-top:7px}
+.review-bars i{display:block;height:3px;background:linear-gradient(to right,#dededa 0 var(--extent),#343431 var(--extent) 100%)}
+.review-bars i.independent{background:linear-gradient(to right,#c8a96e 0 var(--extent),#343431 var(--extent) 100%)}
+.review-breakdown dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;color:#c5c5bd;font-size:13px;margin:6px 0 15px}
+.review-breakdown dd{margin:0;font:400 11px/1.7 var(--film-mono,monospace);white-space:nowrap}
+.review-breakdown dt.independent{color:#c8a96e}
+.book-rating-form{gap:0;min-width:0}
+.rubric-intro{border-block:1px solid #3a3a37;padding:20px 0 23px;margin:0 0 15px}
+.rubric-index,.book-total .book-total-label{color:#a7a7a1;font:400 10px/1.6 var(--film-mono,monospace);letter-spacing:.21em}
+.rubric-intro h4{margin:10px 0 12px;text-transform:uppercase;letter-spacing:-.025em;font:400 clamp(30px,3.8vw,60px)/1 var(--film-display,sans-serif);overflow-wrap:anywhere}
+.rubric-intro p,.independent-note{margin:0;color:#b0b0a9;font:400 14px/1.5 var(--film-sans,sans-serif)}
+.rubric-intro .legacy-note,.rubric-intro .guest-note{border-left:2px solid #8e8777;padding-left:12px;margin:13px 0 0;color:#ddd9cc}
+.book-rating-form .criterion{display:block;padding:11px 0 6px;border-bottom:1px solid #262624}
+.book-rating-form label.criterion-cap{display:flex;flex-flow:row;align-items:baseline;gap:12px}
+.criterion-cap .criterion-index{font:400 10px/1.5 var(--film-mono,monospace);color:#90908b}
+.criterion-cap .criterion-name{font:400 15px/1.35 var(--film-sans,sans-serif);color:#f2f2ef}
+.criterion-control{display:grid;grid-template-columns:minmax(0,1fr) 40px 38px;align-items:center;gap:12px}
+.book-rating-form .criterion input[type=range]{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;min-height:44px;margin:0;padding:0 5px;border:0;background:transparent;cursor:pointer}
+.book-rating-form .criterion input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,#f0efea 0 var(--extent),#444441 var(--extent) 100%)}
+.book-rating-form .criterion input[type=range]::-moz-range-track{height:2px;background:#444441}
+.book-rating-form .criterion input[type=range]::-moz-range-progress{height:2px;background:#f0efea}
+.book-rating-form .criterion input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;margin-top:-4.5px;border:0;border-radius:0;background:#f2f2ee;transform:rotate(45deg)}
+.book-rating-form .criterion input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:0;background:#f2f2ee;transform:rotate(45deg)}
+.book-rating-form :is(input,textarea,button,a):focus-visible,.review-breakdown summary:focus-visible{outline:2px solid #e6dabe;outline-offset:2px}
+.criterion-value{text-align:right;font:400 24px/1 var(--film-display,sans-serif);font-variant-numeric:tabular-nums}
+.criterion-weight{text-align:right;white-space:nowrap;color:#a6a6a0;font:400 10px/1.4 var(--film-mono,monospace)}
+.book-rating-form .criterion-independent{margin-top:12px;border-top:1px dashed #716959;border-bottom:0;padding-top:17px}
+.criterion-independent .criterion-name,.criterion-independent .criterion-weight{color:#d5b883}
+.independent-note{font-size:12px;margin:0 0 5px}
+.unmarked .criterion-value{color:#aaa}
+.confirm-five{display:block;min-height:44px;padding:4px 10px;margin:0 0 5px!important;border:1px solid #454540;color:#d9d9d2;background:transparent;text-align:left;font:400 11px/1.5 var(--film-mono,monospace)}
+.book-total{position:relative;text-align:center;border:1px solid #454540;margin:18px 0;padding:20px 10px}
+.book-total::after{content:'';position:absolute;left:0;bottom:0;height:2px;width:var(--score-fill,0%);background:#f2f2ed}
+.book-total.gold::after{background:#c8a96e}
+.book-total output{display:block;margin:4px 0 0;font:400 clamp(52px,6vw,78px)/1 var(--film-display,sans-serif);font-variant-numeric:tabular-nums;color:#f2f2f0}
+.book-total .book-score-value.gold{color:#c8a96e}
+.book-total .book-total-sub{display:block;color:#a9a9a3;font:400 11px/1.5 var(--film-mono,monospace)}
+.book-rating-form textarea{min-height:105px;border-color:#393937;margin-top:3px;font:400 16px/1.45 var(--film-sans,sans-serif)}
+.book-rating-form .seal-consent{display:flex;flex-direction:row;align-items:center;gap:13px;border:1px solid #4a4a45;color:#e5e5e2;padding:14px 12px;min-height:54px;margin:14px 0 9px;cursor:pointer}
+.book-rating-form .seal-consent:has(:checked){border-color:#aa9976}
+.book-rating-form .seal-consent input{width:18px;height:18px;min-height:0;flex:none;margin:0;accent-color:#c8a96e}
+.seal-consent .rubric-signature{display:grid;gap:3px;color:#e9e9e4;font:400 14px/1.4 var(--film-sans,sans-serif)}
+.rubric-signature small{font-size:12px;color:#aeaea8}
+.book-rating-form .rating-actions{display:grid;gap:5px;margin:12px 0 0}
+.book-rating-form .rating-actions button{width:100%;justify-content:center;min-height:44px;margin:0}
+.rubric-access a,.rubric-access button{min-height:44px;margin-right:5px}
 .rating-actions{display:flex;gap:7px;align-items:flex-start;flex-wrap:wrap}
 .rating-actions button,.dossier-rating .confirm button{margin:0}
 .dossier-private{border-block:1px solid #383838;padding:7px 0}
@@ -79,7 +116,6 @@ dialog.book-dossier {
   .dossier-rail .dismiss{padding-inline:7px}
   .dossier-rail .eyebrow{font-size:9px;letter-spacing:.06em}
   .dossier-private summary span{margin-left:4px;font-size:9px}
-  .book-rating-form .criterion{grid-template-columns:minmax(82px,.76fr) minmax(0,1fr) 28px 33px;gap:5px}
 }
 @media(prefers-reduced-motion:reduce){
   .turning .leaf-turn{display:none}

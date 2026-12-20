@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const IDs = /^L00[1-9]$|^L01[0-4]$/;
-  const keys = ['language','structure','impact'];
+  const keys = ['language','structure','depth','voice','development','detail','rhythm','atmosphere','originality','impact','impression'];
   const seals = ['/museum-seal-folio.svg','/museum-seal-orbit.svg','/museum-seal-index.svg'];
   const math = n => typeof n === 'number' && Number.isFinite(n);
   const mark = n => math(n) && n >= 0 && n <= 10 && Number.isInteger(n * 2);
@@ -10,13 +10,12 @@
   const uid = s => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,90}$/.test(s);
   function cleanCriteria(v) {
     if (!Array.isArray(v) || v.length !== keys.length) throw Error('Критерии недоступны');
-    const used = new Set();
-    const rows = v.map(c => {
-      if (!c || !keys.includes(c.key) || used.has(c.key) || typeof c.name !== 'string' ||
-          !c.name.trim() || c.name.length > 60 || !Number.isInteger(c.multiplier) || c.multiplier < 1 || c.multiplier > 100)
-        throw Error('Критерии недоступны');
-      used.add(c.key);
-      return {key:c.key,name:c.name,multiplier:c.multiplier};
+    const names = new Set();
+    const rows = v.map((c,i) => {
+      const expected=[1.3,1.3,1.2,1.1,1.1,1,1,1,1,1,0][i];
+      if (!c || c.key!==keys[i] || typeof c.name!=='string' || !c.name.trim() ||
+          c.name.length>100 || names.has(c.name) || c.multiplier!==expected) throw Error('Критерии недоступны');
+      names.add(c.name);return {key:c.key,name:c.name,multiplier:c.multiplier};
     });
     return rows;
   }
@@ -30,8 +29,8 @@
     if (!Array.isArray(v)) throw Error('Наблюдения недоступны');
     return v.slice(0,500).flatMap(r => {
       if (!r || r.mediaType!=='book' || r.exhibitId!==book || !uid(r._id) || !scoreOK(r.totalScore)) return [];
-      const criteria = (Array.isArray(r.criteria) ? r.criteria : []).slice(0,3).map(c=>({
-        name:typeof c?.name==='string'?c.name.slice(0,60):'',score:mark(c?.score)?c.score:null
+      const criteria = (Array.isArray(r.criteria) ? r.criteria : []).slice(0,11).map(c=>({
+        name:typeof c?.name==='string'?c.name.slice(0,100):'',score:mark(c?.score)?c.score:null, independent:c?.multiplier===0
       }));
       return [{
         _id:r._id,criteria,totalScore:r.totalScore,isOwn:r.isOwn===true,
@@ -42,7 +41,7 @@
       }];
     });
   }
-  const format = new Intl.NumberFormat('ru',{maximumFractionDigits:1,useGrouping:false});
+  const format = new Intl.NumberFormat('ru',{maximumFractionDigits:2,useGrouping:false});
   if (typeof module !== 'undefined' && module.exports) module.exports={cleanCriteria,calculate,cleanReviews};
   if (typeof document === 'undefined') return;
 
@@ -102,8 +101,18 @@
       if(Number.isFinite(+date)) {const t=el('time','',new Intl.DateTimeFormat('ru',{day:'numeric',month:'short',year:'numeric'}).format(date));t.dateTime=date.toISOString();wire.append(t);}
       if(r.seal){const img=el('img');img.src=r.seal;img.alt='Архивная печать';img.width=50;img.height=26;wire.append(img);}
       if(wire.childElementCount)article.append(wire);
-      const parts=r.criteria.filter(x=>x.name&&x.score!==null).map(x=>x.name+' '+format.format(x.score));
-      if(parts.length)article.append(el('div','review-criteria-list',parts.join(' · ')));
+      const parts=r.criteria.filter(x=>x.name&&x.score!==null);
+      if(parts.length){
+        const detail=el('details','review-breakdown');
+        const legacy=parts.length===3;
+        const summary=el('summary','',legacy?'Первоначальная шкала · 3 критерия':'Разбор оценки · 10 + 1');
+        const meter=el('div','review-bars');meter.setAttribute('aria-hidden','true');
+        for(const x of parts){const bar=el('i',x.independent?'independent':'');bar.style.setProperty('--extent',x.score*10+'%');meter.append(bar);}
+        summary.append(meter);detail.append(summary);
+        const dl=el('dl');
+        for(const x of parts){dl.append(el('dt',x.independent?'independent':'',x.name),el('dd','',format.format(x.score)+' / 10'));}
+        detail.append(dl);article.append(detail);
+      }
       if(r.comment)article.append(el('p','',r.comment));
       host.append(article);
     }
@@ -137,38 +146,75 @@
   function rating(c) {
     const host=$('book-rating-mount');host.replaceChildren();
     host.append(el('h3','rating-title',c.mine?'// ТВОЁ НАБЛЮДЕНИЕ':'// НОВОЕ НАБЛЮДЕНИЕ'));
-    if(!c.viewer){
-      host.append(el('p','rating-message','Чтобы оставить публичную оценку, войди в киноархив в новой вкладке. Затем вернись сюда и обнови формуляр.'),cinemaLogin(),button('Обновить после входа',()=>load(c)));return;
-    }
-    if(!c.criteria || !c.reviews){
+    if(!c.criteria || (c.viewer && !c.reviews)){
       host.append(el('p','rating-message',c.reviewFault||c.criteriaFault?'Формуляр оценки сейчас недоступен.':'Загружаем критерии оценки…'));
       if(c.reviewFault||c.criteriaFault)host.append(button('Обновить наблюдения',()=>load(c)));
       return;
     }
-    const form=el('form','book-rating-form');form.noValidate=false;
-    const values=c.criteria.map((_,i)=>c.mine?.criteria[i]?.score??5);
+    const form=el('form','book-rating-form');
+    const guest=!c.viewer;
+    const saved=new Map((c.mine?.criteria||[]).filter(x=>mark(x.score)).map(x=>[x.name,x.score]));
+    const values=c.criteria.map(x=>saved.has(x.name)?saved.get(x.name):(c.mine?null:(c.preview?.get(x.key)??5)));
+    if(!guest)c.preview=null;
+    const legacy=c.mine && values.includes(null);
+    const intro=el('div','rubric-intro');
+    intro.append(el('span','rubric-index','LIT  /  10 + 1'),el('h4','','Протокол чтения'),
+      el('p','','Десять критериев составляют оценку книги. Общее впечатление запиши отдельно: в сумму оно не входит.'));
+    if(legacy)intro.append(el('p','legacy-note','Прежняя оценка: '+format.format(c.mine.totalScore)+' / 110. Она не изменится, пока ты не заполнишь новые строки и не подпишешь обновление.'));
+    if(guest)intro.append(el('p','guest-note','Попробуй шкалу без входа. Для публикации понадобится аккаунт.'));
+    form.append(intro);
     const totalBox=el('div','book-total'), total=el('output','book-score-value');
-    const max=el('span','','/ 110');
-    totalBox.append(el('span','','ТВОЙ ИТОГ'),total,max);
+    const sub=el('span','book-total-sub','/ 110');
+    totalBox.append(el('span','book-total-label',guest?'ПРОБНЫЙ ИТОГ':'ТВОЙ ИТОГ'),total,sub);
     const refresh=()=>{
       const v=calculate(values,c.criteria);
       total.textContent=v===null?'—':format.format(v);total.classList.toggle('gold',v!==null&&v>100);
+      totalBox.classList.toggle('gold',v!==null&&v>100);
+      totalBox.style.setProperty('--score-fill',((v||0)/110*100)+'%');
+      if(legacy){const missing=values.filter(x=>x===null).length;
+        sub.textContent=missing?'Отмечено '+(values.length-missing)+' из '+values.length:'∕ 110';}
     };
     c.criteria.forEach((c0,i)=>{
-      const label=el('label','criterion'), name=el('span','',c0.name);
-      const input=el('input');input.type='range';input.min='0';input.max='10';input.step='0.5';input.value=String(values[i]);
-      input.setAttribute('aria-label',c0.name);
-      const val=el('output','',format.format(values[i]));val.setAttribute('aria-hidden','true');
-      const weight=el('small','','×'+c0.multiplier);weight.title='Вес критерия: '+c0.multiplier;
-      input.oninput=()=>{values[i]=Number(input.value);val.textContent=format.format(values[i]);refresh();};
-      label.append(name,input,val,weight);form.append(label);
+      const independent=c0.multiplier===0;
+      const row=el('div','criterion'+(independent?' criterion-independent':''));
+      const label=el('label','criterion-cap');
+      const index=el('span','criterion-index',String(i+1).padStart(2,'0'));index.setAttribute('aria-hidden','true');
+      label.append(index,el('span','criterion-name',c0.name));
+      const control=el('div','criterion-control');
+      const input=el('input');input.type='range';input.min='0';input.max='10';input.step='0.5';input.value=String(values[i]??5);
+      input.id='book-criterion-'+c0.key;input.setAttribute('aria-label',c0.name);label.htmlFor=input.id;
+      const val=el('output','criterion-value',values[i]===null?'—':format.format(values[i]));val.setAttribute('aria-hidden','true');
+      const weight=el('small','criterion-weight',independent?'ВНЕ Σ':'×'+format.format(c0.multiplier));weight.title=independent?'Не входит в итог':'Вес критерия: '+format.format(c0.multiplier);
+      control.append(input,val,weight);row.append(label,control);
+      input.style.setProperty('--extent',((values[i]??0)*10)+'%');
+      let confirm=null;
+      function accept(){
+        values[i]=Number(input.value);val.textContent=format.format(values[i]);input.style.setProperty('--extent',values[i]*10+'%');
+        input.setAttribute('aria-valuetext',format.format(values[i])+' из 10');row.classList.remove('unmarked');
+        if(confirm){if(document.activeElement===confirm)input.focus({preventScroll:true});confirm.remove();confirm=null;}
+        if(guest)c.preview=new Map(c.criteria.map((x,j)=>[x.key,values[j]]));
+        refresh();
+      }
+      input.oninput=accept;
+      if(values[i]===null){
+        row.classList.add('unmarked');input.setAttribute('aria-valuetext','Не оценено. Выбери балл или оставь 5.');
+        confirm=button('Оставить 5',accept,'confirm-five');row.append(confirm);
+      }
+      if(independent)row.append(el('p','independent-note','Отдельная оценка. Не влияет на итог из 110.'));
+      form.append(row);
     });
     refresh();form.append(totalBox);
+    if(guest){
+      form.onsubmit=e=>e.preventDefault();
+      const access=el('div','rubric-access');access.append(el('p','rating-message','Чтобы подписать и опубликовать отзыв, войди в киноархив. Затем вернись в эту вкладку.'),cinemaLogin(),button('Обновить после входа',()=>load(c)));
+      form.append(access);host.append(form);return;
+    }
     const commentLabel=el('label'), comment=el('textarea');
     comment.rows=4;comment.maxLength=6000;comment.placeholder='Что сработало в книге, а что нет…';comment.value=c.mine?.comment||'';
     commentLabel.append(el('span','','Публичный комментарий · необязательно'),comment);
     const sealCheck=el('label','seal-consent'),check=el('input');check.type='checkbox';check.required=true;
-    sealCheck.append(check,el('span','','Заверить запись архивной печатью'));
+    const signature=el('span','rubric-signature');signature.append(el('b','','Подписать отзыв'),el('small','','Поставить личную архивную печать рядом с оценкой'));
+    sealCheck.append(check,signature);
     const controls=el('div','rating-actions'),save=el('button','cinema-btn cinema-btn--solid',c.mine?'Обновить оценку':'Опубликовать оценку');
     save.type='submit';controls.append(save);
     const feedback=el('p','rating-message');feedback.setAttribute('role','status');
@@ -185,7 +231,10 @@
     form.append(commentLabel,sealCheck,el('p','privacy','Оценку и этот комментарий увидят другие. Записи с личной полки не публикуются.'),controls,feedback);
     form.onsubmit=e=>{
       e.preventDefault();if(!check.checked)return;
-      const report=calculate(values,c.criteria);if(report===null)return;
+      const report=calculate(values,c.criteria);if(report===null){
+        feedback.textContent='Отметь каждый новый критерий перед публикацией.';
+        form.querySelector('.unmarked input')?.focus();return;
+      }
       const data={criteria:values.map(score=>({score})),comment:comment.value.trim(),sealAccepted:true};
       const route=c.mine?'/api/reviews/'+encodeURIComponent(c.mine._id):'/api/reviews';
       if(!c.mine){data.mediaType='book';data.exhibitId=c.id;}

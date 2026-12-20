@@ -252,15 +252,32 @@ const CRITERIA = {
     { name: 'Влияние на индустрию и Наследие',                   multiplier: 1.0 },
     { name: 'Общее впечатление',                                 multiplier: 0, independent: true }
   ],
+  // New writes use the full rubric; historical documents retain their stored rows, weights and total.
   music: [
-    { key: 'sound', name: 'Звук', multiplier: 40 },
-    { key: 'craft', name: 'Исполнение', multiplier: 35 },
-    { key: 'echo', name: 'Цельность альбома', multiplier: 25 }
+    { key: 'composition', name: 'Композиция и мелодика', multiplier: 1.3 },
+    { key: 'craft', name: 'Исполнение', multiplier: 1.3 },
+    { key: 'sound', name: 'Звук', multiplier: 1.2 },
+    { key: 'arrangement', name: 'Аранжировка', multiplier: 1.1 },
+    { key: 'rhythm', name: 'Ритм и динамика', multiplier: 1.1 },
+    { key: 'timbre', name: 'Тембры и фактура', multiplier: 1.0 },
+    { key: 'atmosphere', name: 'Атмосфера', multiplier: 1.0 },
+    { key: 'character', name: 'Авторский почерк', multiplier: 1.0 },
+    { key: 'echo', name: 'Цельность альбома', multiplier: 1.0 },
+    { key: 'resonance', name: 'Эмоциональный отклик', multiplier: 1.0 },
+    { key: 'impression', name: 'Общее впечатление', multiplier: 0, independent: true }
   ],
   book: [
-    { key: 'language', name: 'Язык', multiplier: 40 },
-    { key: 'structure', name: 'Композиция', multiplier: 35 },
-    { key: 'impact', name: 'Послевкусие', multiplier: 25 }
+    { key: 'language', name: 'Язык', multiplier: 1.3 },
+    { key: 'structure', name: 'Композиция', multiplier: 1.3 },
+    { key: 'depth', name: 'Глубина идей', multiplier: 1.2 },
+    { key: 'voice', name: 'Авторский голос', multiplier: 1.1 },
+    { key: 'development', name: 'Развитие замысла', multiplier: 1.1 },
+    { key: 'detail', name: 'Точность деталей', multiplier: 1.0 },
+    { key: 'rhythm', name: 'Ритм повествования', multiplier: 1.0 },
+    { key: 'atmosphere', name: 'Атмосфера', multiplier: 1.0 },
+    { key: 'originality', name: 'Самобытность', multiplier: 1.0 },
+    { key: 'impact', name: 'Послевкусие', multiplier: 1.0 },
+    { key: 'impression', name: 'Общее впечатление', multiplier: 0, independent: true }
   ]
 };
 
@@ -284,6 +301,9 @@ const EXHIBITS = {
   ])
 };
 const isExhibitType = type => type === 'music' || type === 'book';
+// Explain the change to clients that still have yesterday’s three-slider form open.
+const staleExhibitForm = (type, criteria) => isExhibitType(type) && Array.isArray(criteria) && criteria.length === 3;
+const refreshRatingMessage = 'Формуляр обновлён. Обновите страницу: теперь в нём 10 критериев и отдельное общее впечатление.';
 const validExhibitSteps = criteria => criteria.every(({ score }) => Number.isInteger(score * 2));
 const exhibitTitle = (type, id) => isExhibitType(type) ? EXHIBITS[type].get(id) : undefined;
 const legacyProfileType = type => type === 'game' ? 'game'
@@ -627,6 +647,7 @@ app.post('/api/reviews', auth, async (req, res) => {
     const tmdbId = typeof req.body.tmdbId === 'number' || typeof req.body.tmdbId === 'string' ? Number(req.body.tmdbId) : NaN;
     const entry = normalizeReview(req.body, typeof mediaType === 'string' && Object.hasOwn(CRITERIA, mediaType) ? CRITERIA[mediaType] : null);
     const validId = isExhibit ? typeof exhibitId === 'string' && exhibitTitle(mediaType, exhibitId) : Number.isSafeInteger(tmdbId) && tmdbId > 0;
+    if (validId && staleExhibitForm(mediaType, req.body.criteria)) return res.status(400).json({ error: refreshRatingMessage });
     if (!validId || !entry)
       return res.status(400).json({ error: 'Проверьте материал, оценки и длину комментария (до 6000 символов)' });
     if (isExhibit && !validExhibitSteps(entry.criteria))
@@ -658,6 +679,7 @@ app.put('/api/reviews/:id', auth, async (req, res) => {
     if (!review) return res.status(404).json({ error: 'Не найдено' });
 
     if (!signedBody(req.body)) return res.status(400).json({ error: 'Заверьте запись архивной печатью' });
+    if (staleExhibitForm(review.mediaType, req.body.criteria)) return res.status(400).json({ error: refreshRatingMessage });
     const entry = normalizeReview(req.body, CRITERIA[review.mediaType]);
     if (!entry) return res.status(400).json({ error: 'Проверьте оценки и длину комментария (до 6000 символов)' });
     if (isExhibitType(review.mediaType) && !validExhibitSteps(entry.criteria))
