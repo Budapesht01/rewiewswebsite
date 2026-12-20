@@ -71,7 +71,32 @@
     const row=document.getElementById(id);if(!row)return false;
     row.open=true;if(focus){setHash(id);row.querySelector('summary').focus({preventScroll:true});row.scrollIntoView();}return true;
   }
+  // The study table never writes a sample into the private journal.
+  const examples={
+    route:{question:'Почему обратный путь кажется короче?',observation:'От станции до дома я словно дохожу быстрее, чем от дома до станции.',evidence:'В понедельник записал время: туда 18 минут, обратно 19. Разница в ощущении, а не в темпе.',reflection:'Возможно, дело в ожидании поезда. В следующий раз проверю на том же маршруте без расписания.'},
+    sound:{question:'Почему на одной записи голос звучит ближе?',observation:'На кухонной записи мне слышен не только голос, но и сам момент разговора.',evidence:'В паузе под словами остался стук ложки. В студийной версии той же фразы слышно только дыхание.',reflection:'Может быть, близость создаёт не громкость, а знакомый фон. Послушаю ещё раз с одинаковой громкостью.'}
+  };
+  let benchEntries=null,benchBlocked=null;
+  function renderBench(){
+    if(benchEntries===entries&&benchBlocked===blocked){readBench();return;}
+    benchEntries=entries;benchBlocked=blocked;
+    const select=$('#bench-source'),v=select.value||'route';
+    const old=select.querySelector('optgroup');if(old)old.remove();
+    if(!blocked&&entries.length){const group=make('optgroup');group.label='Мои листы на этом устройстве';for(const e of [...entries].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))){group.append(new Option(e.question,e.id));}select.append(group);}
+    if([...select.options].some(o=>o.value===v))select.value=v;else select.value='route';
+    readBench();
+  }
+  function readBench(){
+    const v=$('#bench-source').value;
+    const my=entries.find(e=>e.id===v);const e=my||examples[v]||examples.route;
+    $('#case-open').hidden=!my;$('#case-source').textContent=my?'ЛИЧНЫЙ ЛИСТ · '+datestr(my):'ОБРАЗЕЦ МЕТОДА · НЕ ИЗ ЛИЧНОГО ЖУРНАЛА';
+    for(const k of ['question','observation','evidence','reflection'])$('#case-'+k).textContent=e[k]||'Пока не записано.';
+  }
+  $('#bench-source').addEventListener('change',readBench);
+  $('#case-open').addEventListener('click',()=>{const id=$('#bench-source').value;if(!entries.some(e=>e.id===id))return;$('#look-for').value='';$('#choose-status').value='all';render();openLeaf(id);});
+
   function render(){
+    renderBench();
     const host=$('#leaves'), priorOpen=new Set([...host.querySelectorAll('details[open]')].map(n=>n.id));host.replaceChildren();
     const arr=find(entries,$('#look-for').value,$('#choose-status').value);$('#tools').hidden=!entries.length;
     $('#export').hidden=!entries.length;$('#count').textContent=blocked?'':('Листы: '+arr.length+' / '+entries.length);

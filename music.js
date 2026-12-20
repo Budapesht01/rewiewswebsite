@@ -418,7 +418,11 @@ function unmountDossier({restore=true}={}){
  for(const dialog of [reveal,deletePublic,editor])if(dialog.open)dialog.close();
  publicRemoval=null;detail.hidden=true;get('dossier-hero').replaceChildren();get('music-rate').replaceChildren();get('music-reports').replaceChildren();
  get('shelves').hidden=false;$('.hero').hidden=false;
- if(restore){window.scrollTo({top:backScroll,behavior:'instant'});(backFocus?.isConnected?backFocus:get('catalog-tab')).focus({preventScroll:true})}
+ if(restore){
+  const opener=backFocus?.isConnected?backFocus:get('catalog-tab'),y=backScroll;
+  // Fragment navigation restores focus after popstate. Restore the exhibit's trigger last.
+  requestAnimationFrame(()=>{if(!dossier&&opener.isConnected){window.scrollTo({top:y,behavior:'instant'});opener.focus({preventScroll:true})}});
+ }
  backFocus=null;backScroll=0;
 }
 function exitAlbum(){
@@ -476,5 +480,27 @@ for(const [t,fn] of [[search,'input'],[genre,'change'],[order,'change']])t.addEv
 get('catalog-tab').onclick=()=>select('catalog');get('journal-tab').onclick=()=>select('journal');get('new-entry').onclick=()=>openEditor();get('custom-empty').onclick=()=>openEditor();get('clear').onclick=()=>{search.value='';genre.value='';order.value='shelf';draw();search.focus()};
 for(const d of [editor,ask,reveal,deletePublic]){for(const b of d.querySelectorAll('.close,.close-action'))b.addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
 for(const name of ['rated','sound','craft','echo'])form.elements[name].addEventListener('input',updateScore);
+// Programmes lead to the very same public dossiers as the numbered shelf.
+const sessions=[
+ {name:'Пульс',albums:[['kiasmos','Удержи ровный шаг — и услышь первый сдвиг.'],['donuts','Проследи за ударом на стыке двух фраз.'],['shadow-work','Отдели один инструмент от общего движения.']]},
+ {name:'Воздух',albums:[['esja','Оставь время последней ноте затихнуть.'],['black-sands','Найди звук, который прячется за передним планом.'],['crush','Сравни, какой звук кажется близким, а какой — далёким.']]},
+ {name:'Голос',albums:[['pastel-blues','Послушай паузу перед следующей фразой.'],['in-rainbows','Переведи внимание с голоса на бас и обратно.'],['every-day','Заметь, когда голос становится ещё одним инструментом.']]}
+];
+function renderProgram(i,announce=false){
+ const ses=sessions[i],cards=ses.albums.map(([id,cue],n)=>{
+  const x=byId(id),open=btn('',()=>showDetail(x,open),'session-card'),image=art(x,false);
+  image.append(node('span','session-sigil',code(x)),node('span','session-side','SIDE '+['A','B','C'][n]));
+  const label=node('span','session-label');label.append(node('small','',x.artist+'  /  '+x.year),node('strong','',x.title));
+  const trace=node('span','session-trace');trace.append(node('b','','↗︎'),node('span','',cue));
+  open.append(image,label,trace);open.setAttribute('aria-label',x.artist+' — '+x.title+'. '+cue+' Открыть досье');return open;
+ });
+ get('program-wall').replaceChildren(...cards);
+ document.querySelectorAll('[data-program]').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+ if(announce)get('program-change').textContent='Сеанс «'+ses.name+'»: '+ses.albums.map(([id])=>byId(id).artist).join(', ')+'.';
+}
+document.querySelectorAll('[data-program]').forEach(b=>b.addEventListener('click',()=>renderProgram(Number(b.dataset.program),true)));
+document.querySelectorAll('.stage-links a').forEach(a=>a.addEventListener('click',()=>select('catalog')));
+get('open-first-disc').addEventListener('click',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();showDetail(byId('pastel-blues'),e.currentTarget)}});
+renderProgram(0);
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});draw();refresh();routeAlbum();
 })();

@@ -259,10 +259,82 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
 }
 </style>
 <link rel="stylesheet" href="responsive.css"/>
+<style>
+/* Cabinet of marks: one screen for the exhibit, then the working archive. */
+.rating-hall {--hall-gutter:clamp(18px,4vw,70px);--cab-line:#46453f;}
+.rating-hall #topbar{padding:9px var(--hall-gutter);min-height:60px;}
+.rating-hall .archive-state,.rating-hall #archive-root{max-width:none;width:100%;margin:0;padding:0;}
+.rating-hall .hall-stage{isolation:isolate;position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-content:center;align-items:center;gap:clamp(20px,4.4vw,82px);padding:clamp(46px,8vh,115px) var(--hall-gutter) clamp(55px,10vh,140px);min-height:calc(100svh - 62px);overflow:clip;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 87% 48%,#24221c75,transparent 58%),#080808;}
+.hall-stage:after {content:"";position:absolute;inset:auto var(--hall-gutter) 18px;height:7px;pointer-events:none;border-bottom:1px solid #383733;background:repeating-linear-gradient(90deg,transparent 0 23px,#33322e 23px 24px) left bottom / 100% 4px no-repeat;}
+.rating-hall .hall-stage .archive-label{color:#aba79d;margin:0 0 22px;letter-spacing:.22em;}
+.rating-hall .hall-stage .hall-heading,.rating-hall .hall-stage h1.archive-title{color:#f2f2ef;font:400 clamp(70px,8.8vw,150px)/.91 'Bebas Neue','Arial Narrow','Liberation Sans Narrow',sans-serif;letter-spacing:-.02em;text-transform:uppercase;max-width:9ch;overflow-wrap:normal;word-break:normal;margin:0;}
+.rating-hall .hall-stage h1.archive-title em{color:#aaa59a;}
+.rating-hall .hall-stage .state-copy,.rating-hall .hall-stage .archive-sub{max-width:40ch;margin:25px 0 21px;color:#c1bfb6;font:400 clamp(15px,1.35vw,19px)/1.53 'DM Sans',system-ui,sans-serif;letter-spacing:normal;}
+.rating-hall .hall-stage .state-actions{gap:9px 16px;}
+.rating-hall .ghost-inline,.rating-hall .gate-index a,.rating-hall .museum-return a{display:inline-flex;align-items:center;color:#c0beb5;text-decoration:none;min-height:44px;font:400 11px/1.5 'DM Mono',monospace;letter-spacing:.04em;}
+.rating-hall .ghost-inline:hover,.rating-hall .gate-index a:hover,.rating-hall .museum-return a:hover{color:white;text-decoration:underline;text-underline-offset:.42em}
+.rating-hall .cabinet-art{display:block;width:100%;margin:0;min-width:0;}
+.cabinet-art svg{display:block;width:100%;height:auto;}
+.rating-hall .cabinet-art figcaption,.rating-hall .diagram-key{display:flex;justify-content:space-between;border-top:1px solid var(--cab-line);padding-block:12px;gap:8px;color:#aaa69b;font:10px/1.4 'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;}
+.rating-hall .gate-index{display:flex;gap:12px 30px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:6px var(--hall-gutter);}
+.rating-hall .archive-section,.rating-hall .gate-lab,.rating-hall .museum-return{padding:clamp(52px,8vw,118px) var(--hall-gutter);scroll-margin-top:65px;}
+.rating-hall .archive-section .section-title,.rating-hall .gate-lab h2,.rating-hall .museum-return h2{color:#eeede7;font:400 clamp(38px,5.3vw,87px)/1 'Bebas Neue','Arial Narrow','Liberation Sans Narrow',sans-serif;letter-spacing:-.015em;margin-block:10px 24px;overflow-wrap:anywhere;}
+.rating-hall .gate-lab{border-bottom:1px solid var(--line);}
+.guide-split{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,6.5vw,120px);align-items:start;}
+.guide-intro{max-width:37ch;color:#aeada5;line-height:1.55;font-size:16px;}
+.guide-buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:24px;}
+.guide-buttons button{font:11px/1.4 'DM Mono',monospace;letter-spacing:.06em;color:#d6d3ca;border:1px solid #524f48;background:none;min-height:44px;padding:8px 13px;cursor:pointer;}
+.guide-buttons button[aria-pressed="true"]{color:#0a0a09;background:#e4e0d4;border-color:#e4e0d4;}
+.rating-hall .guide-panel{padding:clamp(16px,3vw,40px);border:1px solid #48453b;min-height:205px;background:linear-gradient(115deg,#171714,#111);color:#e0dcd1;}
+.rating-hall .guide-panel[hidden]{display:none}
+.guide-id{font:10px/1.6 'DM Mono',monospace;letter-spacing:.14em;color:#a6a296;text-transform:uppercase;}
+.guide-panel h3{margin:18px 0 9px;font:400 clamp(28px,3.8vw,56px)/1.08 'Bebas Neue','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:-.02em;}
+.guide-panel p:not(.guide-id){color:#c1bfb5;font-size:15px;line-height:1.55;max-width:45ch;}
+.rating-hall .museum-return{border-bottom:1px solid var(--line);}
+.rating-hall .return-aisle{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--cab-line);}
+.rating-hall .return-aisle a{padding:18px 14px;min-height:72px;border-bottom:1px solid var(--cab-line);justify-content:space-between;gap:12px;font-size:14px;}
+.return-aisle a+a{border-left:1px solid var(--cab-line);}
+.rating-hall .return-aisle small{color:#a7a399;font:10px/1.4 'DM Mono',monospace;}
+.rating-hall .year-pill{background:none;color:#b9b7ae;min-height:44px;}
+.rating-hall .year-pill.active{color:#080808;background:var(--white);}
+.rating-hall .archive-hero .archive-sub{margin:14px 0;}
+.rating-hall .archive-section .section-head{margin-bottom:20px;}
+.rating-hall .archive-section .section-title{margin-bottom:3px;}
+.hall-feature-note{font:10px/1.5 'DM Mono',monospace;letter-spacing:.07em;color:#b9b7ae;margin-top:5px;}
+.rating-hall :where(button,a,summary):focus-visible{outline:2px solid #f1ecda;outline-offset:3px;}
+@media(max-width:740px){
+ .rating-hall .hall-stage{grid-template-columns:1fr;gap:16px;padding:clamp(34px,6vh,60px) var(--hall-gutter) 38px;min-height:calc(100svh - 62px);}
+ .rating-hall .hall-stage .hall-heading,.rating-hall .hall-stage h1.archive-title{font-size:clamp(52px,13vw,96px);max-width:9ch;}
+ .rating-hall .hall-stage .archive-label{margin-bottom:14px;letter-spacing:.12em;}
+ .rating-hall .hall-stage .state-copy{margin:16px 0;}
+ .rating-hall .cabinet-art{max-width:460px;margin:0 auto;}
+ .cabinet-art svg{height:clamp(135px,24svh,240px);}
+ .rating-hall .cabinet-art figcaption{font-size:9px;padding-block:6px;}
+ .guide-split{grid-template-columns:minmax(0,1fr);}
+ .rating-hall .return-aisle{grid-template-columns:1fr;}
+ .return-aisle a+a{border-left:0;}
+ .rating-hall .return-aisle a{min-height:54px;padding-inline:0;}
+ .rating-hall .archive-section .section-head{align-items:flex-start;}
+ .rating-hall .state-actions .btn-solid{padding-inline:13px;}
+}
+@media(min-width:741px) and (max-width:980px){.rating-hall .hall-stage .hall-heading{font-size:clamp(56px,8.5vw,82px);}}
+@media(prefers-reduced-motion:reduce){.rating-hall{scroll-behavior:auto}.rating-hall *, .rating-hall *:before,.rating-hall *:after{scroll-behavior:auto!important;}}
+</style>
+<link rel="stylesheet" href="museum-scale.css"/>
 </head>
-<body>
+<body class="scale-wing rating-hall">
 
-<canvas id="vhs-rewind-canvas"></canvas>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs>
+ <linearGradient id="drawer" x2="0.08" y2="1"><stop stop-color="#494841"/><stop offset=".04" stop-color="#393831"/><stop offset=".25" stop-color="#25251f"/><stop offset=".96" stop-color="#161714"/><stop offset="1" stop-color="#535047"/></linearGradient>
+ <linearGradient id="case" x2=".95" y2="1"><stop stop-color="#626157"/><stop offset=".19" stop-color="#23241f"/><stop offset=".78" stop-color="#11120f"/><stop offset="1" stop-color="#4c4a41"/></linearGradient>
+ <linearGradient id="pull" x2=".05" y2="1"><stop stop-color="#e0d8c6"/><stop offset=".24" stop-color="#90897a"/><stop offset=".4" stop-color="#35342e"/><stop offset=".78" stop-color="#1b1b19"/><stop offset="1" stop-color="#8f8878"/></linearGradient>
+ <pattern id="grid-cab" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" fill="none" stroke="#525046" stroke-width=".5" opacity=".42"/></pattern>
+ <g id="cab-drawer"><rect x="1" y="1" rx="1" width="130" height="66" fill="url(#drawer)" stroke="#57564c" stroke-width=".8"/><rect x="34" y="10" width="63" height="24" rx="2" fill="#141410" stroke="#8f8b79"/><rect x="39" y="14" width="53" height="16" fill="#c6bfaa"/><path d="M45 41h41l4 5-7 12H49l-8-12z" fill="#0c0c0a"/><path d="M42 43h48l-4 9H46z" fill="url(#pull)" stroke="#777469" stroke-width=".8"/><circle cx="7" cy="8" r="1" fill="#817c6b"/><circle cx="125" cy="61" r="1" fill="#817c6b"/></g>
+ <symbol id="cabinet-artwork" viewBox="0 0 620 405"><rect x="5" y="6" width="610" height="392" fill="url(#grid-cab)"/>
+ <g fill="none" stroke="#625f53" stroke-width="1"><path d="M0 24V3h24m572 0h21v21M2 380v21h21m573 0h21v-21"/><path d="M40 340h540" stroke-dasharray="3 7"/></g>
+ <g transform="translate(48 72) skewY(-5)"><path d="m0 0 48-15h436L436 0z" fill="#5a594f" stroke="#6b695c"/><path d="m436 0 48-15v231l-48 21z" fill="#191a16" stroke="#535347"/><rect width="436" height="237" fill="url(#case)" stroke="#666457"/><g transform="translate(15 14)"><g transform="translate(0 0)"><use href="#cab-drawer"/><text x="66" y="26" text-anchor="middle" fill="#34332d" font-size="10" font-family="monospace" letter-spacing="2">A · 01</text></g><g transform="translate(138 0)"><use href="#cab-drawer"/><text x="66" y="26" text-anchor="middle" fill="#34332d" font-size="10" font-family="monospace" letter-spacing="2">A · 02</text></g><g transform="translate(276 0)"><use href="#cab-drawer"/><text x="66" y="26" text-anchor="middle" fill="#34332d" font-size="10" font-family="monospace" letter-spacing="2">A · 03</text></g><g transform="translate(0 71)"><use href="#cab-drawer"/><text x="66" y="26" text-anchor="middle" fill="#34332d" font-size="10" font-family="monospace" letter-spacing="2">B · 01</text></g><g transform="translate(138 71)"><use href="#cab-drawer"/><text x="66" y="26" text-anchor="middle" fill="#34332d" font-size="10" font-family="monospace" letter-spacing="2">B · 02</text></g><g transform="translate(276 71)"><use href="#cab-drawer"/><text x="66" y="26" text-anchor="middle" fill="#34332d" font-size="10" font-family="monospace" letter-spacing="2">B · 03</text></g><g transform="translate(0 142)"><use href="#cab-drawer"/><text x="66" y="26" text-anchor="middle" fill="#34332d" font-size="10" font-family="monospace" letter-spacing="2">C · 01</text></g><g transform="translate(138 142)"><use href="#cab-drawer"/><text x="66" y="26" text-anchor="middle" fill="#34332d" font-size="10" font-family="monospace" letter-spacing="2">C · 02</text></g><g transform="translate(276 142)"><use href="#cab-drawer"/><text x="66" y="26" text-anchor="middle" fill="#34332d" font-size="10" font-family="monospace" letter-spacing="2">C · 03</text></g></g></g><path d="m460 286 35 41h86" fill="none" stroke="#a29c88"/><text x="506" y="320" fill="#b9b4a0" font-family="monospace" font-size="10" letter-spacing="1.5">FIG. A</text><g fill="#898579" font-family="monospace" font-size="10" letter-spacing="2"><text x="14" y="390">CABINET / SECTION</text><text x="575" y="390">A–C</text></g></symbol>
+</defs></svg>
+<canvas id="vhs-rewind-canvas" aria-hidden="true"></canvas>
 <div id="loading-screen">
   <div class="loading-text">// открываю архив</div>
   <div class="loading-bar"></div>
@@ -275,20 +347,19 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   </div>
 </nav>
 
-<div id="archive-root" style="display:none">
+<main id="archive-root" class="scale-frame" style="display:none">
 
   <!-- HERO -->
-  <div class="archive-hero">
-    <div class="archive-label">// личная коллекция — <span id="hero-username">@user</span></div>
-    <div class="archive-title" id="archive-title" tabindex="-1">ТВОЙ<br/><em>АРХИВ</em></div>
-    <div class="archive-sub" id="hero-sub">Загрузка...</div>
-    <div class="year-selector" id="year-selector"></div>
-  </div>
-
+  <section class="archive-hero hall-stage scale-hero" aria-labelledby="archive-title"><div>
+    <p class="archive-label scale-kicker">// Личная картотека · <span id="hero-username">профиль</span></p>
+    <h1 class="archive-title scale-hero-title" id="archive-title" tabindex="-1">ТВОЙ<br><em>АРХИВ</em></h1>
+    <p class="archive-sub scale-deck" id="hero-sub">Загрузка…</p>
+    <div class="year-selector" id="year-selector" aria-label="Период"></div></div><figure class="cabinet-art"><svg viewBox="0 0 620 405" role="img" aria-label="Архивная картотека: девять металлических ящиков с бумажными этикетками"><use href="#cabinet-artwork"/></svg><figcaption><span>Картотека · разрез A</span><span>Инвентарный чертёж</span></figcaption></figure></section>
+  <nav class="gate-index" aria-label="Разделы полки"><a href="#collection">01 / Коллекция</a><a href="#year-book">02 / Итоги года</a><a href="#journal-cut">03 / Хронология</a></nav>
   <!-- ПОЛКА -->
-  <div class="archive-section">
+  <div id="collection" class="archive-section scale-band">
     <div class="section-head" style="margin-bottom:20px;">
-      <div><div class="section-label">// полка</div><div class="section-title">КОЛЛЕКЦИЯ</div></div>
+      <div><div class="section-label">// полка</div><div class="section-title scale-section-title">КОЛЛЕКЦИЯ</div></div>
       <div class="shelf-stats" id="shelf-stats"></div>
     </div>
     <div class="spine-shelf-wrap">
@@ -300,7 +371,7 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   <!-- ПОСТЕР ГОДА -->
   <div class="archive-section">
     <div class="section-head">
-      <div><div class="section-label">// годовой артефакт</div><div class="section-title">ПОСТЕР ГОДА</div></div>
+      <div><div class="section-label">// годовой артефакт</div><div class="section-title scale-section-title">ПОСТЕР ГОДА</div></div>
     </div>
     <div class="poster-collage-wrap">
       <div class="poster-collage-canvas-wrap">
@@ -318,9 +389,9 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   </div>
 
   <!-- ИТОГИ ГОДА -->
-  <div class="archive-section">
+  <div id="year-book" class="archive-section scale-band">
     <div class="section-head">
-      <div><div class="section-label">// для stories</div><div class="section-title">ИТОГИ ГОДА</div></div>
+      <div><div class="section-label">// для stories</div><div class="section-title scale-section-title">ИТОГИ ГОДА</div></div>
     </div>
     <div class="wrapped-section">
       <div class="wrapped-canvas-wrap">
@@ -344,7 +415,7 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   <!-- ЖАНРЫ -->
   <div class="archive-section" style="padding-top:36px;padding-bottom:36px;">
     <div class="section-head" style="margin-bottom:24px;">
-      <div><div class="section-label">// распределение</div><div class="section-title">ЖАНРЫ</div></div>
+      <div><div class="section-label">// распределение</div><div class="section-title scale-section-title">ЖАНРЫ</div></div>
     </div>
     <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;">
       <div class="genre-bars-column">
@@ -360,7 +431,7 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   <!-- ГРАФИК -->
   <div class="archive-section">
     <div class="section-head">
-      <div><div class="section-label">// динамика</div><div class="section-title">СРЕДНЯЯ ОЦЕНКА ПО ГОДАМ</div></div>
+      <div><div class="section-label">// динамика</div><div class="section-title scale-section-title">СРЕДНЯЯ ОЦЕНКА ПО ГОДАМ</div></div>
     </div>
     <div class="score-chart-wrap"><canvas id="score-chart" width="800" height="240"></canvas></div>
   </div>
@@ -368,7 +439,7 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   <!-- РЕЖИССЁРЫ -->
   <div class="archive-section">
     <div class="section-head">
-      <div><div class="section-label">// авторы</div><div class="section-title">ТОП РЕЖИССЁРОВ</div></div>
+      <div><div class="section-label">// авторы</div><div class="section-title scale-section-title">ТОП РЕЖИССЁРОВ</div></div>
     </div>
     <div class="director-grid" id="director-grid"></div>
   </div>
@@ -376,15 +447,15 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   <!-- РЕКОМЕНДАЦИИ -->
   <div class="archive-section">
     <div class="section-head">
-      <div><div class="section-label">// на основе твоего вкуса</div><div class="section-title">СМОТРЕТЬ ДАЛЬШЕ</div></div>
+      <div><div class="section-label">// на основе твоего вкуса</div><div class="section-title scale-section-title">СМОТРЕТЬ ДАЛЬШЕ</div></div>
     </div>
     <div class="reco-grid" id="reco-grid"><div style="color:var(--dim);font-family:DM Mono,monospace;font-size:11px">Загрузка...</div></div>
   </div>
 
   <!-- ХРОНОЛОГИЯ -->
-  <div class="archive-section">
+  <div id="journal-cut" class="archive-section scale-band">
     <div class="section-head">
-      <div><div class="section-label">// лента событий</div><div class="section-title">ХРОНОЛОГИЯ</div></div>
+      <div><div class="section-label">// лента событий</div><div class="section-title scale-section-title">ХРОНОЛОГИЯ</div></div>
     </div>
     <div class="timeline" id="timeline"></div>
   </div>
@@ -392,24 +463,36 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
   <!-- ИНСАЙТЫ -->
   <div class="archive-section" style="border-bottom:none">
     <div class="section-head">
-      <div><div class="section-label">// наблюдения</div><div class="section-title">ИНСАЙТЫ</div></div>
+      <div><div class="section-label">// наблюдения</div><div class="section-title scale-section-title">ИНСАЙТЫ</div></div>
     </div>
     <div class="insights-grid" id="insights-grid"></div>
   </div>
 
-</div>
-
-<main class="archive-state" id="archive-state" aria-labelledby="archive-state-title" hidden>
-  <div class="archive-label">// Личная коллекция · RATED</div>
-  <div aria-live="polite">
-    <h1 id="archive-state-title" tabindex="-1">Архив оценок</h1>
-    <p class="state-copy" id="archive-state-copy"></p>
-  </div>
-  <div class="state-actions">
-    <a class="btn-solid" id="archive-action" href="cinema.html?from=archive">Войти в архив</a>
-    <button class="btn-solid" type="button" id="archive-retry" hidden>Повторить загрузку</button>
-    <a class="btn-ghost" href="cultural-wing.html">В культурное крыло ↗</a>
-  </div>
+</main>
+<main class="archive-state scale-frame" id="archive-state" aria-labelledby="archive-state-title" hidden>
+  <section class="hall-stage scale-hero"><div>
+   <p class="archive-label scale-kicker">// Картотека · RATED · A / 01</p>
+   <div aria-live="polite"><h1 class="hall-heading scale-hero-title" id="archive-state-title" tabindex="-1">Архив оценок</h1>
+   <p class="state-copy scale-deck" id="archive-state-copy"></p></div>
+   <div class="state-actions"><a class="btn-solid" id="archive-action" href="cinema.html?from=archive">Войти в архив</a>
+   <button class="btn-solid" type="button" id="archive-retry" hidden>Повторить загрузку</button>
+   <a class="ghost-inline" href="#archive-guide">Посмотреть устройство ↓</a></div>
+  </div><figure class="cabinet-art"><svg viewBox="0 0 620 405" role="img" aria-label="Архивная картотека: девять металлических ящиков с бумажными этикетками"><use href="#cabinet-artwork"/></svg><figcaption><span>Картотека · разрез A</span><span>Инвентарный чертёж</span></figcaption></figure></section>
+  <section class="gate-lab scale-band" id="archive-guide" aria-labelledby="guide-title">
+   <p class="section-label scale-kicker">01 &nbsp; / &nbsp; СМОТРОВОЙ СТОЛ</p>
+   <div class="guide-split"><div><h2 class="scale-section-title" id="guide-title">Внутри архива</h2>
+   <p class="guide-intro">Одна запись занимает место на полке, остаётся в хронологии и входит в итоги года. Переключи вид, чтобы рассмотреть принцип.</p>
+   <div class="guide-buttons" role="group" aria-label="Вид образца">
+   <button type="button" data-guide="shelf" aria-pressed="true" aria-controls="spec-shelf">Полка</button>
+   <button type="button" data-guide="timeline" aria-pressed="false" aria-controls="spec-timeline">Хронология</button>
+   <button type="button" data-guide="year" aria-pressed="false" aria-controls="spec-year">Год</button></div></div>
+   <div aria-live="polite"><article class="guide-panel" id="spec-shelf"><p class="guide-id">Образец формы · 01 / 03</p><h3>Корешок</h3>
+   <p>На корешке видны название и твоя оценка. Когда полка заполнится, по корешку можно перейти к произведению.</p></article>
+   <article class="guide-panel" id="spec-timeline" hidden><p class="guide-id">Образец формы · 02 / 03</p><h3>Хронология</h3><p>Месяц за месяцем здесь собираются твои оценки. Это даты записей, а не даты выхода фильма или игры.</p></article>
+   <article class="guide-panel" id="spec-year" hidden><p class="guide-id">Образец формы · 03 / 03</p><h3>Годовой отпечаток</h3><p>Оценки за выбранный год превращаются в постер. Его можно скачать как изображение и оставить себе.</p></article></div></div>
+  </section>
+  <nav class="museum-return scale-band" aria-label="Дальше по музею"><p class="section-label scale-kicker">02 &nbsp; / &nbsp; СМЕЖНЫЕ ЗАЛЫ</p><h2 class="scale-section-title">Куда дальше</h2>
+  <div class="return-aisle"><a href="cinema.html"><span>Киноархив</span><small>01 ↗</small></a><a href="game.html"><span>Архив игр</span><small>02 ↗</small></a><a href="cultural-wing.html"><span>Культурное крыло</span><small>↗</small></a></div></nav>
 </main>
 <noscript>
   <style>#loading-screen{display:none;}</style>
@@ -521,6 +604,15 @@ function showArchiveState(key,restoreFocus){
   el.hidden = false;
   if (restoreFocus) document.getElementById('archive-state-title').focus();
 }
+document.querySelectorAll('[data-guide]').forEach(function(button){
+  button.addEventListener('click',function(){
+    document.querySelectorAll('[data-guide]').forEach(function(other){
+      var active=button===other;
+      other.setAttribute('aria-pressed',String(active));
+      document.getElementById(other.getAttribute('aria-controls')).hidden=!active;
+    });
+  });
+});
 function loadArchive(restoreFocus){
   if (!token) { showArchiveState('guest',restoreFocus); return; }
   document.getElementById('archive-state').hidden = true;
@@ -548,8 +640,8 @@ function buildYearSelector(){
   archiveData.forEach(function(r){var y=new Date(r.createdAt).getFullYear();years[y]=(years[y]||0)+1;});
   var sy=Object.keys(years).sort(function(a,b){return b-a;});
   var el=document.getElementById('year-selector');
-  var h='<div class="year-pill active" data-year="all" onclick="selectYear(\'all\')">ВСЁ ВРЕМЯ <span class="pill-count">'+archiveData.length+'</span></div>';
-  sy.forEach(function(y){h+='<div class="year-pill" data-year="'+y+'" onclick="selectYear(\''+y+'\')">'+y+' <span class="pill-count">'+years[y]+'</span></div>';});
+  var h='<button type="button" class="year-pill active" data-year="all" onclick="selectYear(\'all\')">ВСЁ ВРЕМЯ <span class="pill-count">'+archiveData.length+'</span></button>';
+  sy.forEach(function(y){h+='<button type="button" class="year-pill" data-year="'+y+'" onclick="selectYear(\''+y+'\')">'+y+' <span class="pill-count">'+years[y]+'</span></button>';});
   el.innerHTML=h;
 
   // Итоги года — отдельный список

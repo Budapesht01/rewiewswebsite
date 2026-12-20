@@ -85,3 +85,4 @@ dialog.book-dossier {
   .turning .leaf-turn{display:none}
   .book-score-reveal>div{animation:none}
 }
+@media(min-width:850px){.reading-floor .dossier-hero{grid-template-columns:minmax(0,clamp(240px,25vw,390px)) minmax(0,1fr);padding-block:clamp(35px,5vw,85px)}.reading-floor .dossier-cover{max-width:none}.reading-floor .dossier-cover svg{max-height:none}}

@@ -204,6 +204,9 @@
     by('selection').textContent = count ? 'Выбрано: '+count+' из '+ALLOW.length : 'Разделы не выбраны';
     // Mirror only checkbox state into the packing diagram. No storage is read here.
     const chosen = new Set(toggles.filter(c=>c.checked).map(c=>c.value));
+    by('marked-count').textContent = String(chosen.size).padStart(2,'0')+' / '+String(ALLOW.length).padStart(2,'0');
+    by('dispatch-chosen').textContent = chosen.size ? [...chosen].map(k=>SCOPE[k].label).join(' · ') : 'Фонды пока не выбраны';
+    by('format-help').textContent = choices.find(c=>c.checked)?.value === 'html' ? 'Открой скачанный HTML без интернета. Его можно читать или распечатать из меню браузера.' : 'JSON хранит поля записей отдельно: даты, заголовки, оценки и текст.';
     document.querySelectorAll('[data-packet]').forEach(p=>p.toggleAttribute('data-selected',chosen.has(p.dataset.packet)));
     const guide = by('packing-guide');
     if (guide) guide.hidden = false;

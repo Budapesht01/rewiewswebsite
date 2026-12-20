@@ -27,14 +27,73 @@
 .research .protocol-readout{min-height:3em;margin-top:8px;color:var(--soft);font:11px/1.5 var(--mono)}
 @media(max-width:680px){.research .station .rail{min-height:56px}.research .research-plate{width:min(100%,290px);justify-self:start}}
 @media(max-width:370px){.research .cinema-wordmark{font-size:23px}.research .rail-link{font-size:10px}.research .page-title.cinema-title{font-size:clamp(46px,16vw,58px)}}
+.research-large.scale-wing .room-page.scale-frame{width:100%;max-width:none;padding:0;margin:0}
+.research-large .room-page>.wing-hero.scale-hero{position:relative;min-height:calc(100svh - 60px);width:100%;margin:0;padding:clamp(60px,8vw,145px) var(--film-gutter);gap:clamp(30px,7vw,125px);grid-template-columns:minmax(0,1fr) minmax(0,.92fr);background:radial-gradient(ellipse at 83% 44%,#1c1d1b,transparent 56%),#080808;border-bottom:1px solid #383936}
+.research-large .wing-hero .page-title.scale-hero-title{font:400 clamp(65px,11vw,181px)/.90 var(--display);letter-spacing:-.04em;margin:28px 0 24px}
+.research-large .hero-intro.scale-deck{max-width:39ch;color:#aeaea9}
+.research-large .research-plate{width:100%;max-width:720px;justify-self:stretch}
+.research-large .research-plate svg{background:radial-gradient(ellipse at center,#252622,transparent 75%);margin:10px auto 0}
+.research-large .protocol-dials button{font-size:13px;letter-spacing:.13em}
+.research-large .protocol-readout{font-size:12px}
+.research-nav{display:flex;align-items:center;gap:clamp(16px,5vw,76px);border-bottom:1px solid #363636;padding-inline:var(--film-gutter)}
+.research-nav a{min-height:52px;display:inline-flex;align-items:center;gap:10px;font:400 12px/1.3 var(--mono)}
+.research-nav a span{font-size:10px;color:#a6a6a2}
+.research-large .room-page>.scale-band,.research-large .room-page>.wayfinding,.research-large .room-page>noscript .notice{padding:clamp(54px,7.5vw,132px) var(--film-gutter);margin:0}
+.research-large .protocol,.research-large .ledger{border-bottom:1px solid #333}
+.research-large :is(.bench-head,.ledger-title-line,.research-preserve) .scale-section-title{font:400 clamp(43px,6.6vw,108px)/1 var(--display);letter-spacing:-.035em;margin:14px 0}
+.research-large .bench-head .section-intro{max-width:49ch;margin-bottom:36px}
+.bench-picker{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:20px}
+.bench-picker label{font:400 12px/1.4 var(--mono);color:#c0c0b9}
+.research-large .bench-picker select{width:min(100%,420px);height:46px;margin:0}
+.case-board{border-top:1px solid #666;background:#111210}
+.case-caption{padding:clamp(22px,3.8vw,66px);border-bottom:1px solid #373835}
+.case-caption .kicker{color:#b4b5ac}
+.case-caption h3{max-width:21ch;margin:20px 0 0;font:500 clamp(28px,4.2vw,73px)/1.08 var(--sans);letter-spacing:-.045em;overflow-wrap:anywhere}
+.case-strip{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.case-strip li{position:relative;padding:clamp(16px,2.6vw,45px);border-inline-end:1px solid #353633;min-height:190px}
+.case-strip li:last-child{border-inline-end:0}
+.frame-id{display:flex;align-items:baseline;gap:12px;font:400 clamp(40px,6vw,86px)/1 var(--display);color:#d7d7d1}
+.frame-id span{font:400 11px/1.3 var(--mono);color:#a7a7a2}
+.case-strip p{margin:22px 0 0;color:#d0d0ca;font:400 16px/1.6 var(--sans);overflow-wrap:anywhere;white-space:pre-wrap}
+.research-large #case-open{min-height:46px;margin-top:8px}
+.research-large .ledger .section-rule{margin-bottom:20px;border:0}
+.research-large .ledger .tools{max-width:100%}
+.research-large .ledger .privacy{max-width:78ch;margin-top:12px}
+.research-large .empty-register{max-width:none;padding-block:36px 56px}
+.research-large .empty-register strong{font:500 clamp(25px,3.8vw,50px)/1.12 var(--sans);letter-spacing:-.035em}
+.research-large .leaf{padding-block:26px}
+.research-large .leaf summary{grid-template-columns:minmax(90px,.35fr) minmax(0,2fr) 24px}
+.research-large .leaf summary h3{font-size:clamp(21px,2.65vw,42px)}
+.research-large .leaf-body{max-width:88ch;padding:14px clamp(4px,2vw,41px) 24px;border-left:1px solid #444;margin:14px 0 0}
+.research-preserve{margin-top:60px;padding-top:26px;border-top:1px solid #444}
+.research-large .file-actions{border:none}
+.research-large .file-actions+.notice{margin-top:16px}
+.research-large .wayfinding{border:0}
+@media(max-width:720px){
+ .research-large .room-page>.wing-hero.scale-hero{grid-template-columns:minmax(0,1fr);align-content:center;gap:26px;padding-block:46px 30px;min-height:calc(100svh - 56px)}
+ .research-large .wing-hero .page-title.scale-hero-title{font-size:clamp(59px,16vw,112px);margin:20px 0}
+ .research-large .research-plate{width:100%;max-width:none;justify-self:start}
+ .research-large .research-plate svg{height:clamp(140px,43vw,260px);width:100%;margin:0}
+ .research-large .protocol-readout{min-height:0}
+ .research-nav{gap:18px}
+ .research-nav a{min-height:48px;font-size:11px;gap:5px}
+ .bench-picker{align-items:flex-start;gap:6px}
+ .case-strip{grid-template-columns:1fr}
+ .case-strip li{min-height:0;border:0;border-top:1px solid #31322f;display:grid;grid-template-columns:68px 1fr;gap:12px;align-items:start}
+ .case-strip li:first-child{border:0}
+ .frame-id{display:block;font-size:34px}.frame-id span{display:block;font-size:10px;margin-top:6px;overflow-wrap:anywhere}
+ .case-strip p{margin:0;font-size:15px;line-height:1.5}
+ .research-large .leaf summary{grid-template-columns:minmax(0,1fr) 24px}
+ .research-large .privacy{padding:13px}
+}
 </style>
-<script src="research-wing.js" defer></script><link rel="stylesheet" href="museum-threshold.css"><script defer src="museum-threshold.js"></script></head><body class="museum research cinema-language" data-museum-threshold="research">
+<script src="research-wing.js" defer></script><link rel="stylesheet" href="museum-threshold.css"><script defer src="museum-threshold.js"></script><link rel="stylesheet" href="museum-scale.css"></head><body class="museum research cinema-language scale-wing research-large" data-museum-threshold="research">
 <a class="skip" href="#ledger">Перейти к своим наблюдениям</a>
 <header class="station cinema-rail"><nav class="rail" aria-label="Навигация по музею"><a class="cinema-wordmark" href="index.html">THE ARCHIVE<small>МУЗЕЙ ЖИЗНИ</small></a><span class="coord">WING <b>/</b> 04</span><a class="rail-link cinema-btn" href="index.html#wings">Все крылья ↙</a></nav></header>
-<main class="room-page"><div class="wing-hero">
-<div><p class="kicker cinema-kicker" data-threshold-mark>// АРХИВ НАБЛЮДЕНИЙ · W 04</p><h1 class="page-title cinema-title" lang="en">RESEARCH<br><em>WING</em></h1>
-<p class="hero-lead">Журнал открытых вопросов.</p><p class="hero-intro">Заметь повторение в собственной жизни. Запиши, что именно повторилось, и оставь место для другой версии.</p>
-<div class="threshold-actions"><a class="cta cinema-btn cinema-btn--solid" id="hero-new" hidden href="#new-leaf">Задать вопрос <span aria-hidden="true">＋</span></a><a class="quiet-link" href="#ledger">Мои записи ↓</a></div></div>
+<main class="room-page scale-frame"><div class="wing-hero scale-hero">
+<div><p class="kicker cinema-kicker scale-kicker" data-threshold-mark>// RESEARCH WING · ЗАЛ НАБЛЮДЕНИЙ</p><h1 class="page-title cinema-title scale-hero-title">ПОЛЕ<br><em>ЗРЕНИЯ</em></h1>
+<p class="hero-intro scale-deck">Иногда один факт меняет всю картину. Журнал для вопросов, свидетельств и выводов, которые ты готов пересмотреть.</p>
+<div class="threshold-actions"><a class="cta cinema-btn cinema-btn--solid" id="hero-new" hidden href="#new-leaf">Задать вопрос <span aria-hidden="true">＋</span></a><a class="quiet-link" href="#protocol">Разобрать пример ↓</a></div></div>
 <figure class="specimen research-plate" aria-label="Три наложенных поля наблюдения"><div class="plate-head"><span>FIG. 04</span><span>FIELD NOTES</span></div>
 <svg data-threshold-object viewBox="0 0 340 234" fill="none" aria-hidden="true" focusable="false"><defs><pattern id="r-grid" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" stroke="#292929" stroke-width=".6"/></pattern><pattern id="r-hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 4 0" stroke="#aeaeab" stroke-width=".6"/></pattern><clipPath id="r-clip"><circle cx="158" cy="99" r="52"/></clipPath></defs>
 <rect x="7" y="12" width="325" height="205" fill="url(#r-grid)"/><g stroke="#c2c2bf" stroke-width=".85"><circle class="protocol-aperture" data-protocol-field="1" cx="139" cy="137" r="52"/><circle class="protocol-aperture" data-protocol-field="3" cx="192" cy="137" r="52"/><circle class="protocol-aperture" data-protocol-field="2" cx="158" cy="99" r="52"/></g><circle cx="192" cy="137" r="52" fill="url(#r-hatch)" clip-path="url(#r-clip)"/><g stroke="#848481" stroke-width=".7"><path d="M62 171h29l20-13m48-112v-14h26m43 129 19 14h35"/><path d="M8 21V12h9m306 0h9v9M8 207v9h9m306 0h9v-9"/></g><g fill="#bcbcb8" font-family="monospace" font-size="8"><text x="43" y="174">01</text><text x="190" y="34">02</text><text x="288" y="178">03</text></g></svg>
@@ -42,18 +101,23 @@
 <div id="protocol-dials" class="protocol-dials" role="group" aria-label="Слои схемы исследования" hidden>
 <button type="button" data-field="1" aria-controls="protocol-readout" aria-label="01 — Вопрос" aria-pressed="true">01</button><button type="button" data-field="2" aria-controls="protocol-readout" aria-label="02 — Свидетельство" aria-pressed="false">02</button><button type="button" data-field="3" aria-controls="protocol-readout" aria-label="03 — Пересмотр" aria-pressed="false">03</button>
 </div><p id="protocol-readout" class="protocol-readout" role="status" hidden></p></figure></div>
-<section id="protocol" class="protocol"><div class="section-rule cinema-rule"><span>01 <b>/</b> Практика</span><span>METHOD</span></div>
-<h2 class="sr">Как вести исследование</h2><ol class="steps"><li><span>01 / Вопрос</span><p>Что ты хочешь понять?</p></li><li><span>02 / Свидетельство</span><p>Что ты действительно заметил?</p></li><li><span>03 / Пересмотр</span><p>Что могло бы изменить вывод?</p></li></ol></section>
+<nav class="research-nav" aria-label="Разделы исследовательского крыла"><a href="#protocol"><span>01</span> Анализ</a><a href="#ledger"><span>02</span> Мои листы</a><a href="#safekeep"><span>03</span> Копия</a></nav>
+<section id="protocol" class="protocol scale-band" aria-labelledby="bench-title"><header class="bench-head"><p class="kicker scale-kicker">// 01 / РАБОЧИЙ СТОЛ</p><h2 id="bench-title" class="display scale-section-title">Разбор листа</h2><p class="section-intro">Один вопрос в трёх планах: наблюдение, свидетельство и пересмотр. Переключай листы, чтобы сравнить ход мысли.</p></header>
+<div class="bench-picker"><label for="bench-source">Лист для разбора</label><select id="bench-source"><option value="route">Образец: дорога домой</option><option value="sound">Образец: звук на записи</option></select></div>
+<article class="case-board" aria-live="polite"><div class="case-caption"><span class="kicker" id="case-source">ОБРАЗЕЦ МЕТОДА · НЕ ИЗ ЛИЧНОГО ЖУРНАЛА</span><h3 id="case-question">Почему обратный путь кажется короче?</h3></div>
+<ol class="case-strip"><li><div class="frame-id">I <span>/ Наблюдение</span></div><p id="case-observation">От станции до дома я словно дохожу быстрее, чем от дома до станции.</p></li><li><div class="frame-id">II <span>/ Свидетельство</span></div><p id="case-evidence">В понедельник записал время: туда 18 минут, обратно 19. Разница в ощущении, а не в темпе.</p></li><li><div class="frame-id">III <span>/ Пересмотр</span></div><p id="case-reflection">Возможно, дело в ожидании поезда. В следующий раз проверю на том же маршруте без расписания.</p></li></ol></article>
+<button type="button" class="quiet-link" id="case-open" hidden>Открыть оригинал в картотеке ↗</button>
+</section>
 <noscript><p class="notice">Для ведения журнала включи JavaScript. Метод исследования и переходы по музею доступны без него.</p></noscript>
-<section class="ledger" id="ledger" aria-labelledby="ledger-title"><div class="section-rule cinema-rule"><span>02 <b>/</b> Картотека</span><span>FIELD REGISTER</span></div>
-<div class="ledger-title-line"><div><h2 class="display" id="ledger-title" tabindex="-1">FIELD REGISTER</h2><p class="section-intro">Твои вопросы и наблюдения.</p></div><button class="cta cinema-btn cinema-btn--solid" id="open-new" type="button" hidden>Новая запись ＋</button></div>
+<section class="ledger scale-band" id="ledger" aria-labelledby="ledger-title"><div class="section-rule cinema-rule"><span>02 <b>/</b> Картотека</span><span>FIELD REGISTER</span></div>
+<div class="ledger-title-line"><div><h2 class="display scale-section-title" id="ledger-title" tabindex="-1">Мои листы</h2><p class="section-intro">Твои вопросы и наблюдения.</p></div><button class="cta cinema-btn cinema-btn--solid" id="open-new" type="button" hidden>Новая запись ＋</button></div>
 <p class="notice privacy"><strong>Локальный журнал.</strong> Сохраняется в браузере на этом устройстве и только на этом домене, без синхронизации с аккаунтом. Если устройством пользуются другие, они тоже могут его увидеть. Для копии скачай журнал ниже.</p>
 <div class="notice error" id="storage-warning" hidden></div>
 <div class="tools" id="tools" hidden><label>Найти запись<input type="search" id="look-for" maxlength="160" placeholder="Вопрос, заметка или источник"></label><label>Состояние<select id="choose-status"><option value="all">Все записи</option><option value="open">В работе</option><option value="closed">Завершены</option></select></label></div>
 <p id="count" class="kicker" role="status" aria-live="polite"></p><div id="leaves"></div>
-<div class="file-actions"><button type="button" id="export" class="quiet-link" hidden>Скачать журнал (.json) ↓</button><button type="button" id="import" class="quiet-link" hidden>Восстановить из копии ↑</button><input id="import-file" type="file" accept=".json,application/json" hidden><a class="quiet-link cinema-btn" href="digital-ark.html">Цифровой ковчег ↗</a></div>
+<div class="research-preserve" id="safekeep"><p class="kicker">// 03 / СОХРАННОСТЬ</p><h2 class="display scale-section-title">Копия журнала</h2></div><div class="file-actions"><button type="button" id="export" class="quiet-link" hidden>Скачать журнал (.json) ↓</button><button type="button" id="import" class="quiet-link" hidden>Восстановить из копии ↑</button><input id="import-file" type="file" accept=".json,application/json" hidden><a class="quiet-link cinema-btn" href="digital-ark.html">Цифровой ковчег ↗</a></div>
 <p class="notice">Файл .json не зашифрован: любой, у кого есть копия, сможет прочитать записи.</p><p id="announce" class="notice feedback" role="status" aria-live="polite"></p></section>
-<section id="new-leaf" class="new-leaf" hidden aria-labelledby="form-title"><div class="section-rule cinema-rule"><span>03 <b>/</b> Формуляр</span><span>OBSERVATION SHEET</span></div>
+<section id="new-leaf" class="new-leaf scale-band" hidden aria-labelledby="form-title"><div class="section-rule cinema-rule"><span>04 <b>/</b> Формуляр</span><span>OBSERVATION SHEET</span></div>
 <h2 class="display" id="form-title" tabindex="-1">NEW INQUIRY</h2><p id="form-intro" class="section-intro">Достаточно одного вопроса. Остальное можно заполнить позже.</p>
 <details class="prompt-shelf"><summary>Не знаешь, с чего начать? Три вопроса для первого листа.</summary><div id="prompts"><button type="button" value="objects">Что связывает три вещи, которые я храню дольше всего?</button><button type="button" value="culture">Почему я возвращаюсь к одному и тому же произведению?</button><button type="button" value="memory">Какая деталь моего дня повторяется незаметно для меня?</button></div></details>
 <p class="notice privacy" style="margin-bottom:20px">Лист остаётся в этом браузере. На общем устройстве его могут открыть другие люди.</p><form id="inquiry-form"><div class="field-pair"><label>Дата наблюдения<input type="date" name="date" min="0001-01-01" max="9999-12-31" required></label><label>Тема<select name="topic"><option value="other">Другое</option><option value="culture">Культура и вкус</option><option value="objects">Вещи и связи</option><option value="memory">Память и места</option></select></label></div>

@@ -847,3 +847,85 @@ dialog textarea {
     font-size: 14px;
   }
 }
+
+/* THE ARCHIVE · WING 02 — the diary as a full-size, working exhibition. */
+.personal-register.scale-wing {--journal-gutter:clamp(16px,4.2vw,80px);}
+.personal-register.scale-wing main.scale-frame {width:100%;max-width:none;padding:0;margin:0;}
+.personal-register.scale-wing .bar, .personal-register.scale-wing footer {width:100%;padding-inline:var(--journal-gutter);}
+.personal-register .station-header {position:relative;z-index:2;background:#080808;}
+.personal-register.scale-wing .hero.scale-hero {
+  position:relative;min-height:calc(100svh - 60px);padding:clamp(54px,9vh,140px) var(--journal-gutter);
+  grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-content:center;
+  gap:clamp(30px,7vw,140px);border-bottom:1px solid var(--edge);
+}
+.personal-register .hero-type {position:relative;z-index:1;}
+.personal-register.scale-wing .hero h1.scale-hero-title {
+  color:var(--ink);font:500 clamp(82px,10.6vw,180px)/.87 var(--display);
+  text-transform:uppercase;letter-spacing:-.043em;margin:clamp(20px,4.5vh,66px) 0 clamp(20px,4vh,58px);
+}
+.personal-register .hero h1 span {color:#b5b4ae;}
+.personal-register .hero .lead {max-width:39ch;color:#aaa9a5;font:400 clamp(15px,1.35vw,22px)/1.6 var(--sans);}
+.cover-actions {display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;margin-top:clamp(22px,4.5vh,58px);}
+.cover-actions .bright {padding:12px 20px;letter-spacing:.08em;}
+.cover-actions .quiet-action {border:0;border-bottom:1px solid #625f58;color:#dad8d3;padding-inline:0;}
+.personal-register.scale-wing .dial {width:min(100%,560px);justify-self:center;justify-items:stretch;padding:13px 0;}
+.personal-register.scale-wing .dial svg {width:100%;max-width:490px;margin:6px auto;filter:none;}
+.personal-register .dial-header,.personal-register .dial figcaption {color:#aaa9a5;font-size:10px;}
+.personal-register .chapter-rail {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block-end:1px solid var(--line);margin-inline:var(--journal-gutter);}
+.chapter-rail a {min-height:56px;display:flex;align-items:center;gap:clamp(6px,1vw,18px);font:12px var(--mono);letter-spacing:.02em;text-decoration:none;}
+.chapter-rail a:hover {color:#d8c49b;} .chapter-rail a span {color:#99958d;font-size:10px;}
+.personal-register.scale-wing :is(#folio,#chronicle,section.settings) {margin:0;padding:clamp(56px,8.5vw,142px) var(--journal-gutter);width:100%;}
+.personal-register.scale-wing #folio {padding-bottom:clamp(45px,5vw,86px);}
+.personal-register.scale-wing #chronicle {padding-top:clamp(30px,4vw,70px);}
+.personal-register h2.scale-section-title {font:400 clamp(40px,6.8vw,112px)/1 var(--display);letter-spacing:-.035em;overflow-wrap:anywhere;}
+.personal-register #chron-title {margin:clamp(24px,4.5vw,72px) 0;}
+.personal-register .period {margin:clamp(30px,4.5vw,70px) 0 24px;}
+.personal-register .month-atlas {display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,.93fr);gap:clamp(22px,7vw,140px);border-top:1px solid var(--line);padding-top:clamp(24px,3vw,55px);}
+.month-atlas h3 {font:400 clamp(26px,3vw,54px)/1.05 var(--display);letter-spacing:-.025em;margin:.4em 0 .8em;}
+.month-atlas .plate-code {letter-spacing:.2em;color:var(--dim);}
+.week-head,.day-plates {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));}
+.week-head span {padding:6px 1px;text-align:center;color:#aaa;font:10px/1.5 var(--mono);}
+.journal-day {position:relative;padding:0;min-height:clamp(44px,5vw,72px);border:0;border-top:1px solid #272727;font:400 clamp(14px,1.4vw,24px)/1 var(--mono);color:#aaa9a5;letter-spacing:0;}
+.journal-day:enabled:hover,.subject-row:enabled:hover {background:#151513;}
+.journal-day.occupied {color:var(--ink);background:#121211;}
+.journal-day.occupied::after {content:"";position:absolute;bottom:15%;left:44%;width:12%;border-top:2px solid #c8a96e;}
+.journal-day[aria-current] {outline:1px solid #76756d;outline-offset:-3px;}
+.journal-day:disabled {opacity:.55;}
+.plate-hint {margin-top:16px;font:12px/1.6 var(--mono);color:var(--muted);max-width:52ch;}
+.subject-row {display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:start;padding:9px 5px;width:100%;min-height:48px;border:0;border-top:1px solid var(--line);}
+.subject-row:disabled {opacity:.65;}
+.subject-name {min-width:0;font:400 clamp(15px,1.35vw,23px)/1.3 var(--sans);}
+.subject-name small {display:block;color:var(--muted);font:400 12px/1.5 var(--mono);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.subject-count {color:var(--muted);font:12px var(--mono);white-space:nowrap;}
+.personal-register .group {padding-block:26px 10px;grid-template-columns:minmax(100px,.7fr) minmax(0,1.8fr);gap:20px;}
+.personal-register .group-heading {font:400 clamp(23px,3.8vw,64px)/1.05 var(--display);letter-spacing:-.035em;}
+.personal-register .entry h4 {font:400 clamp(21px,2.4vw,38px)/1.16 var(--sans);}
+.personal-register .entry-text {max-width:60ch;}
+.personal-register section.settings {border-top:1px solid var(--edge);background:#0b0b0a;}
+@media(max-width:780px){
+  .personal-register.scale-wing .hero.scale-hero {grid-template-columns:minmax(0,1fr) minmax(0,.69fr);gap:20px;}
+  .personal-register .month-atlas {gap:clamp(16px,4vw,30px);}
+  .chapter-rail a {font-size:11px;}
+}
+@media(max-width:575px){
+  .personal-register.scale-wing .hero.scale-hero {min-height:calc(100svh - 54px);padding-block:clamp(36px,6.3svh,75px);grid-template-columns:1fr;gap:clamp(24px,4vh,40px);}
+  .personal-register.scale-wing .hero h1.scale-hero-title {font-size:clamp(69px,19vw,108px);margin:20px 0 17px;}
+  .personal-register .hero h1 span {display:inline;}
+  .personal-register .hero .lead {font-size:15px;max-width:34ch;}
+  .cover-actions {gap:2px 16px;margin-top:18px;}
+  .cover-actions .bright {padding-inline:13px;} .cover-actions .quiet-action {font-size:10px;}
+  .personal-register.scale-wing .dial {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;width:100%;max-width:none;padding:8px 0;}
+  .personal-register.scale-wing .dial svg {grid-column:2;grid-row:1/3;width:clamp(95px,23vw,130px);margin:0;}
+  .personal-register.scale-wing .dial-header,.personal-register.scale-wing .dial figcaption {justify-content:flex-start;align-self:end;font-size:9px;gap:9px;flex-wrap:wrap}
+  .personal-register.scale-wing .dial figcaption {align-self:start;margin-top:8px;}
+  .personal-register.scale-wing .dial figcaption span:last-child {display:inline;}
+  .personal-register .month-atlas {grid-template-columns:minmax(0,1fr);gap:38px;}
+  .personal-register .group {grid-template-columns:minmax(0,1fr);gap:5px;}
+  .personal-register .group-heading {display:flex;align-items:baseline;gap:9px;}
+  .chapter-rail a {gap:4px;}
+  .personal-register #chronicle .tools {flex-wrap:wrap;}
+}
+@media(max-width:345px){
+  .cover-actions .bright {padding-inline:9px;}
+  .personal-register .chapter-rail a {font-size:10px;}
+}

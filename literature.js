@@ -189,5 +189,25 @@
     $("custom").close();reset();setShelf(true);$("catalog").scrollIntoView();});
   [...new Set(books.map(b=>b.genre)),"Своя книга"].sort((a,b)=>a.localeCompare(b,"ru")).forEach(k=>{const o=el("option","",k);o.value=k;$("genre").append(o);});
   $("tab-all").onclick=()=>{reset();setShelf(false);};$("tab-shelf").onclick=()=>{reset();setShelf(true);};$("query").oninput=render;$("sort").onchange=render;$("genre").onchange=render;$("featured").onclick=()=>show(books[0]);
+  // These are reading invitations, not ratings or simulated visitor activity.
+  const routes=[
+    {name:"Двойники",n:"I",q:"Кого мы видим в отражении?",books:["L013","L014","L002"]},
+    {name:"Дома",n:"II",q:"Когда дом перестаёт быть своим?",books:["L009","L010","L004"]},
+    {name:"Улики",n:"III",q:"Кому можно верить в этой истории?",books:["L006","L008","L011"]}
+  ];
+  function renderRoute(i,announce=false){
+    const tour=routes[i],items=tour.books.map(id=>books.find(b=>b.id===id)),leaf=$("spread-art");
+    leaf.replaceChildren(mark(items[0].i),el("span","folio-num",tour.n),el("span","folio-cap","EX LIBRIS   /   "+tour.name.toLocaleUpperCase("ru")));
+    $("route-suptitle").textContent="РАЗВОРОТ "+tour.n+"  /  03 КНИГИ";
+    $("route-question").textContent=tour.q;
+    $("route-books").replaceChildren(...items.map((b,j)=>{const a=el("button","route-book");a.type="button";const title=el("span","route-name");
+      title.append(el("strong","",b.title),el("small","",b.author+" · "+b.year));
+      a.append(el("span","route-no","0"+(j+1)),title,el("span","route-arr","↗︎"));
+      a.addEventListener("click",()=>show(b));return a;}));
+    document.querySelectorAll("[data-reading-route]").forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)));
+    if(announce)$("route-change").textContent=tour.name+". "+tour.q+" "+items.map(b=>b.title).join("; ")+".";
+  }
+  document.querySelectorAll("[data-reading-route]").forEach(b=>b.addEventListener("click",()=>renderRoute(Number(b.dataset.readingRoute),true)));
+  renderRoute(0);
   window.addEventListener("storage",e=>{if(e.key===key||e.key===null){state=load();render();}});whale();render();followBook();
 })();
