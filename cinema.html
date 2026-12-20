@@ -146,7 +146,14 @@ body {
   border-bottom: 1px solid var(--line);
   transition: background 0.15s;
 }
-.search-item:hover { background: var(--mid); }
+.search-item:hover, .search-item[aria-selected="true"] { background: var(--mid); }
+.search-clear { position: absolute; inset: 0 0 0 auto; width: 36px; border: 0; background: transparent; color: var(--dim); cursor: pointer; font: 20px/1 monospace; }
+.search-clear:not([hidden]):hover, .search-clear:focus-visible { color: var(--white); }
+.search-clear:focus-visible { outline: 1px solid currentColor; outline-offset: -3px; }
+#search-input:not(:placeholder-shown) { padding-right: 36px; }
+#search-results .search-message { padding: 14px; color: var(--white); font: 12px/1.5 "DM Mono", monospace; }
+.search-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media (max-width:768px) { .search-clear { width:44px; } #search-input:not(:placeholder-shown) { padding-right:44px; } }
 .search-item img { width: 32px; height: 48px; object-fit: cover; }
 .search-item-info { flex: 1; }
 .search-item-title { font-size: 13px; font-weight: 500; }
@@ -447,6 +454,10 @@ body {
   padding: 2px 8px; opacity: 0; transition: opacity 0.3s;
 }
 .card:hover .card-score-badge { opacity: 1; }
+.card-score-badge { font: 10px/1.35 'DM Mono', monospace; letter-spacing: .01em; padding: 3px 5px; }
+@media (hover:none), (pointer:coarse) {
+  .catalogue-app .card .card-site-score ~ .card-score-badge { top: 38px; left: 8px; right: auto; }
+}
 
 /* Site score badge — hidden until hover (score reveal effect) */
 .card-site-score {
@@ -3009,9 +3020,11 @@ body.vhs-on {
   <div class="nav-right">
     <button class="btn-ghost" onclick="showPage('compare')" style="margin-right:4px;">⇄ Сравнить</button>
     <div class="search-wrap">
-      <span class="search-icon">⌕</span>
-      <input type="text" id="search-input" aria-label="Поиск по каталогу" enterkeyhint="search" placeholder="Поиск фильмов и сериалов…" autocomplete="off"/>
-      <div id="search-results"></div>
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input type="text" id="search-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" aria-label="Поиск фильмов и сериалов" enterkeyhint="search" placeholder="Поиск фильмов и сериалов…" autocomplete="off"/>
+      <button type="button" class="search-clear" aria-label="Очистить поиск" hidden>×</button>
+      <div id="search-results" role="listbox" aria-label="Результаты поиска"></div>
+      <span class="search-visually-hidden" role="status" id="search-announcement"></span>
     </div>
     <div id="auth-btns">
       <button class="btn-ghost" onclick="openModal('login')">Войти</button>
@@ -3347,6 +3360,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initAudioFeedback();
   initMorseLoaders();
   initSearch();
+  initArchiveLogin();
   initParallax();
   initScrollReveal();
   initMomentumScroll();
@@ -4953,7 +4967,7 @@ function sheetFrameHTML(item, mediaType, siteScore) {
   const title = item.title || item.name || '';
   const year = (item.release_date || item.first_air_date || '').slice(0, 4);
   const scoreHTML = siteScore != null
-    ? `<div class="sheet-frame-score${siteScore > 100 ? ' gold' : ''}">${siteScore}</div>`
+    ? `<div class="sheet-frame-score${siteScore > 100 ? ' gold' : ''}">${siteScore}<small>/110</small></div>`
     : '';
   return `<div class="sheet-frame" data-id="${item.id}" onclick="openMedia(${item.id}, '${mediaType}')">
     ${poster ? `<img src="${poster}" alt="${escHtml(title)}" loading="lazy"/>` : '<div style="background:var(--grey);width:100%;height:100%"></div>'}
@@ -5025,16 +5039,10 @@ function updateSplitCompare(movies) {
   const tb = document.getElementById('scp-title-b'); if (tb) tb.textContent = getTitle(b);
   const sa = document.getElementById('scp-sub-a');   if (sa) sa.textContent = `// объект исследования · ${getYear(a)}`;
   const sb = document.getElementById('scp-sub-b');   if (sb) sb.textContent = `// объект исследования · ${getYear(b)}`;
-  // Scores will be enriched separately; for now show TMDB as placeholder
-  const sca = document.getElementById('scp-score-a');
-  const scb = document.getElementById('scp-score-b');
-  if (sca && a.vote_average) {
-    const v = (a.vote_average * 10).toFixed(0);
-    sca.innerHTML = `${v}<span style="font-size:22px;color:var(--dim)"> </span>`;
-  }
-  if (scb && b.vote_average) {
-    const v = (b.vote_average * 10).toFixed(0);
-    scb.innerHTML = `${v}<span style="font-size:22px;color:var(--dim)"> </span>`;
+  // This preview uses TMDB's native ten-point scale, never the Archive's /110.
+  for (const [side, item] of [['a', a], ['b', b]]) {
+    const el = document.getElementById('scp-score-' + side);
+    if (el) el.textContent = tmdbLabel(item) || '—';
   }
 }
 
@@ -5060,12 +5068,18 @@ async function renderTrending(type) {
   buildGenreReel(items, mediaType);
 }
 
+function tmdbLabel(item) {
+  const value = item?.vote_average;
+  return Number.isFinite(value) && value > 0 && value <= 10 && item.vote_count !== 0
+    ? 'TMDB ' + value.toFixed(1) + '/10' : '';
+}
+
 function cardHTML(item, mediaType, siteScore, featured = false) {
   const poster = item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : '';
   const posterLg = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '';
   const title = item.title || item.name || '';
   const year = (item.release_date || item.first_air_date || '').slice(0, 4);
-  const score = item.vote_average ? item.vote_average.toFixed(1) : '';
+  const score = tmdbLabel(item);
   const siteScoreHTML = siteScore != null
     ? `<div class="card-site-score ${siteScore > 100 ? 'gold' : ''}">${siteScore}<span class="ssub">/110</span></div>`
     : '';
@@ -5074,8 +5088,8 @@ function cardHTML(item, mediaType, siteScore, featured = false) {
   if (featured) {
     const siteScoreFeat = siteScore != null
       ? `<div class="feat-score ${siteScore > 100 ? 'gold' : ''}">${siteScore}<span style="font-family:'DM Mono',monospace;font-size:9px;color:var(--dim)">/110</span></div>
-         <div class="feat-score-sub">${score ? `TMDB ${score} ·` : ''} ${year}</div>`
-      : `<div class="feat-score-sub">${typeLabel}${year ? ` · ${year}` : ''}</div>`;
+         <div class="feat-score-sub">${[score, year].filter(Boolean).join(' · ')}</div>`
+      : `<div class="feat-score-sub">${[typeLabel, score, year].filter(Boolean).join(' · ')}</div>`;
     return `
       <div class="card card-featured" onclick="openMedia(${item.id}, '${mediaType}')">
         ${posterLg ? `<img src="${posterLg}" alt="${escHtml(title)}" loading="eager"/>` : '<div style="background:var(--grey);width:100%;height:100%"></div>'}
@@ -5105,46 +5119,104 @@ function cardHTML(item, mediaType, siteScore, featured = false) {
 // ─── SEARCH ──────────────────────────────────────────────────────────────────
 function initSearch() {
   const input = document.getElementById('search-input');
+  const wrap = input.closest('.search-wrap');
+  const clear = wrap.querySelector('.search-clear');
   const results = document.getElementById('search-results');
-  let timer;
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    const q = input.value.trim();
-    if (!q) { results.classList.remove('open'); return; }
-    timer = setTimeout(() => doSearch(q), 350);
-  });
-  document.addEventListener('click', e => {
-    if (!e.target.closest('.search-wrap')) results.classList.remove('open');
-  });
-}
+  const announce = document.getElementById('search-announcement');
+  let timer, revision = 0, selected = -1, matches = [];
 
-async function doSearch(q) {
-  try {
-    const items = await api(`/api/media/search?q=${encodeURIComponent(q)}`);
-    const results = document.getElementById('search-results');
-    const input = document.getElementById('search-input');
-    if (input.value.trim() !== q || document.activeElement !== input) return;
-    if (!items.length) {
-      results.textContent = 'Ничего не найдено';
-      results.classList.add('open', 'search-empty');
-      return;
-    }
-    results.classList.remove('search-empty');
-    results.innerHTML = items.map(item => {
-      const poster = item.poster_path ? `https://image.tmdb.org/t/p/w92${item.poster_path}` : '';
-      const title = item.title || item.name || '';
-      const year = (item.release_date || item.first_air_date || '').slice(0, 4);
-      const type = item.media_type === 'movie' ? 'Фильм' : 'Сериал';
-      return `<div class="search-item" onclick="openMedia(${item.id},'${item.media_type}');document.getElementById('search-input').value='';document.getElementById('search-input').blur();document.getElementById('search-results').classList.remove('open')">
-        ${poster ? `<img src="${poster}" alt=""/>` : '<div style="width:32px;height:48px;background:var(--mid)"></div>'}
-        <div class="search-item-info">
-          <div class="search-item-title">${escHtml(title)}</div>
-          <div class="search-item-meta">${type}${year ? ' · ' + year : ''}</div>
-        </div>
-      </div>`;
-    }).join('');
+  function dismiss() {
+    clearTimeout(timer);
+    revision++;
+    selected = -1;
+    matches = [];
+    results.replaceChildren();
+    results.classList.remove('open');
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    announce.textContent = '';
+  }
+  function reveal(message) {
     results.classList.add('open');
-  } catch(e) {}
+    input.setAttribute('aria-expanded', 'true');
+    announce.textContent = message;
+  }
+  function message(text) {
+    const note = document.createElement('div');
+    note.className = 'search-message';
+    note.setAttribute('role','option');
+    note.setAttribute('aria-disabled','true');
+    note.textContent = text;
+    results.replaceChildren(note);
+    reveal(text);
+  }
+  function find(delay) {
+    dismiss();
+    clear.hidden = !input.value;
+    const q = input.value.trim(), request = revision;
+    if (!q) return;
+    timer = setTimeout(async () => {
+      try {
+        const data = await api(`/api/media/search?q=${encodeURIComponent(q)}`);
+        if (request !== revision) return;
+        if (!Array.isArray(data)) throw new Error('search');
+        matches = data.filter(x => Number.isSafeInteger(x?.id) && ['movie', 'tv'].includes(x.media_type));
+        if (!matches.length) return message('Ничего не найдено');
+        const fragment = document.createDocumentFragment();
+        matches.forEach((item, index) => {
+          const option = document.createElement('div');
+          option.className = 'search-item'; option.id = 'cinema-search-' + index;
+          option.setAttribute('role','option'); option.setAttribute('aria-selected','false');
+          const poster = item.poster_path ? document.createElement('img') : document.createElement('div');
+          if (item.poster_path) { poster.alt = ''; poster.src = 'https://image.tmdb.org/t/p/w92' + item.poster_path; }
+          else poster.style.cssText = 'width:32px;height:48px;flex-shrink:0;background:var(--mid)';
+          const info = document.createElement('div'); info.className = 'search-item-info';
+          const title = document.createElement('div'); title.className = 'search-item-title';
+          title.textContent = item.title || item.name || 'Без названия';
+          const meta = document.createElement('div'); meta.className = 'search-item-meta';
+          const year = (item.release_date || item.first_air_date || '').slice(0,4);
+          meta.textContent = (item.media_type === 'movie' ? 'Фильм' : 'Сериал') + (year ? ' · ' + year : '');
+          info.append(title, meta); option.append(poster, info);
+          option.addEventListener('click', () => choose(index));
+          fragment.append(option);
+        });
+        results.replaceChildren(fragment);
+        reveal('Найдено: ' + matches.length);
+      } catch (_) {
+        if (request === revision) message('Не удалось загрузить результаты. Нажмите Enter или измените запрос, чтобы повторить.');
+      }
+    }, delay);
+  }
+  function choose(index) {
+    const item = matches[index];
+    if (!item) return;
+    input.value = ''; clear.hidden = true;
+    dismiss(); input.blur();
+    openMedia(item.id, item.media_type);
+  }
+  input.addEventListener('input', () => find(320));
+  input.addEventListener('focus', () => { if (input.value.trim()) find(0); });
+  input.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Escape') { e.stopPropagation(); dismiss(); return; }
+    if (e.key === 'Enter' && input.value.trim()) {
+      e.preventDefault();
+      if (matches.length) choose(Math.max(0, selected)); else find(0);
+    } else if (['ArrowDown', 'ArrowUp'].includes(e.key) && matches.length) {
+      e.preventDefault();
+      const opts = results.children;
+      if (selected !== -1) opts[selected].setAttribute('aria-selected','false');
+      if (e.key === 'ArrowDown') selected = (selected + 1) % matches.length;
+      else selected = (selected <= 0 ? matches.length : selected) - 1;
+      opts[selected].setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', opts[selected].id);
+      opts[selected].scrollIntoView({block:'nearest'});
+    }
+  });
+  clear.addEventListener('click', () => { input.value = ''; clear.hidden = true; dismiss(); input.focus(); });
+  document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) dismiss(); });
+  document.addEventListener('focusin', e => { if (!wrap.contains(e.target)) dismiss(); });
+  wrap.addEventListener('keydown', e => { if (e.key === 'Escape') dismiss(); });
 }
 
 // ─── COMPARE PAGE ───────────────────────────────────────────────────────────
@@ -5376,7 +5448,7 @@ function renderMediaPage(media, type, reviews, criteriaList, imdbData = {}) {
             ${year ? `<span>${year}</span>` : ''}
             ${media.runtime ? `<span>${media.runtime} мин</span>` : ''}
             ${media.number_of_seasons ? `<span>${media.number_of_seasons} сезонов</span>` : ''}
-            ${media.vote_average ? `<span>TMDB ${media.vote_average.toFixed(1)}</span>` : ''}
+            ${tmdbLabel(media) ? `<span>${tmdbLabel(media)}</span>` : ''}
             ${imdbData.imdbRating ? `<span><span class="imdb-badge"><span class="imdb-badge-logo">IMDb</span>${imdbData.imdbRating}</span></span>` : ''}
           </div>
           ${avgScore ? `
@@ -6002,6 +6074,18 @@ function profileAnimateOdometer(value) {
 
 
 // ─── AUTH ─────────────────────────────────────────────────────────────────────
+// Only the Archive's explicit sign-in link may return a visitor after authenticating.
+let archiveLogin = new URLSearchParams(location.search).get('from') === 'archive';
+function initArchiveLogin() {
+  if (!archiveLogin) return;
+  const overlay = document.getElementById('intro-overlay');
+  function start() { openModal('login'); document.getElementById('login-email').focus({preventScroll:true}); }
+  if (!overlay || overlay.classList.contains('hidden')) return start();
+  const watch = new MutationObserver(() => {
+    if (overlay.classList.contains('hidden')) { watch.disconnect(); start(); }
+  });
+  watch.observe(overlay, {attributes:true, attributeFilter:['class']});
+}
 function openModal(mode) {
   state.authMode = mode;
   document.getElementById('modal-overlay').classList.add('open');
@@ -6022,6 +6106,15 @@ function openModal(mode) {
 
 function closeModal() {
   document.getElementById('modal-overlay').classList.remove('open');
+  if (archiveLogin) {
+    archiveLogin = false;
+    const url = new URL(location.href); url.searchParams.delete('from');
+    history.replaceState(history.state, '', url.href);
+  }
+}
+function finishLogin() {
+  if (archiveLogin) { location.replace('./archive.html'); return true; }
+  closeModal(); return false;
 }
 
 function handleOverlayClick(e) {
@@ -6047,7 +6140,7 @@ async function submitRegister() {
     localStorage.setItem('rated_token', data.token);
     localStorage.setItem('rated_user', JSON.stringify(data.user));
     updateAuthUI();
-    closeModal();
+    if (finishLogin()) return;
     showToast('Договор подписан. Добро пожаловать, ' + data.user.username + '!');
   } catch(e) {
     errEl.textContent = e.message || '// ошибка';
@@ -6073,7 +6166,7 @@ async function submitLogin() {
     localStorage.setItem('rated_token', data.token);
     localStorage.setItem('rated_user', JSON.stringify(data.user));
     updateAuthUI();
-    closeModal();
+    if (finishLogin()) return;
     showToast('Добро пожаловать, ' + data.user.username + '!');
   } catch(e) {
     errEl.textContent = e.message || '// ошибка';
@@ -6154,8 +6247,7 @@ function closeMobileMenu() {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeMobileMenu();
-    document.getElementById('search-results').classList.remove('open');
-    if (document.activeElement?.id === 'search-input') document.activeElement.blur();
+    if (document.getElementById('modal-overlay').classList.contains('open')) closeModal();
   }
 });
 window.matchMedia('(max-width: 768px)').addEventListener('change', e => {
