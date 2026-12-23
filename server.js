@@ -10,6 +10,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 
 const app = express();
 const server = http.createServer(app);
+const { installBookshelf, bookTitles } = require('./bookshelf.cjs');
 const { archiveSeal, reviewView, signedBody, normalizeReview } = require('./museum-signing.cjs');
 const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
 app.disable('x-powered-by');
@@ -19,7 +20,9 @@ app.use((req, res, next) => {
   res.set('Content-Security-Policy', "base-uri 'self'; object-src 'none'");
   const containsSignatures = req.path.startsWith('/api/reviews/') ||
     (req.path.startsWith('/api/games/') && req.path.endsWith('/reviews'));
-  if (containsSignatures || req.path.startsWith('/api/auth/') || req.path.startsWith('/api/profile/') || req.headers.authorization) {
+  const isShelf = req.path === '/api/bookshelf' || req.path.startsWith('/api/bookshelf/');
+  if (isShelf) res.vary('Authorization');
+  if (isShelf || containsSignatures || req.path.startsWith('/api/auth/') || req.path.startsWith('/api/profile/') || req.headers.authorization) {
     res.set('Cache-Control', 'private, no-store');
   }
   next();
@@ -31,10 +34,10 @@ const publicDir = require('fs').existsSync(path.join(__dirname, 'public'))
   ? path.join(__dirname, 'public')
   : __dirname;
 const pages = ['index', 'archive', 'cinema', 'game', 'cultural-wing', 'music',
-  'literature', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'];
+  'literature', 'bookshelf', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'];
 const rootAssets = ['responsive.css', 'museum-rooms.css', 'museum-scale.css', 'cinema-language.css', 'museum-threshold.css', 'museum-threshold.js', 'literature-dossier.css', 'literature-ratings.js', 'museum-entry.js', 'museum-media-link.js', 'literature-titles.js', 'music-itunes-store-badge.png',
   'museum-seal-folio.svg', 'museum-seal-orbit.svg', 'museum-seal-index.svg',
-  ...['music', 'literature', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'].flatMap(base => [base + '.css', base + '.js'])];
+  ...['music', 'literature', 'bookshelf', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'].flatMap(base => [base + '.css', base + '.js'])];
 const publicFiles = [...pages.map(base => base + '.html'), ...rootAssets,
   ...['background.js', 'content.js', 'manifest.json', 'popup.html', 'popup.js'].map(name => 'extension/' + name)];
 for (const name of publicFiles) app.get('/' + name, (req, res) => res.sendFile(path.join(publicDir, name)));
@@ -290,15 +293,7 @@ const EXHIBITS = {
     ['crush', 'Crush'], ['every-day', 'Every Day'],
     ['art-automation', 'Art in the Age of Automation']
   ]),
-  book: new Map([
-    ['L001', 'Моби Дик, или Белый Кит'], ['L002', 'Франкенштейн'],
-    ['L003', 'Гордость и предубеждение'], ['L004', 'Превращение'],
-    ['L005', 'Алиса в Стране чудес'], ['L006', 'Приключения Шерлока Холмса'],
-    ['L007', 'Машина времени'], ['L008', 'Дракула'], ['L009', 'Джейн Эйр'],
-    ['L010', 'Грозовой перевал'], ['L011', 'Преступление и наказание'],
-    ['L012', 'Анна Каренина'], ['L013', 'Портрет Дориана Грея'],
-    ['L014', 'Странная история доктора Джекила и мистера Хайда']
-  ])
+  book: bookTitles
 };
 const isExhibitType = type => type === 'music' || type === 'book';
 // Explain the change to clients that still have yesterday’s three-slider form open.
@@ -355,6 +350,8 @@ function auth(req, res, next) {
     res.status(401).json({ error: 'Invalid token' });
   }
 }
+
+installBookshelf(app, { mongoose, auth, User, Review });
 
 // ─── AUTH ROUTES ──────────────────────────────────────────────────────────────
 
@@ -1041,6 +1038,8 @@ function normalizeGame(g) {
 function normalizeGames(arr) { return (arr || []).map(normalizeGame); }
 
 // ─── SPA FALLBACK ─────────────────────────────────────────────────────────────
+
+app.get('/bookshelf', (req, res) => res.sendFile(path.join(publicDir, 'bookshelf.html')));
 
 app.get('/game', (req, res) => {
   res.sendFile(path.join(publicDir, 'game.html'));

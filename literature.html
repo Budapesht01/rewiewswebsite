@@ -10,13 +10,26 @@
 <link rel="stylesheet" href="literature-dossier.css">
 <link rel="stylesheet" href="museum-scale.css"><script defer src="literature-ratings.js"></script>
 <script defer src="literature.js"></script>
+<style>
+/* The circulation slip is part of the dossier, not a local note or a review. */
+.lending-slip{border-block:1px solid #47453f;padding:clamp(22px,4vw,48px) 0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px clamp(20px,5vw,76px);align-items:center;scroll-margin-top:72px}
+.lending-slip h3{margin:4px 0 10px;font:400 clamp(30px,4vw,56px)/1.07 var(--film-display,sans-serif);letter-spacing:.015em}
+.lending-slip h3:focus{outline:none}.lending-slip p{margin:0}.lending-caption{max-width:48ch;color:#bebbb1;font-size:14px}
+.lending-line{display:grid;gap:6px;min-width:0}.lending-status,.book-link-msg{color:#d7ceba;font:400 12px/1.5 var(--film-mono,monospace)}
+.lending-options{display:grid;grid-template-columns:1fr 1fr;gap:4px}.lending-options .cinema-btn,.lending-utilities :is(a,button){min-height:44px;min-width:0}
+.lending-options [aria-pressed=true]{background:#e8e2d5;border-color:#e8e2d5;color:#111}.lending-options [aria-pressed=true]::before{content:'✓ ';font-size:12px}
+.lending-options button:disabled{opacity:.55;cursor:progress}.lending-utilities{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px}
+.lending-utilities a,.book-link-msg a{display:inline-flex;align-items:center;font:400 12px/1.45 var(--film-mono,monospace);text-underline-offset:.36em}
+.lending-slip+.dossier-reports{border-top:0}.reading-jumps{flex-wrap:wrap}.book-link-msg{border-left:2px solid #8e8777;padding:8px 14px}.book-link-msg button,.book-link-msg a{min-height:44px}
+@media(max-width:680px){.lending-slip{grid-template-columns:1fr;gap:16px}.lending-options .cinema-btn{padding-inline:6px;letter-spacing:.03em}}
+</style>
 </head><body class="cinema-language scale-wing reading-floor">
 <a class="skip" href="#catalog">К каталогу</a>
 <header class="mast cinema-rail"><nav class="crumb" aria-label="Навигация по музею"><a class="wordmark cinema-wordmark" href="index.html">THE ARCHIVE</a><span aria-hidden="true">/</span><a href="cultural-wing.html">CULTURAL WING</a></nav><span class="mast-code">LIT &nbsp;/&nbsp; 03</span></header>
 <main class="cinema-screen scale-frame"><section class="hero scale-hero reading-stage" aria-labelledby="zone-title"><div class="intro"><p class="eyebrow scale-kicker">КУЛЬТУРНОЕ КРЫЛО &nbsp; / &nbsp; ЗАЛ 03</p>
 <h1 id="zone-title" class="cinema-title" aria-label="Литературный архив">READING<br><em>ROOM</em></h1>
-<p class="lede cinema-lede">Книжный фонд и личная полка. Здесь можно найти книгу и сохранить дату, оценку или мысль, которая осталась после чтения.</p>
-<nav class="reading-jumps" aria-label="По читальному залу"><a class="textlink cinema-btn" href="#reading-routes">К маршрутам ↓</a><a href="#catalog">Вся опись ↗︎</a></nav></div>
+<p class="lede cinema-lede">Отметь книгу как прочитанную, и она займёт место на твоей полке. Оценку и личные заметки можно оставить отдельно.</p>
+<nav class="reading-jumps" aria-label="По читальному залу"><a class="textlink cinema-btn" href="#reading-routes">К маршрутам ↓</a><a href="#catalog">Вся опись ↓</a><a href="bookshelf.html">Моя библиотека ↗</a></nav></div>
 <figure class="plate"><div class="plate-top"><span>АТЛАС ОБРАЗОВ &nbsp;/&nbsp; ТАБЛИЦА I</span><span>1851</span></div><div class="plate-image"><svg id="hero-art" class="cinema-art" viewBox="0 0 640 315" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Гравюра: силуэт кита на фоне океанографической сетки"></svg></div><figcaption><span><small>КНИГА ПРИ ВХОДЕ</small><strong>Моби Дик, или Белый Кит</strong></span><button type="button" class="plate-link" id="featured">К экспонату ↗︎</button></figcaption></figure></section>
 <section class="reading-routes" id="reading-routes" aria-labelledby="routes-title">
  <p class="eyebrow scale-kicker">// 01 &nbsp; МАРШРУТЫ ЧТЕНИЯ</p><h2 class="scale-section-title" id="routes-title">Между строк</h2>
@@ -24,7 +37,8 @@
  <div class="route-selectors" role="group" aria-label="Тема маршрута"><button type="button" aria-pressed="true" data-reading-route="0">I &nbsp; Двойники</button><button type="button" aria-pressed="false" data-reading-route="1">II &nbsp; Дома</button><button type="button" aria-pressed="false" data-reading-route="2">III &nbsp; Улики</button></div>
  <div class="reading-spread"><div class="spread-art" aria-hidden="true" id="spread-art"></div><div class="spread-list"><p class="eyebrow" id="route-suptitle"></p><h3 id="route-question"></h3><div id="route-books"></div></div></div><p class="sr-only-route" id="route-change" role="status"></p></section>
  <section class="catalog cinema-rule" id="catalog" aria-labelledby="catalog-title"><div class="catalog-heading"><div><p class="eyebrow scale-kicker">// 02 &nbsp; КНИЖНЫЙ ФОНД</p><h2 id="catalog-title" class="scale-section-title">Полная опись</h2></div><button id="new-book" type="button" class="outline cinema-btn">+ Своя книга</button></div>
-<div class="tabs" aria-label="Раздел каталога"><button type="button" id="tab-all" aria-pressed="true">Каталог</button><button type="button" id="tab-shelf" aria-pressed="false">Моя полка <small id="shelf-n">0</small></button></div>
+<div class="book-link-msg" id="book-link-msg" role="status" hidden><span id="book-link-text"></span> <button class="cinema-btn" type="button" id="book-link-retry" hidden>Повторить</button> <a id="book-link-login" href="cinema.html?from=archive" target="_blank" rel="noopener noreferrer" hidden>Войти в новой вкладке ↗</a></div>
+<div class="tabs" aria-label="Раздел каталога"><button type="button" id="tab-all" aria-pressed="true">Каталог</button><button type="button" id="tab-shelf" aria-pressed="false">Мой формуляр <small id="shelf-n">0</small></button></div>
 <p class="local-notice" id="local-notice" hidden>Твои записи хранятся только в этом браузере, без привязки к аккаунту. Очистка данных сайта удалит их.</p>
 <div class="tools"><label class="find"><span>Поиск по описи</span><input id="query" type="search" maxlength="160" placeholder="Название, автор или тема" autocomplete="off"></label><label><span>Жанр</span><select id="genre"><option value="">Все жанры</option></select></label><label><span>Порядок</span><select id="sort"><option value="curated">По описи</option><option value="recent">От новых к старым</option><option value="early">От старых к новым</option><option value="az">По названию</option></select></label></div>
 <div class="register-meta"><p id="count" aria-live="polite"></p><span>ОТКРОЙ КАРТОЧКУ ↗</span></div><div class="grid cinema-grid" id="grid"></div><noscript>Для поиска и ведения полки включи JavaScript.</noscript>
@@ -39,20 +53,30 @@
 <div class="dossier-intro"><p id="record-byline" class="eyebrow doc-byline"></p><h2 id="record-title" tabindex="-1"></h2>
 <div id="book-public-summary" class="dossier-mean"><span aria-hidden="true">Σ =</span><strong id="book-mean">—</strong><span>/ 110</span><small id="book-mean-label" role="status">Считаем наблюдения…</small></div>
 <p id="record-copy" class="doc-copy"></p><div id="record-links" class="record-links"></div>
-<div class="dossier-actions"><button type="button" class="cinema-btn cinema-btn--solid" id="go-rating">Оценить книгу ↓</button><button type="button" class="cinema-btn" id="go-private">Моя полка ↓</button></div></div>
+<div class="dossier-actions"><button type="button" class="cinema-btn cinema-btn--solid" id="go-rating">Оценить книгу ↓</button><button type="button" class="cinema-btn" id="go-slip">Отметка чтения ↓</button><button type="button" class="cinema-btn" id="go-private">Личный формуляр ↓</button></div></div>
+</section>
+<section class="lending-slip" id="lending-slip" aria-labelledby="lending-title">
+  <div><p class="eyebrow">// БИБЛИОТЕКА ПРОФИЛЯ</p><h3 id="lending-title" tabindex="-1">Отметка чтения</h3><p class="lending-caption" id="lending-caption">Прочитанная книга займёт место на твоей 3D-полке. Ставить оценку не обязательно.</p></div>
+  <div class="lending-line"><p class="lending-status" id="lending-status" role="status" aria-live="polite"></p>
+    <div class="lending-options" id="lending-options" role="group" aria-label="Отметка чтения в аккаунте" hidden>
+      <button class="cinema-btn" type="button" data-reading-state="read">Прочитано</button><button class="cinema-btn" type="button" data-reading-state="reading">Читаю</button>
+      <button class="cinema-btn" type="button" data-reading-state="want">Хочу прочитать</button><button class="cinema-btn" type="button" data-reading-state="none">Без отметки</button>
+    </div>
+    <div class="lending-utilities"><a id="lending-login" href="cinema.html?from=archive" target="_blank" rel="noopener noreferrer" hidden>Войти в новой вкладке ↗</a><button type="button" id="lending-retry" class="cinema-btn" hidden>Обновить</button><a href="bookshelf.html">Моя библиотека ↗</a></div>
+  </div>
 </section>
 <section class="dossier-reports" id="book-reports" aria-label="Публичные оценки">
 <div class="dossier-list"><h3 class="eyebrow" id="reports-title">// НАБЛЮДЕНИЯ</h3><div id="book-observations"></div></div>
 <aside class="dossier-rating" aria-label="Моя публичная оценка"><div id="book-rating-mount"></div></aside>
 </section>
 <details class="dossier-private" id="dossier-private"><summary id="private-summary">Личный формуляр <span>Только в этом браузере</span></summary>
-<form id="reading"><p class="eyebrow">ЛИЧНАЯ ПОЛКА · НЕ ПУБЛИКУЕТСЯ</p><div class="twocol"><label><span>Отметка</span><select id="status"><option value="want">Хочу прочитать</option><option value="reading">Читаю</option><option value="read">Прочитано</option></select></label><label><span>Дата отметки</span><input type="date" id="day" required></label></div>
+<form id="reading"><p class="eyebrow">ФОРМУЛЯР · ТОЛЬКО НА УСТРОЙСТВЕ</p><div class="twocol"><label><span>Отметка</span><select id="status"><option value="want">Хочу прочитать</option><option value="reading">Читаю</option><option value="read">Прочитано</option></select></label><label><span>Дата отметки</span><input type="date" id="day" required></label></div>
 <label><span>Личная отметка от 0 до 10 · необязательно</span><input type="number" step="1" min="0" max="10" inputmode="numeric" id="score" placeholder="Без оценки"></label><label><span>Что останется со мной</span><textarea rows="3" maxlength="1800" id="note" placeholder="Образ, впечатление или мысль после чтения…"></textarea></label>
-<p class="privacy">Личная запись хранится только в этом браузере. Она не публикуется и не синхронизируется с аккаунтом.</p><div class="actions"><button type="submit" class="primary cinema-btn cinema-btn--solid">Сохранить на полку</button><button type="button" id="remove" class="outline cinema-btn" hidden>Убрать с полки</button></div><div id="remove-box" class="confirm" hidden><p>Удалить эту запись с заметкой и оценкой?</p><button type="button" id="remove-yes" class="outline cinema-btn">Удалить запись</button> <button type="button" id="remove-no" class="outline cinema-btn">Оставить</button></div><p id="form-msg" role="status" class="msg"></p></form></details>
+<p class="privacy">Личная запись хранится только в этом браузере. Она не публикуется и не синхронизируется с аккаунтом.</p><div class="actions"><button type="submit" class="primary cinema-btn cinema-btn--solid">Сохранить в формуляр</button><button type="button" id="remove" class="outline cinema-btn" hidden>Убрать из формуляра</button></div><div id="remove-box" class="confirm" hidden><p>Удалить эту запись с заметкой и оценкой?</p><button type="button" id="remove-yes" class="outline cinema-btn">Удалить запись</button> <button type="button" id="remove-no" class="outline cinema-btn">Оставить</button></div><p id="form-msg" role="status" class="msg"></p></form></details>
 </div>
 <div class="book-score-reveal" id="book-score-reveal" role="alertdialog" aria-modal="true" aria-labelledby="book-score-reveal-title" hidden>
 <div><p id="book-score-reveal-title" class="eyebrow">НАБЛЮДЕНИЕ ЗАВЕРЕНО</p><p><strong id="book-score-reveal-value"></strong><small> / 110</small></p><button type="button" id="book-score-continue" class="cinema-btn">Продолжить</button></div>
 </div>
 </dialog>
-<dialog id="custom" aria-labelledby="custom-title"><div class="document"><div class="doc-top"><span class="eyebrow">PRIVATE ACCESSION / РЕГИСТР</span><button type="button" class="dismiss" aria-label="Закрыть форму">×</button></div><h2 id="custom-title">Своя книга</h2><p class="doc-copy">Для книги, которой ещё нет в описи. Она появится только на твоей полке.</p><form id="custom-form"><label><span>Название</span><input id="own-title" required maxlength="160"></label><label><span>Автор · необязательно</span><input id="own-author" maxlength="120"></label><label><span>Моя первая отметка</span><select id="own-status"><option value="want">Хочу прочитать</option><option value="reading">Читаю</option><option value="read">Прочитано</option></select></label><p class="privacy">Без публикации. При очистке данных сайта личная полка будет удалена.</p><button type="submit" class="primary cinema-btn cinema-btn--solid">Добавить на полку</button><p class="msg" id="own-msg" role="status"></p></form></div></dialog>
+<dialog id="custom" aria-labelledby="custom-title"><div class="document"><div class="doc-top"><span class="eyebrow">PRIVATE ACCESSION / РЕГИСТР</span><button type="button" class="dismiss" aria-label="Закрыть форму">×</button></div><h2 id="custom-title">Своя книга</h2><p class="doc-copy">Для книги, которой ещё нет в описи. Сначала книга появится в формуляре этого браузера. В карточке можно отдельно добавить её в библиотеку аккаунта.</p><form id="custom-form"><label><span>Название</span><input id="own-title" required maxlength="160"></label><label><span>Автор · необязательно</span><input id="own-author" maxlength="120"></label><label><span>Отметка в локальном формуляре</span><select id="own-status"><option value="want">Хочу прочитать</option><option value="reading">Читаю</option><option value="read">Прочитано</option></select></label><p class="privacy">Без публикации. Очистка данных браузера удалит локальный формуляр.</p><button type="submit" class="primary cinema-btn cinema-btn--solid">Создать карточку книги</button><p class="msg" id="own-msg" role="status"></p></form></div></dialog>
 </body></html>

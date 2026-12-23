@@ -355,7 +355,7 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
     <h1 class="archive-title scale-hero-title" id="archive-title" tabindex="-1">ТВОЙ<br><em>АРХИВ</em></h1>
     <p class="archive-sub scale-deck" id="hero-sub">Загрузка…</p>
     <div class="year-selector" id="year-selector" aria-label="Период"></div></div><figure class="cabinet-art"><svg viewBox="0 0 620 405" role="img" aria-label="Архивная картотека: девять металлических ящиков с бумажными этикетками"><use href="#cabinet-artwork"/></svg><figcaption><span>Картотека · разрез A</span><span>Инвентарный чертёж</span></figcaption></figure></section>
-  <nav class="gate-index" aria-label="Разделы полки"><a href="#collection">01 / Коллекция</a><a href="#year-book">02 / Итоги года</a><a href="#journal-cut">03 / Хронология</a></nav>
+  <nav class="gate-index" aria-label="Разделы полки"><a href="#collection">01 / Коллекция</a><a href="#year-book">02 / Итоги года</a><a href="#journal-cut">03 / Хронология</a><a href="bookshelf.html">04 / Моя библиотека ↗</a></nav>
   <!-- ПОЛКА -->
   <div id="collection" class="archive-section scale-band">
     <div class="section-head" style="margin-bottom:20px;">
@@ -476,6 +476,7 @@ body{background:var(--black);color:var(--white);font-family:'DM Sans',sans-serif
    <p class="state-copy scale-deck" id="archive-state-copy"></p></div>
    <div class="state-actions"><a class="btn-solid" id="archive-action" href="cinema.html?from=archive">Войти в архив</a>
    <button class="btn-solid" type="button" id="archive-retry" hidden>Повторить загрузку</button>
+   <a class="ghost-inline" href="bookshelf.html">Моя библиотека ↗</a>
    <a class="ghost-inline" href="#archive-guide">Посмотреть устройство ↓</a></div>
   </div><figure class="cabinet-art"><svg viewBox="0 0 620 405" role="img" aria-label="Архивная картотека: девять металлических ящиков с бумажными этикетками"><use href="#cabinet-artwork"/></svg><figcaption><span>Картотека · разрез A</span><span>Инвентарный чертёж</span></figcaption></figure></section>
   <section class="gate-lab scale-band" id="archive-guide" aria-labelledby="guide-title">
@@ -589,7 +590,7 @@ var MONTHS_GEN=['января','февраля','марта','апреля','м�
 var archiveStates = {
   guest: ['Архив оценок', 'Войди, чтобы увидеть свою полку оценок, хронологию и итоги года. Каталоги доступны и без входа.'],
   expired: ['Сеанс завершён', 'Войди ещё раз, чтобы открыть оценки своего профиля.'],
-  empty: ['Полка пока пуста', 'Поставь первую оценку фильму, сериалу или игре. Здесь появятся полка и хронология.'],
+  empty: ['Кино и игры', 'Здесь пока нет оценок фильмов, сериалов и игр. Прочитанные книги хранятся отдельно в «Моей библиотеке», даже без оценки.'],
   error: ['Полка не загрузилась', 'Не удалось получить оценки. Проверь соединение и попробуй ещё раз.']
 };
 function showArchiveState(key,restoreFocus){

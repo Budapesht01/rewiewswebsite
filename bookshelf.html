@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111411"><meta name="robots" content="noindex"><meta name="description" content="Личная книжная полка читателя в THE ARCHIVE.">
+<title>Книжная полка · THE ARCHIVE</title>
+<link rel="stylesheet" href="bookshelf.css"><script defer src="bookshelf.js"></script>
+</head><body>
+<a class="skip" href="#cabinet-title">К книжной полке</a>
+<header class="mast"><nav aria-label="По архиву"><a class="wordmark" href="index.html">THE ARCHIVE</a><i aria-hidden="true">/</i><a href="archive.html">Профиль</a></nav><a class="back" href="literature.html">Читальный зал <span aria-hidden="true">↗︎</span></a></header>
+<main>
+<header class="hero"><div class="folio-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><p class="eyebrow"><span class="dot"></span> Личный фонд <i>/</i> Литература</p><h1>Книжная<br><em>полка</em><span>.</span></h1></div><aside class="hero-note"><span class="rule"></span><p>Здесь остаются прочитанные книги.<br>Их порядок определяешь ты.</p></aside></header>
+<section class="collection" aria-labelledby="cabinet-title">
+<div class="cabinet-heading"><div><p class="eyebrow">Инвентарная опись <i>/</i> 01</p><h2 id="cabinet-title" tabindex="-1">Моя библиотека</h2></div><span class="counter" id="counter" hidden></span></div>
+<div class="meta-bar"><span><span class="key-icon" aria-hidden="true">⚿</span> Закрытый фонд</span><span>Оценки из 110</span></div>
+<div class="actionbar" id="actions" hidden><p id="actionHint"></p><div class="actions-set"><button type="button" class="control" id="arrange">Расставить книги</button><button type="button" class="control" id="cancel" hidden>Отменить</button><button type="button" class="control primary" id="save" hidden>Сохранить</button></div></div>
+<div class="notice" id="notice" role="status" hidden></div>
+<div class="cabinet" id="cabinet"><div class="cornice" aria-hidden="true"><i></i><span>EX LIBRIS</span><i></i></div><div id="rows"><div class="state"><span class="small-no">/ 01</span><p>Открываем фонд…</p></div></div><div class="base" aria-hidden="true"></div></div>
+<noscript><p>Чтобы загрузить полку, включи JavaScript. <a href="literature.html">В читальный зал</a></p></noscript>
+<div id="organizer" class="organizer" hidden><span id="organizerTitle"></span><div class="actions-set"><button type="button" class="control" id="previous">← Раньше</button><button type="button" class="control" id="next">Позже →</button></div></div>
+<footer class="index-footer"><span>THE ARCHIVE <i>·</i> EX LIBRIS</span><a href="literature.html#catalog">Каталог книг ↗︎</a></footer>
+</section>
+</main>
+<dialog id="dossier" aria-labelledby="detailTitle"><div class="sheet"><div class="sheet-rail"><span>Читательский экземпляр</span><button type="button" class="close" id="close" aria-label="Закрыть карточку">×</button></div><div class="sheet-grid"><div class="specimen" aria-hidden="true" id="specimen"></div><div class="sheet-info"><p class="eyebrow" id="detailNumber"></p><h2 id="detailTitle"></h2><p id="detailAuthor"></p><dl class="facts"><div><dt>Личная оценка</dt><dd id="detailScore"></dd></div><div><dt>Прочитано</dt><dd id="detailDate"></dd></div></dl><a id="openBook" class="control primary">Открыть книгу ↗︎</a><button type="button" id="unread" class="quiet">Снять отметку «Прочитано»</button><div id="confirmUnread" hidden><p>Убрать книгу с полки? Твой отзыв и оценка останутся.</p><div class="actions-set"><button type="button" class="control" id="keep">Оставить</button><button type="button" class="control" id="remove">Убрать</button></div></div><p id="dialogError" role="status" hidden></p></div></div></div></dialog>
+<div id="announcer" class="sr" role="status" aria-live="polite"></div>
+</body></html>
