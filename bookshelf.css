@@ -62,3 +62,26 @@ dialog.receiving .sheet{animation:book-table-in 420ms ease both}dialog.receiving
 .turn-controls .turn-open{flex:0 0 auto;min-width:0}
 .turn-controls .turn-view{flex:0 1 auto;min-width:0}
 @media(max-width:470px){.turn-controls .turn-view{width:128px;max-width:145px;flex-shrink:1}.turn-controls .turn-left,.turn-controls .turn-right{flex:0 0 41px;min-width:41px;padding:0}.turn-controls .turn-open{padding-inline:7px}}
+/* A bookplate composed for the archive, not a scan of the printed work. */
+.has-title-leaf .face-front{transform-origin:0 50%;transform:translate(-50%,-50%) translateZ(calc(var(--bd)*.5)) rotateY(var(--leaf-angle,0deg))}
+.leaf-print{width:calc(var(--bw) - 2px);height:calc(var(--bh) - 3px);padding:10% 9% 8% 12%;transform:translate(-50%,-50%) translateZ(calc(var(--bd)*.5 - 1px));background:linear-gradient(90deg,#baa989,#f1e7cd 12%,#eee1c3);color:#322d23;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;overflow:hidden}
+.leaf-mast,.leaf-section{display:block;color:#736045;font:600 10px/1.3 var(--mono);letter-spacing:.13em;text-transform:uppercase}
+.leaf-title,.leaf-author,.leaf-edition,.leaf-note{display:block;overflow-wrap:anywhere}
+.leaf-title{font:600 22px/1.06 var(--serif);letter-spacing:-.025em}
+.leaf-author{margin-top:.65em;font:italic 16px/1.22 var(--serif)}
+.leaf-section{margin-top:2em}
+.leaf-note{margin:.5em 0 0;font:17px/1.45 var(--serif)}
+.leaf-edition{margin:1.55em 0 0;border-top:1px solid #aa9d82;padding-top:.45em;font:12px/1.35 var(--mono)}
+.leaf-print .leaf-mast,.leaf-print .leaf-section{font-size:5px}
+.leaf-print .leaf-title{margin-top:.85em;font-size:clamp(9px,1.5vw,13px)}
+.leaf-print .leaf-author,.leaf-print .leaf-note{font-size:7px;line-height:1.2}
+.leaf-print .leaf-edition{font-size:5px}
+.leaf-reading{border-top:1px solid #c0b7912c;color:#eee7d6;background:#292d24}
+.leaf-reading summary{padding:10px 12px;min-height:44px;text-align:center;align-content:center;cursor:pointer;font:13px/1.45 var(--serif);text-underline-offset:3px}
+.leaf-reading summary:focus-visible{outline:2px solid #e8c794;outline-offset:-3px}
+.leaf-transcription{background:#eee5cf;color:#322d23;margin:0 10px 10px;padding:clamp(18px,4vw,27px);box-shadow:inset 4px 0 #d9cdb2}
+.leaf-transcription .leaf-mast{border-bottom:1px solid #a79877;padding-bottom:9px;margin-bottom:20px}
+.specimen:has(.leaf-reading:not([hidden])){height:auto}
+.leaf-liner{width:var(--bw);height:var(--bh);transform-origin:0 50%;transform:translate(-50%,-50%) translateZ(calc(var(--bd)*.5 - .7px)) rotateY(var(--leaf-angle,0deg));backface-visibility:visible;background:#c9bfa2;color:#746e51;outline:1px solid #908265;outline-offset:-6px;flex-direction:column;gap:6%}
+.leaf-liner .sigil{width:26%;height:25%;transform:scaleX(-1);padding:4%;border:1px solid #918869;border-radius:50%}
+.leaf-liner i{transform:scaleX(-1);font:500 6px var(--serif);letter-spacing:.13em}

@@ -70,13 +70,15 @@ function build(width,depth,soft){
   const start=verts.length/8;
   grid(outer,0,hinge,xs.length-1,2,(u,v)=>{const x=at(sg>0?u:1-u);return[x,(.5-trim(x))*(1-2*v),boardZ(x,sg)]},sg>0?front:back);
   for(let i=start;i<verts.length/8;i++){const u=(verts[i*8]-x0)/(x1-x0);verts[i*8+6]=sg>0?u:1-u}
-  grid(null,3,hinge,xs.length-1,1,(u,v)=>{const x=at(u);return[x,(.5-trim(x))*(1-2*v),boardZ(x,sg)-sg*b]},sg>0?back:front);
+  const lining=verts.length/8;
+  grid(hinge?'endpaper':null,3,hinge,xs.length-1,1,(u,v)=>{const x=at(u);return[x,(.5-trim(x))*(1-2*v),boardZ(x,sg)-sg*b]},sg>0?back:front);
+  if(hinge)for(let i=lining;i<verts.length/8;i++)verts[i*8+6]=1-(verts[i*8]-x0)/(x1-x0);
   for(const yy of [-1,1])grid(null,1,hinge,xs.length-1,1,(u,v)=>{const x=at(u);return[x,yy*(.5-trim(x)),boardZ(x,sg)-sg*v*b]},yy>0?up:down);
   for(const xx of [x0,x1])grid(null,1,hinge,1,1,(u,v)=>[xx,(.5-trim(xx))*(1-2*v),boardZ(xx,sg)-sg*u*b],xx===x0?left:right);
  }
  const py=.5-(soft?.0035:.011),pz=z-b-.001,p0=x0+.006,p1=x1-(soft?.0035:.011);
  const foreX=u=>p1-.006*Math.sin(Math.PI*u);
- grid(null,3,false,1,1,(u,v)=>[p0+(p1-p0)*u,py*(1-2*v),pz],front);
+ grid('titleLeaf',3,false,1,1,(u,v)=>[p0+(p1-p0)*u,py*(1-2*v),pz],front);
  grid(null,3,false,1,1,(u,v)=>[p0+(p1-p0)*u,py*(1-2*v),-pz],back);
  grid('fore',2,false,12,1,(u,v)=>[foreX(u),py*(1-2*v),pz*(1-2*u)],right);
  for(const yy of [-1,1])grid(yy>0?'head':'tail',2,false,12,1,(u,v)=>[p0+(foreX(u)-p0)*v,yy*py,pz*(1-2*u)],yy>0?up:down);
@@ -113,6 +115,49 @@ function permitted(src){
  if(typeof src!=='string')return false;if(src.startsWith('data:image/jpeg;base64,'))return true;
  try{const u=new URL(src,document.baseURI);return u.origin===location.origin||(u.protocol==='https:'&&u.hostname==='covers.openlibrary.org'&&/^\/b\/id\/\d+-[LMS]\.jpg$/.test(u.pathname))}catch{return false}
 }
+// Right-hand front leaf; UV goes left-to-right and top-to-bottom. Render only
+// when the hinge first opens. Texture stays on the page block as the cover moves.
+function leafArtwork(data,ratio){
+ const c=document.createElement('canvas');c.height=1024;c.width=Math.round(1024*clamp(ratio,.28,1.35));
+ const g=c.getContext('2d'),W=c.width,H=c.height,margin=Math.round(W*.10),max=W-margin*2;
+ const paper=g.createLinearGradient(0,0,W,0);paper.addColorStop(0,'#baab8b');paper.addColorStop(.042,'#eadfc3');paper.addColorStop(.15,'#f3ead4');paper.addColorStop(1,'#eee4c9');g.fillStyle=paper;g.fillRect(0,0,W,H);
+ g.textAlign='left';g.textBaseline='top';
+ // Fit by measuring each line. Keep long unbroken titles/graphemes inside the
+ // type area; the accessible large-print version always has the complete text.
+ function block(str,y,preferred,font,limit,height,color){
+  let sz=preferred,rows=[];const words=String(str||'').trim().split(/\s+/u).filter(Boolean);
+  // Shrink before splitting a natural word: a one-letter orphan on a title page
+  // is far more distracting than a slightly quieter display size. Truly long
+  // custom strings still break anywhere and have a full-size transcript.
+  for(;sz>Math.max(20,preferred*.48);sz-=2){g.font=font.replace('{s}',sz);if(words.every(w=>g.measureText(w).width<=max))break}
+  for(;sz>=14;sz-=2){g.font=font.replace('{s}',sz);rows=[];let line='';
+   for(const word of words){
+    const cand=line?line+' '+word:word;if(g.measureText(cand).width<=max){line=cand;continue}
+    if(line){rows.push(line);line=''}
+    for(const ch of Array.from(word)){if(line&&g.measureText(line+ch).width>max){rows.push(line);line=''}line+=ch}
+   }if(line)rows.push(line);if(rows.length<=limit&&rows.length*sz*1.12<=height)break;
+  }
+  g.font=font.replace('{s}',Math.max(14,sz));g.fillStyle=color;
+  rows.slice(0,limit).forEach((ln,j)=>g.fillText(ln,margin,y+j*Math.max(14,sz)*1.12,max));return y+Math.min(rows.length,limit)*Math.max(14,sz)*1.12;
+ }
+ function rule(y,len,width=2){g.fillStyle='#8c805e';g.fillRect(margin,y,len,width)}
+ block('EX  LIBRIS',62,28,'600 {s}px monospace',1,46,'#67583b');rule(119,max);
+ let at=block(data.title,188,88,'600 {s}px Georgia, serif',4,274,'#27251e');
+ if(data.author)block(data.author,at+16,43,'italic {s}px Georgia, serif',2,96,'#574d3d');
+ rule(613,Math.min(83,max*.24),3);block('ЗАМЕТКА АРХИВА',643,23,'600 {s}px monospace',1,37,'#775f42');
+ block(data.note,703,43,'{s}px Georgia, serif',6,215,'#332e23');rule(943,max);
+ block(data.edition||'ЛИЧНАЯ БИБЛИОТЕКА',966,21,'{s}px Georgia, serif',1,42,'#665b48');
+ return c;
+}
+function liningArtwork(){
+ const c=document.createElement('canvas');c.width=512;c.height=768;const g=c.getContext('2d');
+ // A printed ownership plate, not an imitation of a photographed endpaper.
+ const f=g.createLinearGradient(0,0,512,0);f.addColorStop(0,'#cabf9d');f.addColorStop(.83,'#d7cdb1');f.addColorStop(1,'#b2a581');g.fillStyle=f;g.fillRect(0,0,512,768);
+ g.strokeStyle='#9f9474';g.lineWidth=1.6;g.strokeRect(29,30,454,708);g.strokeRect(36,37,440,694);
+ g.translate(256,351);g.strokeStyle='#807751';g.lineWidth=3.5;g.beginPath();g.ellipse(0,0,74,95,0,0,tau);g.stroke();
+ g.beginPath();g.moveTo(-26,49);g.quadraticCurveTo(8,9,24,-55);g.moveTo(-3,15);g.quadraticCurveTo(-40,10,-40,-27);g.quadraticCurveTo(-6,-18,-3,15);g.moveTo(6,-6);g.quadraticCurveTo(32,-6,42,-40);g.quadraticCurveTo(13,-34,6,-6);g.stroke();
+ g.textAlign='center';g.fillStyle='#665f44';g.font='600 25px Georgia, serif';g.fillText('EX LIBRIS',0,165);return c;
+}
 function mount(host,opts={},onFallback){
  let dev;try{dev=gpu()}catch{}if(!dev){onFallback?.();return null}
  const {canvas,gl,prog,a,un}=dev;const ratio=clamp(+opts.ratio||.67,.18,2.6),depth=clamp(+opts.depthRatio||.12,.025,.69),soft=/paperback|soft|мягк|broch/i.test(opts.binding||'');
@@ -138,6 +183,7 @@ function mount(host,opts={},onFallback){
   c.width=384;c.height=544;ctx=c.getContext('2d');ground(ctx);ctx.textAlign='center';ctx.font='15px monospace';ctx.fillText('EX  LIBRIS',192,75);ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.9;ctx.strokeRect(17,17,350,510);const words=String(opts.title||'').slice(0,160).split(/\s+/);let lines=[],line='';ctx.font='30px Georgia, serif';for(const w of words){if(line&&ctx.measureText(line+' '+w).width>292){lines.push(line);line=''}line+=(line?' ':'')+w}if(line)lines.push(line);lines=lines.slice(0,5);lines.forEach((s,i)=>ctx.fillText(s,192,273+(i-(lines.length-1)/2)*37,300));ctx.font='12px monospace';ctx.fillText('КАТАЛОЖНЫЙ МАКЕТ',192,474);frontMark=imageTexture(c);
  }
  function draw(){
+  if(live&&pose[3]>0&&opts.leaf&&!textures.titleLeaf&&!gl.isContextLost()){try{textures.titleLeaf=imageTexture(leafArtwork(opts.leaf,ratio));textures.endpaper=imageTexture(liningArtwork())}catch{/* CSS large-print text remains available. */}}
   frame=0;if(!live||gl.isContextLost())return;const W=Math.max(1,host.clientWidth),H=Math.max(1,host.clientHeight),dpr=clamp(devicePixelRatio||1,1,1.75),pw=Math.round(W*dpr),ph=Math.round(H*dpr);
   if(!dims||pw!==dims[0]||ph!==dims[1]){canvas.width=pw;canvas.height=ph;dims=[pw,ph]}
   gl.viewport(0,0,pw,ph);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);
