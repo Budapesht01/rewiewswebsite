@@ -63,6 +63,35 @@ let state='boot', revision=0, items=new Map(), baseline=[], order=[], mode=false
    hand is built in full; the other thousand slots can stay inexpensive spines. */
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'), clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>1-(1-t)**3;
 let flight=null, inspectDrag=null, turn=0, turnX=-8, specimenBook=null, turnFrame=0;
+// These are original prompts from the Archive, not quotes or a facsimile of the edition.
+const marginNotes=Object.freeze({
+ L001:'Выйди на палубу вместе с Измаилом. В какой момент поиски кита перестают быть просто охотой?',
+ L002:'Когда существо впервые смотрит на своего создателя, кто из них кажется тебе более одиноким?',
+ L003:'За столом говорят о пустяках. Чьё первое впечатление о собеседнике тебе захочется пересмотреть?',
+ L004:'По одну сторону двери Грегор, по другую его семья. Прислушайся: о чём они тревожатся в одно и то же утро?',
+ L005:'Попробуй принять одно правило Страны чудес всерьёз. Сколько страниц оно продержится?',
+ L006:'Заметь деталь прежде, чем её назовёт Холмс. Что ты увидел бы иначе, если бы шёл рядом с Ватсоном?',
+ L007:'Путешественник берёт в будущее привычки своего века. Что он сначала принимает за очевидное?',
+ L008:'Собери одну ночь из писем и дневников. Кто ещё не знает того, о чём читатель уже догадался?',
+ L009:'Когда Джейн отказывается уступить, прислушайся к её голосу. Что она защищает в этот момент?',
+ L010:'История переходит из уст в уста. Кому ты веришь, когда один и тот же дом кажется то убежищем, то ловушкой?',
+ L011:'Пройди по Петербургу вслед за Раскольниковым. В какой момент улица начинает казаться теснее его комнаты?',
+ L012:'Обрати внимание на разговор, в котором важное так и не произнесли. Какие слова остались между строк?',
+ L013:'Смотри по очереди на Дориана и на портрет. Через который из этих двух образов ты лучше его понимаешь?',
+ L014:'Заметь, как часто рассказ о чужой тайне начинается с двери. Кто в этой истории вправе повернуть ключ?'
+});
+function leafFor(id){
+ const b=items.get(id),ed=outline(id),given=b?.edition||{};
+ const compact=(v,n)=>String(v??'').replace(/\s+/gu,' ').trim().slice(0,n);
+ return {title:compact(b?.title,160),author:compact(b?.author,120),edition:[compact(ed.publisher,160),compact(ed.year,80)].filter(Boolean).join(' · '),
+   note:(!given.provider&&marginNotes[id])||'Какую сцену ты вспомнишь первой, когда снова возьмёшь эту книгу с полки?'};
+}
+function printLeaf(data,cls){
+ const page=make('div',cls),mast=make('span','leaf-mast','EX LIBRIS'),title=make('strong','leaf-title',data.title),caption=make('span','leaf-section','Заметка архива'),note=make('p','leaf-note',data.note);
+ page.append(mast,title);if(data.author)page.append(make('span','leaf-author',data.author));
+ page.append(caption,note);if(data.edition)page.append(make('span','leaf-edition',data.edition));
+ return page;
+}
 function solid(id,h,thickness){
   const b=items.get(id),g=geometry(id),w=Math.round(h*g.ratio),d=g.dr?Math.round(Math.max(4,Math.min(h*.70,h*g.dr))):Math.round(thickness);
   const el=make('div','solid-book');paint(el,g);for(const [k,v] of Object.entries({bw:w,bh:h,bd:d}))el.style.setProperty('--'+k,v+'px');
@@ -81,14 +110,22 @@ function mountMesh(m,id){
   if(!window.ArchiveBookMesh||!m.el.parentNode)return;
   const host=make('div','binding-mesh-mount'),extent=Math.ceil(Math.hypot(m.w,m.h,m.d)*1.20),safeHeight=Math.max(extent,m.h*1.05);
   host.style.width=extent+'px';host.style.height=safeHeight+'px';host.style.marginLeft=(-extent/2)+'px';host.style.marginTop=(-safeHeight/2)+'px';m.el.after(host);m.mount=host;
-  const fallback=()=>{m.el.classList.remove('mesh-fallback-hidden');host.hidden=true;m.mesh=null;m.stage?.querySelector('.turn-open')?.setAttribute('hidden','')};
-  try{m.mesh=ArchiveBookMesh.mount(host,{ratio:g.ratio,depthRatio:g.dr,binding:ed.physicalFormat||ed.binding||'',fitHeight:m.h/safeHeight,title:b.title,pageCount:ed.pageCount,color:g.palette[0],faces:ev.photo||{},onMaterial(data){m.failed=data.failed;if(m===specimenBook&&selected===id&&dlg.open&&data.failed.length)updateDetailEvidence(id)}},fallback)}catch{fallback()}
+  const fallback=()=>{m.el.classList.remove('mesh-fallback-hidden');host.hidden=true;m.mesh=null;if(m.leaf)m.el.style.setProperty('--leaf-angle',-(m.opening||0)+'deg')};
+  try{m.mesh=ArchiveBookMesh.mount(host,{ratio:g.ratio,depthRatio:g.dr,binding:ed.physicalFormat||ed.binding||'',fitHeight:m.h/safeHeight,title:b.title,leaf:m.leaf,pageCount:ed.pageCount,color:g.palette[0],faces:ev.photo||{},onMaterial(data){m.failed=data.failed;if(m===specimenBook&&selected===id&&dlg.open&&data.failed.length)updateDetailEvidence(id)}},fallback)}catch{fallback()}
   if(!m.mesh)return;m.el.classList.add('mesh-fallback-hidden');
   if(ev.own&&!ev.photo){const token=currentToken;binding.load(id,b.edition).then(p=>{if(p&&m.mesh&&token===readToken())m.mesh.setFaces(p)})}
   else if(!ev.own&&!ev.photo)archiveEditionCover.source(id,b.edition).then(src=>{if(src&&m.mesh)m.mesh.setFaces({front:src})});
 }
 function disposeMesh(m){if(!m)return;m.mesh?.dispose();m.mesh=null;m.mount?.remove()}
-function rotateBook(m,v){if(m.mesh){m.mount.style.transform='translateZ('+v.z+'px) scale('+v.s+')';m.mesh.pose(v.ry,v.rx,v.rz,m.opening||0)}m.el.style.transform='translateZ('+v.z+'px) rotateZ('+v.rz+'deg) rotateX('+v.rx+'deg) rotateY('+v.ry+'deg) scale3d('+v.s+','+v.s+','+v.s+')'}
+function rotateBook(m,v){
+ const open=m.opening||0,fold=(!m.mesh&&m.leaf)?clamp(open/95,0,1):0;
+ if(m.leaf&&!m.mesh)m.el.style.setProperty('--leaf-angle',-open+'deg');
+ if(m.mesh){m.mount.style.transform='translateZ('+v.z+'px) scale('+v.s+')';m.mesh.pose(v.ry,v.rx,v.rz,open)}
+ // The CSS camera has no WebGL field-of-view correction. Keep the left
+ // cover inside the viewing area as its hinge unfolds on smaller screens.
+ const scale=v.s*(1-.18*fold);
+ m.el.style.transform='translateX('+(m.w*.22*fold)+'px) translateZ('+v.z+'px) rotateZ('+v.rz+'deg) rotateX('+v.rx+'deg) rotateY('+v.ry+'deg) scale3d('+scale+','+scale+','+scale+')';
+}
 function shelfPose(m,r){return {x:r.left+r.width/2,y:r.top+r.height/2,z:-m.w/2,rx:-5,ry:82,rz:0,s:1}}
 function blend(a,b,t){const o={};for(const k of Object.keys(a))o[k]=mix(a[k],b[k],t);return o}
 function drawFlight(f,p){f.pose=p;f.stage.style.transform='translate3d('+p.x+'px,'+p.y+'px,0)';rotateBook(f.model,p);const lift=clamp((p.z+f.model.w/2)/125,0,1);f.shadow.style.transform='translate3d('+p.x+'px,'+(p.y+f.model.h*.48+15*lift)+'px,0) scale('+(0.46+lift*.6)+','+(0.7+lift*.6)+')';f.shadow.style.opacity=String(.16+lift*.23)}
@@ -124,11 +161,16 @@ function initSpecimen(id){
   cleanupTurn();const host=$('specimen');host.removeAttribute('aria-hidden');const b=items.get(id),g=geometry(id);
   const stage=make('div','turn-stage'),area=make('div','turn-area');stage.setAttribute('aria-hidden','true');area.append(stage);
   const fit=Math.min(innerWidth<470?194:innerWidth<681?205:237,(innerWidth<681?Math.min(390,innerWidth-74):295)/Math.max(1,g.ratio));specimenBook=solid(id,fit,Math.round(fit*g.dr));
+  specimenBook.leaf=leafFor(id);
+  const cssPage=printLeaf(specimenBook.leaf,'solid-face leaf-print'),lining=make('div','solid-face leaf-liner');
+  lining.append(sigil(2),make('i','','EX LIBRIS'));specimenBook.el.prepend(cssPage,lining);specimenBook.el.classList.add('has-title-leaf');
+  const reading=make('details','leaf-reading'),summary=make('summary','','Прочесть форзац крупнее');reading.id='leaf-reading';reading.hidden=true;
+  reading.append(summary,printLeaf(specimenBook.leaf,'leaf-transcription'));
   stage.append(specimenBook.el);mountMesh(specimenBook,id);specimenBook.stage=host;turn=31;turnX=-8;function apply(){if(specimenBook)rotateBook(specimenBook,{z:0,rx:turnX,ry:turn,rz:-2,s:1})}apply();
   const bar=make('div','turn-controls'),legend=make('span','turn-label','Осмотр  /  360°');bar.setAttribute('role','group');bar.setAttribute('aria-label','Осмотр переплёта');
   const step=(delta)=>{if(!specimenBook)return;clearFlight();cancelAnimationFrame(turnFrame);views.value='';const initial=turn,target=turn+delta,began=performance.now();if(reduced.matches){turn=target;apply();return}function anim(t){if(!specimenBook)return;const p=clamp((t-began)/190,0,1);turn=mix(initial,target,ease(p));apply();if(p<1)turnFrame=requestAnimationFrame(anim)}turnFrame=requestAnimationFrame(anim)};
   const button=(name,dir,delta)=>{const el=make('button','turn-'+dir);el.type='button';el.setAttribute('aria-label',name);el.title=name;el.textContent=dir==='left'?'‹':'›';el.onclick=()=>step(delta);return el};
-  const left=button('Повернуть влево','left',-60),right=button('Повернуть вправо','right',60);const angles={front:0,back:180,spine:90,fore:-90,head:0,tail:0};const views=make('select','turn-view'),overview=make('option','','Осмотр / 360°');overview.value='';views.append(overview);views.setAttribute('aria-label','Показать сторону книги');for(const f of binding.faces){const opt=make('option','',binding.fields[f]);opt.value=f;views.append(opt)}views.onchange=()=>{clearFlight();cancelAnimationFrame(turnFrame);const f=views.value,fy=f?angles[f]:24,fx=f==='head'?-85:f==='tail'?85:f?0:-8,startY=turn,startX=turnX,d=((fy-startY+180)%360+360)%360-180,t0=performance.now();const set=(q)=>{turn=startY+q*d;turnX=mix(startX,fx,q);apply()};if(reduced.matches){set(1);return}function run(t){if(!specimenBook)return;const q=clamp((t-t0)/240,0,1);set(ease(q));if(q<1)turnFrame=requestAnimationFrame(run)}turnFrame=requestAnimationFrame(run)};legend.classList.add('sr');bar.append(left,legend,views,right);const lid=make('button','turn-open','Приоткрыть');lid.type='button';lid.setAttribute('aria-label','Приоткрыть книгу');lid.hidden=!specimenBook.mesh;lid.setAttribute('aria-pressed','false');let isOpen=false;lid.onclick=()=>{if(!specimenBook?.mesh)return;clearFlight();cancelAnimationFrame(turnFrame);isOpen=!isOpen;lid.setAttribute('aria-pressed',String(isOpen));lid.textContent=isOpen?'Закрыть':'Приоткрыть';lid.setAttribute('aria-label',isOpen?'Закрыть книгу':'Приоткрыть книгу');const from=specimenBook.opening||0,to=isOpen?78:0,stamp=performance.now(),y0=turn,x0=turnX;if(isOpen)specimenBook.closedPose=[turn,turnX];const heading=isOpen?-29:specimenBook.closedPose?.[0]??24,yd=((heading-y0+180)%360+360)%360-180,xd=(isOpen?-11:specimenBook.closedPose?.[1]??-8)-x0;views.value='';const lidFrame=q=>{specimenBook.opening=mix(from,to,q);turn=y0+yd*q;turnX=x0+xd*q;apply()};if(reduced.matches){lidFrame(1);return}function run(t){if(!specimenBook)return;const q=clamp((t-stamp)/255,0,1);lidFrame(ease(q));if(q<1)turnFrame=requestAnimationFrame(run)}turnFrame=requestAnimationFrame(run)};bar.append(lid);host.replaceChildren(area,bar);
+  const left=button('Повернуть влево','left',-60),right=button('Повернуть вправо','right',60);const angles={front:0,back:180,spine:90,fore:-90,head:0,tail:0};const views=make('select','turn-view'),overview=make('option','','Осмотр / 360°');overview.value='';views.append(overview);views.setAttribute('aria-label','Показать сторону книги');for(const f of binding.faces){const opt=make('option','',binding.fields[f]);opt.value=f;views.append(opt)}views.onchange=()=>{clearFlight();cancelAnimationFrame(turnFrame);const f=views.value,fy=f?angles[f]:24,fx=f==='head'?-85:f==='tail'?85:f?0:-8,startY=turn,startX=turnX,d=((fy-startY+180)%360+360)%360-180,t0=performance.now();const set=(q)=>{turn=startY+q*d;turnX=mix(startX,fx,q);apply()};if(reduced.matches){set(1);return}function run(t){if(!specimenBook)return;const q=clamp((t-t0)/240,0,1);set(ease(q));if(q<1)turnFrame=requestAnimationFrame(run)}turnFrame=requestAnimationFrame(run)};legend.classList.add('sr');bar.append(left,legend,views,right);const lid=make('button','turn-open','Приоткрыть');lid.type='button';lid.setAttribute('aria-label','Приоткрыть книгу');lid.setAttribute('aria-controls','leaf-reading');lid.setAttribute('aria-pressed','false');let isOpen=false;lid.onclick=()=>{if(!specimenBook)return;clearFlight();cancelAnimationFrame(turnFrame);isOpen=!isOpen;reading.hidden=!isOpen;if(!isOpen)reading.open=false;lid.setAttribute('aria-pressed',String(isOpen));lid.textContent=isOpen?'Закрыть':'Приоткрыть';lid.setAttribute('aria-label',isOpen?'Закрыть книгу':'Приоткрыть книгу');const from=specimenBook.opening||0,to=isOpen?95:0,stamp=performance.now(),y0=turn,x0=turnX;if(isOpen)specimenBook.closedPose=[turn,turnX];const heading=isOpen?-29:specimenBook.closedPose?.[0]??24,yd=((heading-y0+180)%360+360)%360-180,xd=(isOpen?-11:specimenBook.closedPose?.[1]??-8)-x0;views.value='';const lidFrame=q=>{specimenBook.opening=mix(from,to,q);turn=y0+yd*q;turnX=x0+xd*q;apply()};if(reduced.matches){lidFrame(1);return}function run(t){if(!specimenBook)return;const q=clamp((t-stamp)/255,0,1);lidFrame(ease(q));if(q<1)turnFrame=requestAnimationFrame(run)}turnFrame=requestAnimationFrame(run)};bar.append(lid);host.replaceChildren(area,bar,reading);
   area.title='Потяни в сторону, чтобы повернуть книгу';area.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;cancelAnimationFrame(turnFrame);clearFlight();inspectDrag={p:e.pointerId,x:e.clientX,y:e.clientY,a:turn,tilt:turnX};try{area.setPointerCapture(e.pointerId)}catch{}};
   area.onpointermove=e=>{const d=inspectDrag;if(!d||d.p!==e.pointerId)return;views.value='';turn=d.a+(e.clientX-d.x)*.91;turnX=clamp(d.tilt-(e.clientY-d.y)*.48,-86,86);apply()};
   area.onlostpointercapture=area.onpointercancel=area.onpointerup=()=>{inspectDrag=null};

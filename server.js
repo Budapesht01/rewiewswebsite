@@ -11,6 +11,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const app = express();
 const server = http.createServer(app);
 const {installBookEditions}=require('./book-editions.cjs');
+const {installVinylCollection,privateVinylField,musicTitles}=require('./vinyl-collection.cjs');
 const { installBookshelf, bookTitles } = require('./bookshelf.cjs');
 const { archiveSeal, reviewView, signedBody, normalizeReview } = require('./museum-signing.cjs');
 const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
@@ -21,7 +22,7 @@ app.use((req, res, next) => {
   res.set('Content-Security-Policy', "base-uri 'self'; object-src 'none'");
   const containsSignatures = req.path.startsWith('/api/reviews/') ||
     (req.path.startsWith('/api/games/') && req.path.endsWith('/reviews'));
-  const isShelf = req.path === '/api/bookshelf' || req.path.startsWith('/api/bookshelf/');
+  const isShelf = ['/api/bookshelf','/api/vinyl-collection'].some(base => req.path === base || req.path.startsWith(base+'/'));
   if (isShelf) res.vary('Authorization');
   if (isShelf || containsSignatures || req.path.startsWith('/api/auth/') || req.path.startsWith('/api/profile/') || req.headers.authorization) {
     res.set('Cache-Control', 'private, no-store');
@@ -35,10 +36,10 @@ const publicDir = require('fs').existsSync(path.join(__dirname, 'public'))
   ? path.join(__dirname, 'public')
   : __dirname;
 const pages = ['index', 'archive', 'cinema', 'game', 'cultural-wing', 'music',
-  'literature', 'bookshelf', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'];
+  'literature', 'bookshelf', 'vinyl-collection', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'];
 const rootAssets = ['responsive.css', 'museum-rooms.css', 'museum-scale.css', 'cinema-language.css', 'museum-threshold.css', 'museum-threshold.js', 'literature-dossier.css', 'literature-ratings.js', 'museum-entry.js', 'museum-media-link.js', 'literature-titles.js', 'music-itunes-store-badge.png',
   'museum-seal-folio.svg', 'museum-seal-orbit.svg', 'museum-seal-index.svg',
-  ...['music', 'literature', 'bookshelf', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'].flatMap(base => [base + '.css', base + '.js'])];
+  ...['music', 'literature', 'bookshelf', 'vinyl-collection', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'].flatMap(base => [base + '.css', base + '.js'])];
 const publicFiles = [...pages.map(base => base + '.html'), ...rootAssets,
   ...['background.js', 'content.js', 'manifest.json', 'popup.html', 'popup.js'].map(name => 'extension/' + name)];
 for (const name of publicFiles) app.get('/' + name, (req, res) => res.sendFile(path.join(publicDir, name)));
@@ -79,6 +80,7 @@ reviewSchema.index({ mediaType: 1, exhibitId: 1, userId: 1 }, {
 });
 
 const userSchema = new mongoose.Schema({
+  vinylCollection: privateVinylField(mongoose),
   username:      { type: String, unique: true, trim: true },
   email:         { type: String, unique: true, lowercase: true },
   password:      String,
@@ -287,13 +289,7 @@ const CRITERIA = {
 
 // Fixed public IDs from the published catalogues, never from a browser-only shelf.
 const EXHIBITS = {
-  music: new Map([
-    ['kiasmos', 'Kiasmos'], ['pastel-blues', 'Pastel Blues'],
-    ['in-rainbows', 'In Rainbows'], ['donuts', 'Donuts'], ['esja', 'Esja'],
-    ['black-sands', 'Black Sands'], ['shadow-work', 'Shadow Work'],
-    ['crush', 'Crush'], ['every-day', 'Every Day'],
-    ['art-automation', 'Art in the Age of Automation']
-  ]),
+  music: musicTitles,
   book: bookTitles
 };
 const isExhibitType = type => type === 'music' || type === 'book';
@@ -354,6 +350,7 @@ function auth(req, res, next) {
 
 installBookshelf(app, { mongoose, auth, User, Review });
 installBookEditions(app);
+installVinylCollection(app,{auth,User,Review});
 
 // ─── AUTH ROUTES ──────────────────────────────────────────────────────────────
 
@@ -1041,6 +1038,7 @@ function normalizeGames(arr) { return (arr || []).map(normalizeGame); }
 
 // ─── SPA FALLBACK ─────────────────────────────────────────────────────────────
 
+app.get('/vinyl-collection', (req, res) => res.sendFile(path.join(publicDir, 'vinyl-collection.html')));
 app.get('/bookshelf', (req, res) => res.sendFile(path.join(publicDir, 'bookshelf.html')));
 
 app.get('/game', (req, res) => {
