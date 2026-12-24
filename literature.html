@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="literature.css">
 <link rel="stylesheet" href="cinema-language.css">
 <link rel="stylesheet" href="literature-dossier.css">
-<link rel="stylesheet" href="museum-scale.css"><link rel="stylesheet" href="museum-assets/edition-cover.css"><script defer src="museum-assets/edition-cover.js"></script><script defer src="literature-ratings.js"></script>
+<link rel="stylesheet" href="museum-scale.css"><link rel="stylesheet" href="museum-assets/edition-cover.css"><script defer src="museum-assets/edition-cover.js"></script><link rel="stylesheet" href="museum-assets/physical-binding.css"><script defer src="museum-assets/physical-binding.js"></script><script defer src="museum-assets/edition-search.js"></script><script defer src="literature-ratings.js"></script>
 <script defer src="literature.js"></script>
 <style>
 /* The circulation slip is part of the dossier, not a local note or a review. */
@@ -41,7 +41,7 @@
 <div class="tabs" aria-label="Раздел каталога"><button type="button" id="tab-all" aria-pressed="true">Каталог</button><button type="button" id="tab-shelf" aria-pressed="false">Мой формуляр <small id="shelf-n">0</small></button></div>
 <p class="local-notice" id="local-notice" hidden>Твои записи хранятся только в этом браузере, без привязки к аккаунту. Очистка данных сайта удалит их.</p>
 <div class="tools"><label class="find"><span>Поиск по описи</span><input id="query" type="search" maxlength="160" placeholder="Название, автор или тема" autocomplete="off"></label><label><span>Жанр</span><select id="genre"><option value="">Все жанры</option></select></label><label><span>Порядок</span><select id="sort"><option value="curated">По описи</option><option value="recent">От новых к старым</option><option value="early">От старых к новым</option><option value="az">По названию</option></select></label></div>
-<div class="register-meta"><p id="count" aria-live="polite"></p><span>ОТКРОЙ КАРТОЧКУ ↗</span></div><div class="grid cinema-grid" id="grid"></div><noscript>Для поиска и ведения полки включи JavaScript.</noscript>
+<details class="edition-search" id="global-edition-panel"><summary>Весь книжный мир · поиск издания по ISBN, названию или автору ↗</summary><p class="edition-search-note">Найденные вне основной описи книги добавляются в личную библиотеку. Отмечай чтение и храни личные оценки в формуляре; публичные отзывы доступны для книг основной описи.</p><div id="global-edition-search"></div></details><div class="register-meta"><p id="count" aria-live="polite"></p><span>ОТКРОЙ КАРТОЧКУ ↗</span></div><div class="grid cinema-grid" id="grid"></div><noscript>Для поиска и ведения полки включи JavaScript.</noscript>
 </section></main>
 <footer><span>THE ARCHIVE &nbsp;/&nbsp; READING ROOM</span><a href="cultural-wing.html">← В культурное крыло</a></footer>
 <dialog id="record" class="book-dossier" aria-labelledby="record-title">
@@ -55,7 +55,7 @@
 <p id="record-copy" class="doc-copy"></p><p id="record-edition" class="edition-credit"></p><div id="record-links" class="record-links"></div>
 <div class="dossier-actions"><button type="button" class="cinema-btn cinema-btn--solid" id="go-rating">Оценить книгу ↓</button><button type="button" class="cinema-btn" id="go-slip">Отметка чтения ↓</button><button type="button" class="cinema-btn" id="go-private">Личный формуляр ↓</button></div></div>
 </section>
-<section class="lending-slip" id="lending-slip" aria-labelledby="lending-title">
+<details class="edition-search" id="book-edition-panel"><summary>Выбрать другое издание</summary><div id="book-edition-search"></div></details><div id="book-binding-editor"></div><section class="lending-slip" id="lending-slip" aria-labelledby="lending-title">
   <div><p class="eyebrow">// БИБЛИОТЕКА ПРОФИЛЯ</p><h3 id="lending-title" tabindex="-1">Отметка чтения</h3><p class="lending-caption" id="lending-caption">Прочитанная книга займёт место на твоей 3D-полке. Ставить оценку не обязательно.</p></div>
   <div class="lending-line"><p class="lending-status" id="lending-status" role="status" aria-live="polite"></p>
     <div class="lending-options" id="lending-options" role="group" aria-label="Отметка чтения в аккаунте" hidden>

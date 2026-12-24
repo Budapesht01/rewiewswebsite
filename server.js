@@ -10,6 +10,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 
 const app = express();
 const server = http.createServer(app);
+const {installBookEditions}=require('./book-editions.cjs');
 const { installBookshelf, bookTitles } = require('./bookshelf.cjs');
 const { archiveSeal, reviewView, signedBody, normalizeReview } = require('./museum-signing.cjs');
 const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
@@ -352,6 +353,7 @@ function auth(req, res, next) {
 }
 
 installBookshelf(app, { mongoose, auth, User, Review });
+installBookEditions(app);
 
 // ─── AUTH ROUTES ──────────────────────────────────────────────────────────────
 
