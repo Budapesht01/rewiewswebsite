@@ -111,10 +111,8 @@
     rows.forEach(b=>{
       const card=el("button","book");
       card.type="button";card.setAttribute("aria-label","Открыть: "+b.title);
-      const poster=el("span","book-poster cinema-frame"), h=el("span","book-top"), index=el("span","book-index",b.custom?"EX LIBRIS":"LITERATURE ARCHIVE");
-      h.append(el("span","",b.custom?"PERSONAL":"LIT / "+b.id.slice(1)),el("span","",b.year||"БЕЗ ГОДА"));
-      h.setAttribute("aria-hidden","true");index.setAttribute("aria-hidden","true");
-      poster.append(mark(b.i),h,index);
+      const poster=el("span","book-poster cinema-frame");poster.setAttribute("aria-hidden","true");
+      archiveEditionCover.art(poster,b.id,b.title,true);
       const caption=el("span","book-caption"), f=el("span","book-bot"), arrow=el("span","","↗");
       arrow.setAttribute("aria-hidden","true");
       f.append(el("span","",recs[b.id]?statuses[recs[b.id].status]:b.genre),arrow);
@@ -219,7 +217,8 @@
     $("record-code").textContent=b.custom?"PRIVATE / EX LIBRIS":"ARCHIVE / "+b.id;
     $("record-byline").textContent=[b.author,b.year,b.genre].filter(Boolean).join(" · ");
     $("record-copy").textContent=b.copy;$("record-links").replaceChildren();
-    $("dossier-cover").replaceChildren(mark(b.i));
+    archiveEditionCover.art($("dossier-cover"),b.id,b.title);
+    archiveEditionCover.credit($("record-edition"),b.id);
     $("book-reports").hidden=b.custom;$("book-public-summary").hidden=b.custom;$("go-rating").hidden=b.custom;
     $("dossier-private").open=false;
     if(!b.custom){
