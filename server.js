@@ -21,7 +21,8 @@ app.disable('x-powered-by');
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.set('Content-Security-Policy', "base-uri 'self'; object-src 'none'");
+  const localDeckPage = /^\/(?:music|vinyl-collection)(?:\.html)?\/?$/i.test(req.path);
+  res.set('Content-Security-Policy', "base-uri 'self'; object-src 'none'" + (localDeckPage ? "; media-src blob:" : ""));
   const containsSignatures = req.path.startsWith('/api/reviews/') ||
     (req.path.startsWith('/api/games/') && req.path.endsWith('/reviews'));
   const isShelf = ['/api/bookshelf','/api/vinyl-collection'].some(base => req.path === base || req.path.startsWith(base+'/'));
@@ -1047,6 +1048,7 @@ function normalizeGames(arr) { return (arr || []).map(normalizeGame); }
 
 // ─── SPA FALLBACK ─────────────────────────────────────────────────────────────
 
+app.get('/music', (req, res) => res.sendFile(path.join(publicDir, 'music.html')));
 app.get('/vinyl-collection', (req, res) => res.sendFile(path.join(publicDir, 'vinyl-collection.html')));
 app.get('/bookshelf', (req, res) => res.sendFile(path.join(publicDir, 'bookshelf.html')));
 
