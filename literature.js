@@ -34,7 +34,10 @@
   let state=load(),shelf=false,current=null;
   function change(fn){const next=load();if(!next.ok)return false;fn(next.records);try{localStorage.setItem(key,JSON.stringify({version:1,records:next.records}));state=next;return true;}catch{return false;}}
   const unavailable="Не удалось сохранить данные. Проверь доступ к хранилищу браузера. Прежние записи не изменены.";
-  function all(){return books.concat(Object.entries(state.records).filter(([,r])=>r.custom).map(([id,r])=>({id,title:r.title,author:r.author||"Автор не указан",year:null,genre:"Своя книга",themes:"",copy:"Книга из твоего формуляра. Заметки и личная оценка остаются в этом браузере.",i:14,custom:true})));}
+  let accountEditions=new Map(), editionToken=null, editionRun=0;
+  function accountBook(item){return {id:item.bookId,title:item.title,author:item.author||"Автор не указан",rawAuthor:item.author||"",i:14,year:null,genre:"Своя книга",custom:true,remote:true,themes:"",copy:"Экземпляр твоей личной библиотеки. Здесь можно отметить чтение, уточнить издание и сохранить оценку в локальном формуляре. Публичные отзывы — для основной описи."};}
+  function all(){const local=books.concat(Object.entries(state.records).filter(([,r])=>r.custom).map(([id,r])=>({id,title:r.title,author:r.author||"Автор не указан",rawAuthor:r.author||"",year:null,genre:"Своя книга",themes:"",copy:"Книга из твоего формуляра. Заметки и личная оценка остаются в этом браузере.",i:14,custom:true})));if(editionToken!==accountToken())return local;const seen=new Set(local.map(b=>b.id));for(const item of accountEditions.values())if(/^U[0-9a-z-]+$/.test(item.bookId)&&!seen.has(item.bookId))local.push(accountBook(item));return local;}
+
   function whale(){const svg=$("hero-art");
     const path="M116 154 C104 148 79 133 63 104 C89 110 112 122 131 137 C128 118 132 95 150 77 C150 107 153 126 148 148 C177 147 201 138 225 128 C274 109 316 97 380 96 C416 96 451 88 483 91 C508 92 528 104 537 122 C544 136 551 141 551 159 C551 169 544 180 532 182 C505 189 477 189 446 188 C445 204 421 220 394 230 C406 217 414 201 416 189 C362 191 314 186 270 177 C229 167 189 161 150 157 C138 156 125 162 107 174 Z";
     const defs=sv("defs",{},svg);const cp=sv("clipPath",{id:"whale-clip"},defs);sv("path",{d:path},cp);
@@ -104,15 +107,16 @@
   document.querySelectorAll("dialog").forEach(d=>{d.querySelector(".dismiss").addEventListener("click",()=>d.close());d.addEventListener("close",()=>{document.documentElement.style.overflow="";const b=triggers.get(d);if(b?.isConnected)b.focus({preventScroll:true});else (shelf?$("tab-shelf"):$("tab-all")).focus({preventScroll:true});});});
   function setShelf(value){shelf=value;$("tab-all").setAttribute("aria-pressed",String(!shelf));$("tab-shelf").setAttribute("aria-pressed",String(shelf));render();}
   function reset(){for(const id of ["query","genre"])$(id).value="";$("sort").value="curated";render();}
-  function render(){const q=norm($("query").value.trim()),genre=$("genre").value,sort=$("sort").value,recs=state.records;let rows=all().filter(b=>(shelf?!!recs[b.id]:!b.custom)&&(!genre||b.genre===genre)&&(!q||norm([b.title,b.author,b.themes,b.genre,b.year].join(" ")).includes(q)));
+  function render(){const q=norm($("query").value.trim()),genre=$("genre").value,sort=$("sort").value,recs=state.records;let rows=all().filter(b=>(shelf?!!recs[b.id]||accountEditions.has(b.id):!b.custom)&&(!genre||b.genre===genre)&&(!q||norm([b.title,b.author,b.themes,b.genre,b.year].join(" ")).includes(q)));
     if(sort==="az")rows.sort((a,b)=>a.title.localeCompare(b.title,"ru"));if(sort==="recent"||sort==="early")rows.sort((a,b)=>a.year==null?Number(b.year!=null):b.year==null?-1:(sort==="recent"?b.year-a.year:a.year-b.year));
-    $("grid").replaceChildren();$("shelf-n").textContent=String(Object.keys(recs).length);$("count").textContent="ЗАПИСЕЙ: "+String(rows.length).padStart(2,"0");$("local-notice").hidden=!shelf&&state.ok;$("local-notice").textContent=state.ok?"Твои записи хранятся только в этом браузере, без привязки к аккаунту. Очистка данных сайта удалит их.":"Локальное хранилище недоступно. Каталог работает; сохранить запись сейчас не получится.";
+    $("grid").replaceChildren();$("shelf-n").textContent=String(new Set([...Object.keys(recs),...accountEditions.keys()]).size);$("count").textContent="ЗАПИСЕЙ: "+String(rows.length).padStart(2,"0");$("local-notice").hidden=!shelf&&state.ok;$("local-notice").textContent=state.ok?"Твои записи хранятся только в этом браузере, без привязки к аккаунту. Очистка данных сайта удалит их.":"Локальное хранилище недоступно. Каталог работает; сохранить запись сейчас не получится.";
     if(!rows.length){const p=el("div","empty");const filtering=Boolean(q||genre);p.append(el("strong","",filtering?"Совпадений нет":shelf?"Формуляр пока пуст":"Опись пуста"),el("p","",filtering?"Попробуй другой запрос или сбрось фильтры.":"Открой книгу в каталоге и оставь первую читательскую отметку."));const b=el("button","outline",filtering?"Сбросить фильтры":"Открыть каталог");b.type="button";b.onclick=()=>filtering?reset():setShelf(false);p.append(b);$("grid").append(p);return;}
     rows.forEach(b=>{
       const card=el("button","book");
       card.type="button";card.setAttribute("aria-label","Открыть: "+b.title);
       const poster=el("span","book-poster cinema-frame");poster.setAttribute("aria-hidden","true");
-      archiveEditionCover.art(poster,b.id,b.title,true);
+      const selected=editionToken===accountToken()?accountEditions.get(b.id)?.edition:null;archiveEditionCover.art(poster,b.id,b.title,true,selected);
+      coverOverlay(poster,b.id,selected,()=>poster.isConnected);
       const caption=el("span","book-caption"), f=el("span","book-bot"), arrow=el("span","","↗");
       arrow.setAttribute("aria-hidden","true");
       f.append(el("span","",recs[b.id]?statuses[recs[b.id].status]:b.genre),arrow);
@@ -120,18 +124,30 @@
       card.append(poster,caption);card.onclick=()=>show(b);$("grid").append(card);
     });
   }
+  // Touch does not reliably generate CSS :active in mobile browsers. Color the
+  // poster on actual contact, keep native scrolling/clicks, and never require a
+  // second tap to open the dossier.
+  let touchPoster=null,touchPointer=null;
+  function releasePoster(){touchPoster?.classList.remove("touch-color");touchPoster=null;touchPointer=null;}
+  $("grid").addEventListener("pointerdown",e=>{
+    if(!e.isPrimary||!(e.pointerType==="touch"||e.pointerType==="pen"))return;
+    releasePoster();touchPoster=e.target.closest(".book");touchPointer=e.pointerId;touchPoster?.classList.add("touch-color");
+  },{passive:true});
+  for(const name of ["pointerup","pointercancel"])window.addEventListener(name,e=>{if(e.pointerId===touchPointer)releasePoster();},{capture:true,passive:true});
+  window.addEventListener("blur",releasePoster);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)releasePoster();});
   // Account circulation is deliberately separate from both the local notes and public reviews.
   const readingButtons=[...$("lending-options").querySelectorAll("[data-reading-state]")];
   const labelFor=s=>statuses[s]||"Без отметки";
   let slip=null,linkRun=0;
   const saves=new Set();
   function accountToken(){try{return localStorage.getItem("rated_token")||null;}catch{return null;}}
-  async function shelfAPI(token,id,payload){
+  async function shelfAPI(token,id,payload,suffix=""){
     const headers={Accept:"application/json",Authorization:"Bearer "+token};
     if(payload)headers["Content-Type"]="application/json";
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
     try{
-      const response=await fetch("/api/bookshelf"+(id?"/"+encodeURIComponent(id):""),{
+      const response=await fetch("/api/bookshelf"+(id?"/"+encodeURIComponent(id):"")+suffix,{
         method:payload?"PUT":"GET",headers,cache:"no-store",redirect:"error",credentials:"same-origin",
         ...(payload?{body:JSON.stringify(payload)}:{}),signal:controller.signal
       });
@@ -150,6 +166,66 @@
     await Promise.allSettled([...saves].filter(x=>x.token===token).map(x=>x.promise));
     return shelfAPI(token);
   }
+  function installEditions(page,token){
+    if(token!==accountToken())return;
+    const next=new Map((Array.isArray(page.editions)?page.editions:[]).filter(e=>e&&e.bookId&&e.edition).map(e=>[e.bookId,e]));
+    const changed=editionToken!==token||JSON.stringify([...accountEditions.values()])!==JSON.stringify([...next.values()]);
+    ++editionRun;accountEditions=next;editionToken=token;if(changed)render();
+
+  }
+  async function refreshEditions(){
+    const token=accountToken(),run=++editionRun;
+    if(editionToken!==token){accountEditions.clear();editionToken=token;render();}
+    if(!token)return;
+    try{const page=await readAccount(token);if(run===editionRun&&token===accountToken())installEditions(page,token);}catch{}
+  }
+  async function changeEdition(book,proof,showCover){
+    const token=accountToken();if(!token)throw Error("Войди через киноархив, чтобы сохранить издание.");
+    const page=await readAccount(token);if(token!==accountToken())throw Error("Сеанс изменился.");
+    const payload={proof,showCover,revision:page.revision};
+    if(book.custom){payload.title=book.title;payload.author=book.rawAuthor??book.author??"";}
+    const task={token,promise:shelfAPI(token,book.id,payload,"/edition")};saves.add(task);
+    try{
+      const changed=await task.promise;
+      if(token!==accountToken())throw Error("Сеанс изменился.");
+      installEditions(changed,token);
+      if(current?.id===book.id&&slip?.token===token){applySlipPage(slip,changed);paintEdition(book,true);}
+      return changed;
+    }catch(error){if(error.status===409){await refreshEditions();throw Error("Библиотека изменилась в другом окне. Обнови выбранное издание.");}throw Error("Сохранение не подтверждено.");}
+    finally{saves.delete(task);}
+  }
+  async function coverOverlay(host,id,edition,live,credit=null){
+    const helper=window.archivePhysicalBinding;if(!helper)return;
+    try{
+      const bundle=await helper.bundled?.(id,edition),local=await (credit?helper.load(id,edition):helper.preview(id,edition));
+      if(!live())return;
+      const image=local?.front||bundle?.front;
+      if(image)helper.overlay(host,image,"front",!credit);
+      if(credit&&bundle?.front&&!local?.front)archiveEditionCover.credit(credit,id,edition,bundle);
+      if(credit&&local?.front){
+        const note=el("small","edition-credit-by","Лицевая сторона: твоё локальное фото экземпляра. На другом устройстве оно не появится.");
+        // Defer this addition until the ordinary edition credit has rendered.
+        archiveEditionCover.credit(credit,id,edition,null,note);
+      }
+    }catch{}
+  }
+  let paintedEdition=null,paintedId="",paintedToken=null;
+  function paintEdition(book,force=false){
+    const t=accountToken(),e=editionToken===t?accountEditions.get(book.id)?.edition||null:null;
+    if(!force&&paintedEdition?.key===e?.key&&paintedEdition?.showCover===e?.showCover&&paintedId===book.id&&paintedToken===t)return;
+    paintedEdition=e;paintedId=book.id;paintedToken=t;
+    archiveEditionCover.art($("dossier-cover"),book.id,book.title,false,e);
+    archiveEditionCover.credit($("record-edition"),book.id,e);
+    coverOverlay($("dossier-cover"),book.id,e,()=>current?.id===book.id&&accountToken()===t&&paintedEdition===e,$("record-edition"));
+    const helper=window.archivePhysicalBinding;
+    if(helper)helper.mountEditor($("book-binding-editor"),book.id,()=>{if(current?.id===book.id){archiveEditionCover.art($("dossier-cover"),book.id,book.title,false,e);coverOverlay($("dossier-cover"),book.id,e,()=>current?.id===book.id&&t===accountToken()&&paintedEdition===e,$("record-edition"));render();}},e);
+  }
+  function editionPicker(book){
+    $("book-edition-panel").open=false;
+    archiveEditionSearch.mount($("book-edition-search"),{initial:[book.title,book.rawAuthor??book.author].filter(Boolean).join(" ").slice(0,180),canSave:()=>!!accountToken(),
+      onChoose:async(e,proof,showCover)=>{if(current?.id!==book.id)throw Error("Карточка закрыта.");await changeEdition(book,proof,showCover);},
+      onClear:()=>changeEdition(book,null,false)});
+  }
   const liveSlip=c=>slip===c&&current?.id===c.book.id&&accountToken()===c.token;
   function paintSlip(c,mode,message){
     if(!liveSlip(c))return;
@@ -165,7 +241,7 @@
   }
   function applySlipPage(c,page,prefix=""){
     if(!liveSlip(c))return;
-    c.entry=page.entries.find(e=>e.bookId===c.book.id);c.revision=page.revision;
+    installEditions(page,c.token);c.entry=page.entries.find(e=>e.bookId===c.book.id);c.revision=page.revision;paintEdition(c.book);
     paintSlip(c,"ready",prefix+(c.entry?"В аккаунте: "+labelFor(c.entry.status)+".":"В аккаунте нет отметки об этой книге."));
   }
   function slipFailure(c,error,writing=false){
@@ -212,13 +288,11 @@
     $("book-link-msg").hidden=true;
     if(dossier.open&&current?.id===b.id)return;
     const rating=window.archiveBookRating,r=state.records[b.id], userUrl="#book="+b.id;
-    current=b;openSlip(b,accountPage);
+    current=b;paintedId="";paintEdition(b);editionPicker(b);openSlip(b,accountPage);
     $("record-title").textContent=b.title;
     $("record-code").textContent=b.custom?"PRIVATE / EX LIBRIS":"ARCHIVE / "+b.id;
     $("record-byline").textContent=[b.author,b.year,b.genre].filter(Boolean).join(" · ");
     $("record-copy").textContent=b.copy;$("record-links").replaceChildren();
-    archiveEditionCover.art($("dossier-cover"),b.id,b.title);
-    archiveEditionCover.credit($("record-edition"),b.id);
     $("book-reports").hidden=b.custom;$("book-public-summary").hidden=b.custom;$("go-rating").hidden=b.custom;
     $("dossier-private").open=false;
     if(!b.custom){
@@ -265,7 +339,7 @@
     try{
       const page=await readAccount(token);
       if(run!==linkRun||token!==accountToken())return;
-      const item=page.entries.find(e=>e.bookId===id);
+      installEditions(page,token);const item=page.entries.find(e=>e.bookId===id)||accountEditions.get(id);
       if(!item){unavailableLink("Этой книги нет в твоей библиотеке. Возможно, отметка уже снята.");return;}
       show({id,title:item.title,author:item.author||"Автор не указан",rawAuthor:item.author||"",i:14,year:null,genre:"Своя книга",custom:true,remote:true,themes:"",copy:"Экземпляр твоей библиотеки. Здесь можно изменить отметку чтения или завести отдельный формуляр в этом браузере."},false,page);
     }catch(e){if(run!==linkRun||token!==accountToken())return;const expired=e.status===401||e.status===403;unavailableLink(expired?"Войди снова, чтобы открыть личную книгу.":"Не удалось загрузить книгу из аккаунта.",expired,true);}
@@ -275,7 +349,7 @@
   dossier.addEventListener("close",()=>{
     if(dossier.open)return;
     const closedId=current?.id,needsClear=Boolean(closedId&&linkedId()===closedId);
-    slip=null;
+    slip=null;paintedId="";$("book-binding-editor").replaceChildren();$("book-edition-search").replaceChildren();
     current=null;window.archiveBookRating?.close();clearTimeout(paperTimer);dossier.classList.remove("turning");
     if(needsClear){
       try{
@@ -327,6 +401,7 @@
   document.querySelectorAll("[data-reading-route]").forEach(b=>b.addEventListener("click",()=>renderRoute(Number(b.dataset.readingRoute),true)));
   renderRoute(0);
   function accountChanged(){
+    if(editionToken!==accountToken()){accountEditions.clear();editionToken=accountToken();render();refreshEditions();if(current&&!current.remote){paintEdition(current,true);editionPicker(current);}}
     if(current&&slip?.token!==accountToken()){
       if(current.remote){dossier.close();return;}
       openSlip(current);
@@ -336,6 +411,12 @@
     if(e.key==="rated_token"||e.key===null)accountChanged();
   });
   window.addEventListener("focus",accountChanged);
-  window.addEventListener("pageshow",e=>{if(e.persisted){if(current&&!current.remote)openSlip(current);else if(current?.remote)location.reload();}});
-  whale();render();followBook();
+  window.addEventListener("pageshow",e=>{if(e.persisted){accountChanged();if(current&&!current.remote)openSlip(current);else if(current?.remote)location.reload();}});
+  archiveEditionSearch.mount($("global-edition-search"),{canSave:()=>!!accountToken(),onChoose:async(e,proof,showCover)=>{
+    const existing=[...accountEditions.values()].find(x=>x.edition?.key===e.key&&x.bookId.startsWith("U"));
+    const book=existing?accountBook(existing):accountBook({bookId:"U"+crypto.randomUUID().toLowerCase(),title:e.title,author:e.author||""});
+    const page=await changeEdition(book,proof,showCover);
+    if(!current){reset();setShelf(true);show(book,true,page);}
+  }});
+  whale();render();refreshEditions();followBook();
 })();

@@ -2,6 +2,7 @@
 
 // The same catalogue supplies exhibit reviews and the private shelf. Private titles never
 // become public exhibits. IDs and author credits match the published Literature catalogue.
+const {selection}=require('./book-editions.cjs');
 const catalogue = new Map([
   ['L001','Моби Дик, или Белый Кит','Герман Мелвилл'], ['L002','Франкенштейн','Мэри Шелли'],
   ['L003','Гордость и предубеждение','Джейн Остин'], ['L004','Превращение','Франц Кафка'],
@@ -55,29 +56,31 @@ function installBookshelf(app, {mongoose, auth, User, Review}) {
   // One bounded document per account: both book changes and a complete rearrangement
   // are atomic on standalone MongoDB as well as a replica set. Keep empty rows for CAS.
   const Shelf = mongoose.model('PersonalBookshelf', new mongoose.Schema({
-    _id: mongoose.Schema.Types.ObjectId, revision: Number, entries: [entrySchema]
+    _id: mongoose.Schema.Types.ObjectId, revision: Number, entries: [entrySchema],
+    editions:[new mongoose.Schema({bookId:String,title:String,author:String,edition:mongoose.Schema.Types.Mixed},{_id:false})]
   }, {versionKey:false}));
-  const stateOf = async id => (await Shelf.findById(id).select('revision entries').lean()) || {revision:0, entries:[]};
+  const stateOf = async id => (await Shelf.findById(id).select('revision entries editions').lean()) || {revision:0, entries:[],editions:[]};
   const conflict = revision => problem(409,'Полка изменилась в другом окне. Обновите её и повторите действие.',revision);
-  async function change(id, expected, transform) {
+  async function change(id, expected, transform, target='entries') {
     for (let i=0; i<5; i++) {
       const state = await stateOf(id);
       if (expected !== undefined && expected !== state.revision) throw conflict(state.revision);
-      const entries = transform(state.entries);
-      if (entries === null) return state; // idempotent; no synthetic extra revision
+      const items = transform(state[target]||[], state);
+      if (items === null) return state; // idempotent; no synthetic extra revision
       const revision = state.revision + 1;
+      const updated={revision,entries:state.entries||[],editions:state.editions||[],[target]:items};
       if (state.revision === 0) {
-        try { await Shelf.create({_id:id, revision, entries}); return {entries,revision}; }
+        try { await Shelf.create({_id:id,...updated}); return updated; }
         catch (err) { if (err.code !== 11000) throw err; }
       } else {
-        const result = await Shelf.updateOne({_id:id, revision:state.revision}, {$set:{entries,revision}});
-        if (result.matchedCount === 1) return {entries,revision};
+        const result = await Shelf.updateOne({_id:id, revision:state.revision}, {$set:{[target]:items,revision}});
+        if (result.matchedCount === 1) return updated;
       }
       // Fresh lookup validates a supplied revision or merges a single unconditional edit.
     }
     throw conflict((await stateOf(id)).revision);
   }
-  async function display(userId, {entries,revision}) {
+  async function display(userId, {entries,revision,editions=[]}) {
     const canonicalIds = entries.map(e => e.bookId).filter(id => catalogue.has(id));
     // Ratings never imply that the reader finished a book. Only use their own signed review.
     const scores = canonicalIds.length ? await Review.find({userId, mediaType:'book',
@@ -85,10 +88,11 @@ function installBookshelf(app, {mongoose, auth, User, Review}) {
     const byId = new Map(scores.filter(r => Number.isFinite(r.totalScore) && r.totalScore >= 0 && r.totalScore <= 110)
       .map(r => [r.exhibitId, r.totalScore]));
     const ordered = [...entries.filter(read), ...entries.filter(e => !read(e))];
-    return {revision, entries:ordered.map((e, i) => {
+    const selected=new Map(editions.map(e=>[e.bookId,e.edition]));
+    return {revision,...(editions.length?{editions}:{}), entries:ordered.map((e, i) => {
       const book = catalogue.get(e.bookId) || e;
       return {bookId:e.bookId, title:book.title, author:book.author || '', status:e.status,
-        position:read(e)? i : -1, readAt:read(e)? e.readAt : null, score:byId.get(e.bookId) ?? null};
+        position:read(e)? i : -1, readAt:read(e)? e.readAt : null, score:byId.get(e.bookId) ?? null,...(selected.has(e.bookId)?{edition:selected.get(e.bookId)}:{})};
     })};
   }
   const endpoint = handler => async (req, res, next) => {
@@ -110,6 +114,26 @@ function installBookshelf(app, {mongoose, auth, User, Review}) {
         b.ids.length > MAX_ENTRIES || !b.ids.every(validId) || new Set(b.ids).size !== b.ids.length)
       throw problem(400,'Нужны версия полки и список книг без повторов.');
     return change(id,b.revision,entries => rearrange(entries,b.ids));
+  }));
+  // Edition selection does not imply a reading mark and does not change order.
+  app.put('/api/bookshelf/:bookId/edition',auth,endpoint((req,id)=>{
+    const bookId=req.params.bookId,b=req.body;
+    if(!validId(bookId))throw problem(404,'Книга не найдена.');
+    if(!fields(b,['proof','showCover','revision','title','author'])||!validRevision(b.revision)||
+       (b.title!==undefined&&!textField(b.title,160))||(b.author!==undefined&&!textField(b.author,120)))
+      throw problem(400,'Некорректные данные издания.');
+    const chosen=b.proof===null?null:selection(b.proof,b.showCover);
+    if(b.proof!==null&&!chosen)throw problem(400,'Найди издание и подтверди его выбор.');
+    return change(id,b.revision,(records,state)=>{
+      const old=records.find(e=>e.bookId===bookId);
+      if(!chosen)return old?records.filter(e=>e!==old):null;
+      const previous=state.entries.find(e=>e.bookId===bookId);
+      const book=catalogue.get(bookId)||previous||old||{title:b.title||chosen.title,author:b.author||chosen.author};
+      const next={bookId,title:book.title,author:book.author||'',edition:chosen};
+      if(old&&JSON.stringify(old)===JSON.stringify(next))return null;
+      if(!old&&records.length>=MAX_ENTRIES)throw problem(400,'Достигнут предел сохранённых изданий.');
+      return [...records.filter(e=>e!==old),next];
+    },'editions');
   }));
   app.put('/api/bookshelf/:bookId', auth, endpoint((req, id) => {
     const bookId = req.params.bookId, b = req.body;

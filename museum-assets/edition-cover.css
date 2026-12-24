@@ -24,3 +24,37 @@
   .book:hover .edition-image,.book:focus-visible .edition-image{filter:none}
 }
 @media(prefers-reduced-motion:reduce){.book .edition-image{transition:none}}
+/* Open Library images retain their original colors and framing. */
+.book .remote-edition .edition-image{filter:none;transition:none}
+.edition-search{border-block:1px solid #47453f;padding:20px 0;margin:20px 0;text-align:left;min-width:0}
+.edition-search summary{cursor:pointer;min-height:44px;font:400 18px/1.35 var(--film-display,system-ui,sans-serif);color:#e2ded1;align-content:center}
+.edition-query{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.edition-query-label{display:grid;gap:7px;min-width:0;color:#d4d0c3;font:400 12px/1.35 system-ui}
+.edition-query input{background:#161615;color:#eee;border:1px solid #6b675e;padding:10px;font-size:16px;box-sizing:border-box;width:100%;min-width:0;min-height:44px;border-radius:0}
+.edition-search-note{font:400 13px/1.5 system-ui;color:#bdb9ac;margin:7px 0;overflow-wrap:anywhere}
+.edition-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px}
+.edition-hit,.edition-choice{background:#191917;border:1px solid #46443d;color:#e3dfd1;padding:13px;text-align:left;display:flex;flex-direction:column;gap:7px;overflow-wrap:anywhere;min-width:0}
+.edition-hit{cursor:pointer;min-height:80px}
+.edition-hit:focus-visible,.edition-search button:focus-visible,.edition-query input:focus-visible{outline:2px solid #e3dfd1;outline-offset:2px}
+.edition-choice-title{font:500 17px/1.2 Georgia,serif}
+.edition-hit small{font:400 11px/1.4 system-ui;color:#bcb6a6}
+.edition-choice{grid-column:1/-1}
+.edition-choice a{color:inherit;min-height:30px}
+.edition-opt{display:flex;align-items:start;gap:8px;padding:8px 0;font:400 13px/1.5 system-ui;cursor:pointer}
+.edition-opt input{width:24px;height:24px;flex-shrink:0;accent-color:#c3b087}
+.edition-search-actions{display:flex;gap:4px;flex-wrap:wrap}
+.edition-search :is(button,input){min-height:44px}
+.edition-choice-preview img{display:block;width:auto;max-width:min(100%,160px);max-height:215px;object-fit:contain}
+.edition-clear{margin-top:8px}
+/* Catalogue is an archival display: contrast by default, full-color on contact.
+   Inside dossiers and on all shelf faces the photographs remain in color. */
+#grid .book .edition-image,#grid .book .physical-scan{filter:grayscale(1);transition:filter .25s ease}
+#grid .book:focus-visible .edition-image,#grid .book:focus-visible .physical-scan,#grid .book:active .edition-image,#grid .book:active .physical-scan{filter:none}
+@media (hover:hover) and (pointer:fine){#grid .book:hover .edition-image,#grid .book:hover .physical-scan{filter:none}}
+@media(prefers-reduced-motion:reduce){#grid .book :is(.edition-image,.physical-scan){transition:none}}
+#grid .book .binding-photo{filter:grayscale(1);transition:filter .25s ease}
+#grid .book:focus-visible .binding-photo,#grid .book:active .binding-photo{filter:none}
+@media (hover:hover) and (pointer:fine){#grid .book:hover .binding-photo{filter:none}}
+@media(prefers-reduced-motion:reduce){#grid .book .binding-photo{transition:none}}
+/* Coarse pointers reveal color on genuine pointer contact; no two-tap hover. */
+#grid .book.touch-color :is(.edition-image,.binding-photo,.physical-scan){filter:none}

@@ -10,19 +10,27 @@
   function node(tag, cls, value) {
     const n = document.createElement(tag); n.className=cls; if(value)n.textContent=value; return n;
   }
-  function entry(id) { return known(id) ? editions.then(list => list?.[id] || null) : Promise.resolve(null); }
-  function art(host, id, title, lazy=false) {
+  function valid(e){return e&&(e.provider==='openlibrary'&&/^OL[0-9]{1,14}M$/.test(e.key||'')||e.provider==='internetarchive'&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,119}$/.test(e.key||''));}
+  function entry(id,selected) { return valid(selected)?Promise.resolve(selected):known(id) ? editions.then(list => list?.[id] || null) : Promise.resolve(null); }
+  function sourceFor(id,e){
+    if(valid(e))return e.provider==='openlibrary'&&e.showCover&&Number.isSafeInteger(e.coverId)&&e.coverId>0?'https://covers.openlibrary.org/b/id/'+e.coverId+'-L.jpg?default=false':null;
+    return known(id)?new URL(id+'.webp',base).href:null;
+  }
+  function art(host, id, title, lazy=false, selected=null) {
+    host.classList.remove('bound-photo');
     const leaf=node('span','edition-jacket'), blank=node('span','edition-placeholder');
     const note=node('span','edition-empty-note',known(id)?'Обложка издания…':'Нет обложки');
     blank.append(node('span','edition-empty-mark','EX LIBRIS'),node('span','edition-empty-title',title),note);
     leaf.append(blank); host.replaceChildren(leaf);
-    entry(id).then(e=>{
-      if(!e){note.textContent='Нет обложки';return;}
+    entry(id,selected).then(e=>{
+      const src=e&&sourceFor(id,e);
+      if(!src){note.textContent=valid(e)&&e.coverId&&!e.showCover?'Внешняя обложка не включена':'Нет обложки';return;}
+      if(valid(e))leaf.classList.add('remote-edition');
       const img=new Image(); img.className='edition-image'; img.alt=''; img.draggable=false;
       img.width=e.width||600; img.height=e.height||900; img.decoding='async'; img.loading=lazy?'lazy':'eager';
       img.addEventListener('load',()=>{leaf.classList.add('has-image');blank.hidden=true;},{once:true});
       img.addEventListener('error',()=>{img.remove();note.textContent='Не загрузилась обложка';blank.hidden=false;leaf.classList.remove('has-image');},{once:true});
-      img.src=new URL(id+'.webp',base).href; leaf.append(img);
+      img.referrerPolicy='no-referrer';img.src=src; leaf.append(img);
     });
   }
   function external(name, address, hosts) {
@@ -32,13 +40,20 @@
       const a=node('a','edition-source',name); a.href=url.href;a.rel='noopener noreferrer';a.target='_blank';return a;
     } catch {return document.createTextNode(name);}
   }
-  function credit(host,id) {
+  function credit(host,id,selected=null,binding=null,appendix=null) {
     const ticket=Symbol();pending.set(host,ticket);host.replaceChildren();
-    entry(id).then(e=>{
+    Promise.resolve(binding||entry(id,selected)).then(e=>{
       if(pending.get(host)!==ticket)return;
-      if(!e){host.textContent='Для этой книги нет подтверждённой обложки.';return;}
+      if(!e){if(appendix)host.append(appendix);else host.textContent='Для этой книги нет подтверждённой обложки.';return;}
+      if(valid(e)){
+        const line=node('span','edition-credit-line');line.append(document.createTextNode('Издание: '),external(e.label||'Библиографическая запись',e.source,['openlibrary.org','archive.org']));host.append(line);
+        const info=[e.publisher,e.year,e.language?'Язык: '+e.language:'',e.pageCount?e.pageCount+' стр.':'',e.dimensionsText?'Размеры по каталогу: '+e.dimensionsText:''].filter(Boolean).join(' · ');
+        if(info)host.append(node('small','edition-credit-by',info));
+        if(appendix)host.append(appendix);else host.append(node('small','edition-credit-by',e.showCover?'Лицевая обложка из Open Library; остальные грани — реконструкция без фотографий.':'Обложка издательства не подключена; грани — реконструкция без фотографий.'));
+        return;
+      }
       const line=node('span','edition-credit-line');
-      line.append(document.createTextNode('Обложка: '),external(e.label,e.source,['standardebooks.org','commons.wikimedia.org']));
+      line.append(document.createTextNode(appendix?'Каталожное издание: ':'Обложка: '),external(e.label,e.source,['standardebooks.org','commons.wikimedia.org']));
       host.append(line);
       if(e.credit){
         const by=node('small','edition-credit-by');
@@ -47,6 +62,7 @@
         if(e.changes)by.append(document.createTextNode(' · '+e.changes));
         host.append(by);
       }
+      if(appendix)host.append(appendix);
     });
   }
   window.archiveEditionCover=Object.freeze({art,credit});
