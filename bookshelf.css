@@ -40,3 +40,25 @@ dialog.receiving .sheet{animation:book-table-in 420ms ease both}dialog.receiving
 @media(max-width:680px){.turn-area{min-height:195px}.specimen{min-height:245px}.turn-controls{gap:2px}.turn-label{font-size:8px}}
 @media(max-width:470px){.specimen{min-height:0;height:222px}.turn-area{min-height:0}.turn-controls{min-height:39px}.turn-controls button{min-height:40px}.solid-kicker,.solid-inventory{font-size:6px}.solid-author{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.book-slot.in-hand .volume{transition:none}.shelf-book:hover .volume{transform:rotateY(-9deg)}}
+/* EX LIBRIS · hand-held mesh. Keep CSS volume for browsers without WebGL. */
+.binding-mesh-mount{position:absolute;inset:0 auto auto 0;pointer-events:none;transform-origin:50% 50%}
+.solid-book.mesh-fallback-hidden{visibility:hidden}
+.turn-area{position:relative;isolation:isolate;outline-offset:-3px}
+.specimen{overflow:hidden}
+.turn-controls .turn-open{min-height:36px;width:auto;padding:2px 9px;border:1px solid #bba9855c;border-radius:2px;background:#1f241e;color:#eadfc4;font:500 10px/1.1 monospace;letter-spacing:.025em;white-space:nowrap;cursor:pointer}
+.turn-controls .turn-open[aria-pressed=true]{color:#241f19;background:#ddcba2}
+.turn-controls .turn-open[hidden]{display:none}
+.turn-area:before{bottom:4%;height:13%;max-height:24px;width:62%}
+@media(min-width:681px){.turn-area{min-height:290px}.specimen{align-self:start}}
+@media(max-width:680px){.specimen{min-height:282px}.turn-area{min-height:225px}}
+@media(max-width:470px){.specimen{height:282px;min-height:282px}.turn-controls{gap:4px;padding-inline:4px}.turn-controls button:not([hidden]){min-height:40px}.turn-controls .turn-view{max-width:145px}}
+.shelf-thumbnail-studio{position:fixed;left:-6000px;top:0;width:235px;height:228px;pointer-events:none;contain:strict}
+.shelf-mesh-rest{transform:none}
+.shelf-mesh-rest:after,.shelf-mesh-rest .spine,.shelf-mesh-rest .edge,.shelf-mesh-rest .peek-binding{visibility:hidden}
+.shelf-mesh-print{position:absolute;bottom:0;left:50%;height:100%;width:auto;max-width:112%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(1px 2px 1px #0e100973)}
+.mesh-score-tab{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);padding:2px 2px 1px;max-width:100%;border:1px solid #d5c19387;background:#242721ec;color:#fae4b7;font:600 9px/1.1 var(--mono);letter-spacing:-.07em;border-radius:1px;pointer-events:none}
+@media(hover:hover) and (pointer:fine){.shelf-book:hover .shelf-mesh-rest,.shelf-book:focus-visible .shelf-mesh-rest{transform:translateY(-7px) rotateZ(-1deg)}}
+@media(prefers-reduced-motion:reduce){.shelf-book:hover .shelf-mesh-rest,.shelf-book:focus-visible .shelf-mesh-rest{transform:none}}
+.turn-controls .turn-open{flex:0 0 auto;min-width:0}
+.turn-controls .turn-view{flex:0 1 auto;min-width:0}
+@media(max-width:470px){.turn-controls .turn-view{width:128px;max-width:145px;flex-shrink:1}.turn-controls .turn-left,.turn-controls .turn-right{flex:0 0 41px;min-width:41px;padding:0}.turn-controls .turn-open{padding-inline:7px}}

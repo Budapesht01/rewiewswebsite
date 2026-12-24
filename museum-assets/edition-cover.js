@@ -65,5 +65,5 @@
       if(appendix)host.append(appendix);
     });
   }
-  window.archiveEditionCover=Object.freeze({art,credit});
+  window.archiveEditionCover=Object.freeze({art,credit,source:(id,selected)=>entry(id,selected).then(e=>e&&sourceFor(id,e))});
 })();

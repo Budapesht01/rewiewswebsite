@@ -48,6 +48,44 @@ function dimensions(d){
   }
   return out;
 }
+// MARC 300 / ISBD physical descriptions express a printed monograph's height
+// in cm. A lone unlabelled triple from an arbitrary dimensions field does NOT.
+// Never count scanner images, inspect files, or mine numbers in plot summaries.
+function pageCount(v){
+  if(typeof v!=='number' && !(typeof v==='string' && /^\d{1,5}$/.test(v.trim())))return null;
+  const n=Number(v);return Number.isSafeInteger(n)&&n>=1&&n<=30000?n:null;
+}
+function physicalRecord(record){
+  const axes=dimensions(record.physical_dimensions);
+  const fields=[record.pagination,record.extent,record.description?.value??record.description];
+  const counts=new Set(),heights=new Map();
+  for(const field of fields){
+    for(const entry of (Array.isArray(field)?field:[field]).slice(0,12)){
+      if(typeof entry!=='string')continue;
+      for(const line of entry.slice(0,4096).split(/<br\s*\/?\s*>|[\r\n]+/i).slice(0,30)){
+        const t=line.trim();if(t.length>100)continue;
+        // Only a single extent. Exclude ranges, numbered volumes, preliminary
+        // Roman pagination and multiple extents rather than guessing total pages.
+        const m=t.match(/^(\d{1,5})\s+(?:pages?|p\.)(?:\s*:\s*(?:ill\.|illustrations?|portraits?|maps?))?(?:\s*;\s*(\d{1,2}(?:[.,]\d)?)\s*cm\.?)?\.?$/i);
+        if(!m)continue;
+        const n=pageCount(m[1]); if(!n)continue;
+        counts.add(n);
+        if(m[2]){
+          const mm=pos(Number(m[2].replace(',','.'))*10,900);
+          if(mm)heights.set(mm,m[2]+' cm');
+        }
+      }
+    }
+  }
+  if(!axes.heightMm && heights.size===1){
+    const [[mm,source]]=heights;axes.heightMm=mm;
+    if(!axes.dimensionsText)axes.dimensionsText=source+' (высота по каталогу)';
+  }
+  const format=trim(record.physical_format,80);
+  const binding=trim(record.binding,64); // Do not mistake unrelated formats (PDF) for a binding.
+  return {...axes,pageCount:pageCount(record.number_of_pages)??(counts.size===1?[...counts][0]:null),
+    physicalFormat:format||(/^(?:hardcover|hardback|paperback|softcover|softback|cloth|leather|board book|spiral bound)$/i.test(binding)?binding:'')};
+}
 function editionFrom(record,authorHint='') {
   const key=keyFrom(record?.key);
   if(!olId(key)||!trim(record.title))return null;
@@ -57,8 +95,7 @@ function editionFrom(record,authorHint='') {
   // Only fully labelled length/width data would justify using an exact geometry.
   return {provider:'openlibrary',key,title:trim(record.title),author:trim(authorHint,120),
     publisher:trim(arr(record.publishers).join(', '),160),year:trim(record.publish_date,80),
-    language:trim(language,64),isbn,coverId:coverId||null,pageCount:pos(record.number_of_pages,30000),
-    physicalFormat:trim(record.physical_format,80),...dimensions(record.physical_dimensions),
+    language:trim(language,64),isbn,coverId:coverId||null,...physicalRecord(record),
     label:'Open Library · '+(isbn?'ISBN '+isbn:key),source:'https://openlibrary.org/books/'+key};
 }
 const fail=(status,message)=>Object.assign(new Error(message),{status,client:true});
@@ -162,8 +199,8 @@ function createInternetArchive({request=fetch}={}){
     if(!m||m.identifier!==key||!join(m.title,160))throw fail(404,'Архив не подтвердил издание.');
     return {provider:'internetarchive',key,title:join(m.title,160),author:join(m.creator,120)||trim(author,120),
       publisher:join(m.publisher,160),year:join(m.date,80).replace(/T00:00:00Z$/,''),language:join(m.language,64),
-      isbn:values(m.isbn).map(isbnFrom).find(isISBN)||'',coverId:null,pageCount:pos(m.number_of_pages,30000),
-      dimensionsText:join(m.physical_dimensions,200),label:'Internet Archive · библиографическая запись',source:'https://archive.org/details/'+encodeURIComponent(key)};
+      isbn:values(m.isbn).map(isbnFrom).find(isISBN)||'',coverId:null,
+      ...physicalRecord({...m,physical_dimensions:join(m.physical_dimensions,200)}),label:'Internet Archive · библиографическая запись',source:'https://archive.org/details/'+encodeURIComponent(key)};
   }
   return {search,resolve};
 }
