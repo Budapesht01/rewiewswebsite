@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090909"><meta name="description" content="Фонотека THE ARCHIVE. Альбомы, слушательские маршруты и личный журнал прослушиваний.">
-<title>Фонотека · THE ARCHIVE</title><link rel="stylesheet" href="music.css"><link rel="stylesheet" href="cinema-language.css"><link rel="stylesheet" href="museum-scale.css"><link rel="stylesheet" href="museum-assets/vinyl-ui.css"><script defer src="museum-assets/music-library.js"></script><script defer src="museum-assets/vinyl-mesh.js"></script><script defer src="museum-assets/vinyl-ui.js"></script><script defer src="music.js"></script>
+<title>Фонотека · THE ARCHIVE</title><link rel="stylesheet" href="music.css"><link rel="stylesheet" href="cinema-language.css"><link rel="stylesheet" href="museum-scale.css"><link rel="stylesheet" href="museum-assets/vinyl-ui.css"><link rel="stylesheet" href="music-discovery.css"><script defer src="museum-assets/music-library.js"></script><script defer src="museum-assets/vinyl-mesh.js"></script><script defer src="museum-assets/vinyl-ui.js"></script><script defer src="music-discovery.js"></script><script defer src="music.js"></script>
 </head>
 <body class="cinema-language music-room scale-wing">
 <a href="#content" class="skip">К содержанию</a>
@@ -13,7 +13,7 @@
  <div class="hero-type"><p class="eyebrow scale-kicker">КУЛЬТУРНОЕ КРЫЛО &nbsp; / &nbsp; ЗАЛ 04</p>
  <h1 class="cinema-title" id="hero-title" aria-label="Music Archive. Фонотека"><span>MUSIC</span><span class="outline-type">ARCHIVE</span></h1>
  <p>Пластинки и паузы между ними. Выбери альбом, вслушайся в одну деталь и оставь свой след.</p>
- <nav class="stage-links" aria-label="По фонотеке"><a class="jump" href="#sound-program">К сеансам ↓</a><a href="#album-index">Весь каталог ↗︎</a><a href="vinyl-collection.html">Мои пластинки ↗︎</a></nav></div>
+ <nav class="stage-links" aria-label="По фонотеке"><a class="jump" href="#album-index">Найти музыку ↓</a><a href="#music-genres">По жанрам ↗︎</a><a href="#sound-program">К сеансам</a><a href="vinyl-collection.html">Мои пластинки ↗︎</a></nav></div>
  <figure class="turntable"><div class="deck-top"><span>PLATE &nbsp;/&nbsp; 01</span><span>STEREO &nbsp; · &nbsp; 33⅓</span></div>
  <div class="deck-window" aria-hidden="true"><div class="platter"><div class="disc-stamp"><b>A</b><span>THE ARCHIVE</span><i></i></div></div><div class="tone-arm"><i></i></div><span class="deck-cross">+</span></div>
  <figcaption class="deck-foot"><span><small>ПЕРВАЯ ДОРОЖКА</small><strong>Nina Simone / Pastel Blues</strong></span><a id="open-first-disc" href="#album=pastel-blues" aria-label="Открыть досье Pastel Blues">Досье ↗︎</a></figcaption></figure>
@@ -21,14 +21,22 @@
 <section class="shelves" id="shelves" aria-label="Стеллаж и журнал">
 <div class="tabs"><button class="tab selected" id="catalog-tab" aria-pressed="true" aria-controls="catalog">Каталог</button><button class="tab" id="journal-tab" aria-pressed="false" aria-controls="journal">Мой журнал <span id="journal-count">00</span></button></div>
 <section id="catalog" aria-label="Каталог фонотеки">
+ <div class="section-head" id="album-index"><div class="eyebrow scale-kicker"><i></i> 01 / КАТАЛОГ ЗВУКА</div><h2 class="scale-section-title" tabindex="-1" id="mu-index-title">Фонд записей</h2><p>Найди альбом или отдельный трек по названию и исполнителю. Отметь прослушанное, чтобы добавить пластинку на свою полку.</p></div>
+ <div class="mu-nav" aria-label="Режим каталога"><button id="music-search-mode" type="button" aria-controls="music-index" aria-pressed="true">Поиск записей</button><button id="music-rooms" type="button" aria-controls="music-genres" aria-pressed="false">Жанровые залы <span aria-hidden="true">↗︎</span></button></div>
+ <section id="music-index" aria-labelledby="mu-index-title">
+ <form class="filters mu-filters" id="mu-query-form" role="search"><label class="mu-search-label" for="search">Поиск по всему каталогу<span class="mu-search-box"><input type="search" id="search" maxlength="160" placeholder="Название или исполнитель" autocapitalize="off" autocomplete="off" enterkeyhint="search"><button type="submit" class="mu-find" aria-label="Найти музыку">Найти ↗</button></span></label>
+ <div class="mu-filter-row"><label>Тип записи<select id="music-kind"><option value="all">Альбомы и треки</option><option value="album">Альбомы</option><option value="track">Треки</option></select></label><label>Жанр<select id="genre"><option value="all">Все жанры</option></select></label><label>Порядок на странице<select id="order"><option value="shelf">По релевантности</option><option value="recent">Сначала новые</option><option value="early">Сначала ранние</option><option value="alpha">По названию</option></select></label></div></form>
+ <div class="list-meta mu-readout"><span id="mu-mode">DEEZER / АЛЬБОМЫ</span><span id="count" role="status" aria-live="polite"></span></div>
+ <details class="cover-guide"><summary>Обложки и источники</summary><p>Реальные обложки видны сразу: в каталоге они монохромные, а при наведении или касании возвращается цвет. При загрузке поставщик видит IP-адрес, но не личные оценки.</p><label class="inline cover-option"><input id="mu-art-opt" type="checkbox" checked> Показывать изображения из музыкальных каталогов</label></details>
+ <div class="mu-service" id="mu-service" hidden><span id="mu-service-text"></span> <button type="button" id="catalog-retry" class="secondary">Повторить запрос</button></div>
+ <div id="titles" class="covers cinema-grid"></div><div class="empty" id="empty-catalog" hidden><h3>Совпадений нет.</h3><p>Попробуй другое название, исполнителя или тип записи.</p><button id="clear" class="secondary">Сбросить фильтры</button> <button id="custom-empty" class="secondary">Записать в журнал вручную</button></div>
+ <button id="more-music" type="button" class="mu-load secondary" hidden>Показать ещё ↓</button><p class="mu-privacy">Каталожные запросы передаются в Deezer, без имени, оценок и личных записей. Доступность изданий зависит от источника.</p>
+ </section>
+ <section class="mu-rooms" id="music-genres" aria-label="Жанровые залы музыки" hidden><p class="mu-intro"><span>СТОРОНА B</span> Раздвинь створки, чтобы увидеть записи жанра. Кнопка «В зал» откроет чарт и подборки Deezer для этого жанра. Поиск по названию или исполнителю работает отдельно, по всему каталогу.</p><div id="mu-gates"></div></section>
  <section class="sound-program" id="sound-program" aria-labelledby="program-title">
- <header class="program-heading"><p class="eyebrow scale-kicker">// 01 &nbsp; ПРОГРАММА ПРОСЛУШИВАНИЯ</p><h2 class="scale-section-title" id="program-title">Три способа слушать</h2><p>Выбери, за чем следить в музыке. В каждом сеансе три альбома и своя точка входа.</p></header>
+ <header class="program-heading"><p class="eyebrow scale-kicker">// 02 &nbsp; ПРОГРАММА ПРОСЛУШИВАНИЯ</p><h2 class="scale-section-title" id="program-title">Три способа слушать</h2><p>Выбери, за чем следить в музыке. В каждом сеансе три альбома и своя точка входа.</p></header>
  <div class="program-picks" role="group" aria-label="Выбрать сеанс"><button data-program="0" aria-pressed="true">01 &nbsp; Пульс</button><button data-program="1" aria-pressed="false">02 &nbsp; Воздух</button><button data-program="2" aria-pressed="false">03 &nbsp; Голос</button></div><div class="program-wall" id="program-wall"></div><p class="sr-only-program" role="status" id="program-change"></p></section>
- <div class="section-head" id="album-index"><div class="eyebrow scale-kicker"><i></i> 02 / ПОЛНАЯ ОПИСЬ</div><h2 class="scale-section-title">Стеллаж альбомов</h2><p>Открой досье, чтобы отметить прослушанное, рассмотреть пластинку или оставить оценку.</p></div>
- <div class="filters"><label>Поиск<input type="search" id="search" maxlength="160" placeholder="Альбом, артист или трек"></label><label>Жанр<select id="genre"><option value="">Все жанры</option></select></label><label>Порядок<select id="order"><option value="shelf">По шифру</option><option value="recent">Сначала новые</option><option value="early">Сначала ранние</option><option value="alpha">По названию</option></select></label></div>
- <div class="list-meta"><span>НОМЕР / ЭКСПОНАТ</span><span id="count" role="status"></span></div>
- <details class="cover-guide"><summary>Обложки iTunes Store и настройки просмотра</summary><p>Кнопка «Обложка» раскрывает оригинал из iTunes Store. По запросу Apple получает IP-адрес и номер издания, но не данные журнала.</p><label class="inline cover-option"><input id="cover-hover" type="checkbox"> При наведении и фокусе</label></details>
- <div id="titles" class="covers cinema-grid"></div><div class="empty" id="empty-catalog" hidden><h3>Такой записи нет на стеллаже.</h3><p>Сбрось фильтры или внеси прослушивание своего альбома.</p><button id="clear" class="secondary">Сбросить фильтры</button> <button id="custom-empty" class="secondary">Записать свой альбом</button></div>
+
 </section>
 <section id="journal" hidden aria-labelledby="journal-title">
  <div class="section-head"><div class="eyebrow"><i></i> ЛИЧНЫЙ ФОНД / 02</div><h2 id="journal-title">Журнал прослушиваний</h2><p>Что звучало именно у тебя. Записи хранятся только в этом браузере, не публикуются и не синхронизируются с аккаунтом.</p></div>

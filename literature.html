@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="cinema-language.css">
 <link rel="stylesheet" href="literature-dossier.css">
 <link rel="stylesheet" href="museum-scale.css"><link rel="stylesheet" href="museum-assets/edition-cover.css"><script defer src="museum-assets/edition-cover.js"></script><link rel="stylesheet" href="museum-assets/physical-binding.css"><script defer src="museum-assets/physical-binding.js"></script><script defer src="museum-assets/edition-search.js"></script><script defer src="literature-ratings.js"></script>
+<link rel="stylesheet" href="literature-catalog.css"><script defer src="literature-catalog.js"></script>
 <script defer src="literature.js"></script>
 <style>
 /* The circulation slip is part of the dossier, not a local note or a review. */
@@ -29,7 +30,7 @@
 <main class="cinema-screen scale-frame"><section class="hero scale-hero reading-stage" aria-labelledby="zone-title"><div class="intro"><p class="eyebrow scale-kicker">КУЛЬТУРНОЕ КРЫЛО &nbsp; / &nbsp; ЗАЛ 03</p>
 <h1 id="zone-title" class="cinema-title" aria-label="Литературный архив">READING<br><em>ROOM</em></h1>
 <p class="lede cinema-lede">Отметь книгу как прочитанную, и она займёт место на твоей полке. Оценку и личные заметки можно оставить отдельно.</p>
-<nav class="reading-jumps" aria-label="По читальному залу"><a class="textlink cinema-btn" href="#reading-routes">К маршрутам ↓</a><a href="#catalog">Вся опись ↓</a><a href="bookshelf.html">Моя библиотека ↗</a></nav></div>
+<nav class="reading-jumps" aria-label="По читальному залу"><a class="textlink cinema-btn" href="#reading-routes">К маршрутам ↓</a><a href="#catalog">Поиск и жанры ↓</a><a href="bookshelf.html">Моя библиотека ↗</a></nav></div>
 <figure class="plate"><div class="plate-top"><span>АТЛАС ОБРАЗОВ &nbsp;/&nbsp; ТАБЛИЦА I</span><span>1851</span></div><div class="plate-image"><svg id="hero-art" class="cinema-art" viewBox="0 0 640 315" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Гравюра: силуэт кита на фоне океанографической сетки"></svg></div><figcaption><span><small>КНИГА ПРИ ВХОДЕ</small><strong>Моби Дик, или Белый Кит</strong></span><button type="button" class="plate-link" id="featured">К экспонату ↗︎</button></figcaption></figure></section>
 <section class="reading-routes" id="reading-routes" aria-labelledby="routes-title">
  <p class="eyebrow scale-kicker">// 01 &nbsp; МАРШРУТЫ ЧТЕНИЯ</p><h2 class="scale-section-title" id="routes-title">Между строк</h2>
@@ -40,8 +41,30 @@
 <div class="book-link-msg" id="book-link-msg" role="status" hidden><span id="book-link-text"></span> <button class="cinema-btn" type="button" id="book-link-retry" hidden>Повторить</button> <a id="book-link-login" href="cinema.html?from=archive" target="_blank" rel="noopener noreferrer" hidden>Войти в новой вкладке ↗</a></div>
 <div class="tabs" aria-label="Раздел каталога"><button type="button" id="tab-all" aria-pressed="true">Каталог</button><button type="button" id="tab-shelf" aria-pressed="false">Мой формуляр <small id="shelf-n">0</small></button></div>
 <p class="local-notice" id="local-notice" hidden>Твои записи хранятся только в этом браузере, без привязки к аккаунту. Очистка данных сайта удалит их.</p>
-<div class="tools"><label class="find"><span>Поиск по описи</span><input id="query" type="search" maxlength="160" placeholder="Название, автор или тема" autocomplete="off"></label><label><span>Жанр</span><select id="genre"><option value="">Все жанры</option></select></label><label><span>Порядок</span><select id="sort"><option value="curated">По описи</option><option value="recent">От новых к старым</option><option value="early">От старых к новым</option><option value="az">По названию</option></select></label></div>
-<details class="edition-search" id="global-edition-panel"><summary>Весь книжный мир · поиск издания по ISBN, названию или автору ↗</summary><p class="edition-search-note">Найденные вне основной описи книги добавляются в личную библиотеку. Отмечай чтение и храни личные оценки в формуляре; публичные отзывы доступны для книг основной описи.</p><div id="global-edition-search"></div></details><div class="register-meta"><p id="count" aria-live="polite"></p><span>ОТКРОЙ КАРТОЧКУ ↗</span></div><div class="grid cinema-grid" id="grid"></div><noscript>Для поиска и ведения полки включи JavaScript.</noscript>
+<form id="book-search-form" class="book-search-bar" role="search">
+ <label for="query" id="book-search-label">Название, автор или ISBN</label>
+ <div class="book-search-line"><input id="query" type="search" maxlength="160" placeholder="Например, «Дюна» или Ursula Le Guin" autocomplete="off" enterkeyhint="search"><button id="book-search-go" class="cinema-btn" type="submit">Найти <span aria-hidden="true">↗</span></button></div>
+ <p id="book-source-note">Мировой каталог Open Library · Поиск и жанры открывают библиографические записи и доступные обложки, а не тексты книг.</p>
+</form>
+<div id="book-discovery">
+ <div class="book-section-label"><div><p class="eyebrow">ПРЕДМЕТНЫЙ УКАЗАТЕЛЬ &nbsp;/&nbsp; INDEX</p><h3 id="book-genre-title">Отделы по жанрам</h3></div><button type="button" class="cinema-btn" id="book-all-world">Все книги →</button></div>
+ <p class="book-genre-intro">Открой створки, чтобы перелистать полку. Для полного списка выбери «Все книги жанра».</p>
+ <div id="book-genres" aria-labelledby="book-genre-title"></div>
+ <button type="button" id="book-genre-toggle" class="cinema-btn" aria-expanded="false" aria-controls="book-genres">Ещё жанры ↓</button>
+</div>
+<section id="book-online" aria-labelledby="book-online-heading" hidden>
+ <button type="button" id="book-catalog-return" class="cinema-btn">← К жанрам</button>
+ <div class="book-section-label"><div><p class="eyebrow">OPEN LIBRARY &nbsp;/&nbsp; КАТАЛОГ</p><h3 id="book-online-heading" tabindex="-1">Все книги</h3></div></div>
+ <label id="book-remote-filter">Жанр <select id="book-remote-genre" aria-label="Жанр мирового каталога"></select></label>
+ <p id="book-catalog-status" class="folio-feedback" role="status" aria-live="polite"></p>
+ <aside id="book-curated-matches" hidden aria-label="Совпадения в постоянной экспозиции"><p class="eyebrow">Также в постоянной экспозиции архива</p><div id="book-curated-hits"></div></aside>
+ <div id="book-online-grid" class="grid cinema-grid" aria-label="Книги из мирового каталога"></div>
+ <button type="button" id="book-catalog-more" class="cinema-btn" hidden>Показать ещё ↓</button><button type="button" id="book-catalog-retry" class="cinema-btn" hidden>Повторить поиск</button>
+</section>
+<div id="book-local">
+<p id="book-curated-title" class="eyebrow">ПОСТОЯННАЯ ЭКСПОЗИЦИЯ &nbsp;/&nbsp; ПОДБОРКА АРХИВА</p>
+<div class="tools"><label><span>Жанр в подборке</span><select id="genre"><option value="">Все жанры</option></select></label><label><span>Порядок</span><select id="sort"><option value="curated">По описи</option><option value="recent">От новых к старым</option><option value="early">От старых к новым</option><option value="az">По названию</option></select></label></div>
+<details class="edition-search" id="global-edition-panel"><summary>Добавить конкретное издание по ISBN ↗</summary><p class="edition-search-note">Для личного экземпляра можно отдельно выбрать издание, сверить год и издателя. Для публичной оценки найди произведение через основной поиск выше.</p><div id="global-edition-search"></div></details><div class="register-meta"><p id="count" aria-live="polite"></p><span>ОТКРОЙ КАРТОЧКУ ↗</span></div><div class="grid cinema-grid" id="grid"></div></div><noscript>Для поиска и ведения полки включи JavaScript.</noscript>
 </section></main>
 <footer><span>THE ARCHIVE &nbsp;/&nbsp; READING ROOM</span><a href="cultural-wing.html">← В культурное крыло</a></footer>
 <dialog id="record" class="book-dossier" aria-labelledby="record-title">

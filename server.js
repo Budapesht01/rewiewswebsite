@@ -10,6 +10,8 @@ const { WebSocketServer, WebSocket } = require('ws');
 
 const app = express();
 const server = http.createServer(app);
+const {createCatalog,installCatalog,bookId:externalBook,musicId:externalMusic}=require('./discovery-catalog.cjs');
+const discovery=createCatalog();
 const {installBookEditions}=require('./book-editions.cjs');
 const {installVinylCollection,privateVinylField,musicTitles}=require('./vinyl-collection.cjs');
 const { installBookshelf, bookTitles } = require('./bookshelf.cjs');
@@ -37,7 +39,7 @@ const publicDir = require('fs').existsSync(path.join(__dirname, 'public'))
   : __dirname;
 const pages = ['index', 'archive', 'cinema', 'game', 'cultural-wing', 'music',
   'literature', 'bookshelf', 'vinyl-collection', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'];
-const rootAssets = ['responsive.css', 'museum-rooms.css', 'museum-scale.css', 'cinema-language.css', 'museum-threshold.css', 'museum-threshold.js', 'literature-dossier.css', 'literature-ratings.js', 'museum-entry.js', 'museum-media-link.js', 'literature-titles.js', 'music-itunes-store-badge.png',
+const rootAssets = ['literature-catalog.js', 'literature-catalog.css', 'music-discovery.js', 'music-discovery.css', 'responsive.css', 'museum-rooms.css', 'museum-scale.css', 'cinema-language.css', 'museum-threshold.css', 'museum-threshold.js', 'literature-dossier.css', 'literature-ratings.js', 'museum-entry.js', 'museum-media-link.js', 'literature-titles.js', 'music-itunes-store-badge.png',
   'museum-seal-folio.svg', 'museum-seal-orbit.svg', 'museum-seal-index.svg',
   ...['music', 'literature', 'bookshelf', 'vinyl-collection', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'].flatMap(base => [base + '.css', base + '.js'])];
 const publicFiles = [...pages.map(base => base + '.html'), ...rootAssets,
@@ -65,6 +67,8 @@ const reviewSchema = new mongoose.Schema({
   username:  String,
   tmdbId:    Number,
   exhibitId: String,
+  // Stable display even if an external record is removed or a provider is offline.
+  exhibitTitleSnapshot: {type:String,maxlength:160},
   mediaType: { type: String, enum: ['movie', 'tv', 'game', 'music', 'book'] },
   criteria:  [criterionSchema],
   totalScore: Number,
@@ -307,7 +311,7 @@ function exhibitReviewView(review, viewerId) {
     username: review.username,
     mediaType: review.mediaType,
     exhibitId: review.exhibitId,
-    title: exhibitTitle(review.mediaType, review.exhibitId),
+    title: exhibitTitle(review.mediaType, review.exhibitId) || review.exhibitTitleSnapshot,
     criteria: review.criteria.map(({ name, multiplier, score }) => ({ name, multiplier, score })),
     totalScore: review.totalScore,
     comment: review.comment,
@@ -348,9 +352,10 @@ function auth(req, res, next) {
   }
 }
 
-installBookshelf(app, { mongoose, auth, User, Review });
+installCatalog(app,discovery);
+installBookshelf(app, { mongoose, auth, User, Review, discovery });
 installBookEditions(app);
-installVinylCollection(app,{auth,User,Review});
+installVinylCollection(app,{auth,User,Review,discovery});
 
 // ─── AUTH ROUTES ──────────────────────────────────────────────────────────────
 
@@ -642,7 +647,8 @@ app.post('/api/reviews', auth, async (req, res) => {
     const { mediaType, exhibitId } = req.body;
     const tmdbId = typeof req.body.tmdbId === 'number' || typeof req.body.tmdbId === 'string' ? Number(req.body.tmdbId) : NaN;
     const entry = normalizeReview(req.body, typeof mediaType === 'string' && Object.hasOwn(CRITERIA, mediaType) ? CRITERIA[mediaType] : null);
-    const validId = isExhibit ? typeof exhibitId === 'string' && exhibitTitle(mediaType, exhibitId) : Number.isSafeInteger(tmdbId) && tmdbId > 0;
+    const external = mediaType==='music' ? externalMusic(exhibitId) : mediaType==='book' && externalBook(exhibitId);
+    const validId = isExhibit ? typeof exhibitId === 'string' && (exhibitTitle(mediaType, exhibitId) || external) : Number.isSafeInteger(tmdbId) && tmdbId > 0;
     if (validId && staleExhibitForm(mediaType, req.body.criteria)) return res.status(400).json({ error: refreshRatingMessage });
     if (!validId || !entry)
       return res.status(400).json({ error: 'Проверьте материал, оценки и длину комментария (до 6000 символов)' });
@@ -655,8 +661,10 @@ app.post('/api/reviews', auth, async (req, res) => {
     const existing = await Review.findOne({ userId: req.user.id, mediaType, ...target });
     if (existing) return res.status(isExhibit ? 409 : 400).json({ error: 'Вы уже оценили это произведение' });
 
+    const snapshot = external ? (await discovery.get(mediaType==='book'?'books':'music',exhibitId)).title : null;
     const totalScore = calcTotal(criteria);
     const review = await Review.create({
+      ...(snapshot?{exhibitTitleSnapshot:snapshot}:{}),
       userId: req.user.id,
       username: req.user.username,
       ...target, mediaType, criteria, comment, totalScore,
@@ -664,6 +672,7 @@ app.post('/api/reviews', auth, async (req, res) => {
     });
     res.json(isExhibit ? exhibitReviewView(review, req.user.id) : reviewView(review));
   } catch (e) {
+    if(e.client) return res.status(e.code).json({error:e.message});
     if (e.code === 11000) return res.status(isExhibit ? 409 : 400).json({ error: 'Вы уже оценили это произведение' });
     res.status(500).json({ error: 'Сервис временно недоступен. Попробуйте позже.' });
   }
@@ -705,7 +714,7 @@ app.get('/api/reviews/:type/:id', async (req, res) => {
     const { type, id } = req.params;
     if (isExhibitType(type)) {
       res.set('Cache-Control', 'private, no-store');
-      if (!exhibitTitle(type, id)) return res.status(404).json({ error: 'Экспонат не найден' });
+      if (!exhibitTitle(type, id) && !(type==='book'?externalBook(id):externalMusic(id))) return res.status(404).json({ error: 'Экспонат не найден' });
       const viewerId = viewerFromBearer(req);
       if (req.get('Authorization') !== undefined && !viewerId)
         return res.status(401).json({ error: 'Срок входа истёк. Войдите снова.' });

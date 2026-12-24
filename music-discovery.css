@@ -1,0 +1,40 @@
+/* Catalogue 03 · etched record sleeves, twin mechanical shutters. Only animate an interaction. */
+.music-room .mu-nav{display:flex;gap:clamp(16px,3vw,34px);border-bottom:1px solid #494941;margin-bottom:24px}
+.mu-nav button{padding:9px 0 12px;min-height:44px;background:none;border:0;border-bottom:2px solid transparent;color:#a8a8a1;font:500 clamp(15px,2vw,20px)/1.35 var(--display);cursor:pointer}
+.mu-nav button[aria-pressed=true]{border-bottom-color:#d5c899;color:#f1eee5}.mu-nav button span{font-size:.8em;color:#d7c693}
+.music-room .mu-filters{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:22px}
+.music-room .mu-search-box{display:flex;min-width:0;background:#111211;border:1px solid #55564f;align-items:stretch}
+.music-room .mu-search-box input{flex:1;min-width:0;width:10%;min-height:50px;border:0;background:transparent;font:400 clamp(16px,2vw,20px)/1.3 var(--display)}
+.music-room .mu-find,.mu-inline,.mu-see-all{border:0;background:none;color:#dfd3a9;font:500 13px/1.3 var(--mono);cursor:pointer;padding:9px 13px;min-height:44px}
+.music-room .mu-find{border-left:1px solid #515149;white-space:nowrap}
+.mu-filter-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.music-room .mu-filter-row select{min-width:0;width:100%;margin:0;min-height:44px;font-size:15px}
+.music-room .mu-readout{font-size:clamp(10px,1vw,12px);align-items:end;line-height:1.55}.mu-readout #count{text-align:right}
+.mu-load{display:block;min-height:48px;margin:20px auto}.mu-privacy,.mu-reel-status{color:#b4b4aa;font-size:13px;line-height:1.5}
+.mu-service{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;background:#1a1b18;border-left:2px solid #c9b989;padding:12px 15px;margin-bottom:14px}.mu-service span{font:400 14px/1.4 var(--display)}
+.music-room .mu-catalog-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.music-room .album-tile .record-card:active .cinema-art,.music-room .album-tile .record-card:focus .cinema-art,.music-room .album-tile:focus-within .cinema-art{filter:none}
+.music-room .record-card>*:not(.cinema-art):not(.album-grain):not(.album-caption):not(.card-idx){pointer-events:none}
+.mu-src{position:absolute;top:5px;right:5px;z-index:4;font:9px/1.3 var(--mono);border:0;text-decoration:none;background:#171813d9;color:#f0ede3;padding:4px 5px}
+.mu-note-art{position:absolute;top:43%;left:0;right:0;text-align:center;line-height:1.4;letter-spacing:.1em;color:#cfcec1;font:10px var(--mono)}
+.mu-source-badge{display:inline-block;padding:8px 10px;color:#ddd5b9;background:#191b16}
+#music-genres,#album-index{scroll-margin-block-start:18px}
+.mu-intro{display:flex;gap:14px;align-items:baseline;color:#b9b9b0;font-size:15px;line-height:1.48;margin-bottom:22px}.mu-intro span,.mu-gate small,.mu-reel-bar{font:500 11px/1.45 var(--mono);letter-spacing:.12em}.mu-intro span{color:#e0d1a5;white-space:nowrap}
+.mu-genre{border:1px solid #484940;margin:0 0 12px;overflow:hidden}
+.mu-gate{position:relative;width:100%;display:grid;grid-template-columns:1fr 1fr;padding:0;min-height:84px;border:0;background:#12130f;text-align:left;overflow:hidden;color:#edece2;cursor:pointer;isolation:isolate}
+.mu-gate:before,.mu-gate:after{content:'';position:absolute;top:0;bottom:0;width:50%;z-index:-1;background-color:#20211b;background-image:repeating-radial-gradient(circle at 100% 50%,transparent 0 7px,#fff1 7.5px 8px,transparent 9px 14px);transition:transform .47s cubic-bezier(.22,1,.36,1)}
+.mu-gate:before{left:0;border-right:1px solid #8a8065}.mu-gate:after{right:0;background-position:0 0;background-image:repeating-radial-gradient(circle at 0% 50%,transparent 0 7px,#fff1 7.5px 8px,transparent 9px 14px)}
+.mu-genre.opened .mu-gate:before{transform:translateX(-101%)}.mu-genre.opened .mu-gate:after{transform:translateX(101%)}
+.mu-door{padding:11px clamp(12px,2.4vw,36px);display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}.mu-door small{color:#bfbba8;font-size:10px}.mu-door-a b{font:500 clamp(18px,2.8vw,42px)/1 var(--display);color:#adaea4;letter-spacing:-.04em}.mu-door-b strong{font:500 clamp(23px,3.8vw,56px)/1.1 var(--display);letter-spacing:-.055em;overflow-wrap:anywhere}
+.mu-genre.opened .mu-gate{min-height:54px}.mu-genre.opened .mu-door-b small{opacity:0}
+.mu-window{padding:0 16px 14px;background:#12130f}.mu-reel-bar{border-block:1px solid #3e4037;display:flex;align-items:center;justify-content:space-between;color:#c7c7bd;margin-bottom:10px}
+.mu-reel{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(138px,18vw,200px);overflow:auto;overscroll-behavior-x:contain;gap:3px;padding-bottom:8px;scroll-snap-type:x proximity}.mu-reel>*{scroll-snap-align:start}
+.music-room [hidden]{display:none!important}.music-room :is(.mu-gate,.mu-see-all,.mu-nav button,.mu-find):focus-visible{outline:2px solid #efce85;outline-offset:-3px}
+@media(max-width:600px){.mu-nav{margin-bottom:16px}.mu-filter-row{grid-template-columns:1fr 1fr}.mu-filter-row label:last-child{grid-column:1/-1}.mu-intro{display:block}.mu-intro span{display:block;margin-bottom:6px}.mu-gate{min-height:79px}.mu-door-a,.mu-door-b{align-items:flex-start;justify-content:center;flex-direction:column}.mu-door-b{gap:4px}.mu-window{padding-inline:7px}.mu-privacy{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.mu-gate:before,.mu-gate:after{transition:none}}
+.music-room .album-tile.mu-touch .record-card .cinema-art{filter:none;transform:scale(1.025)}
+.music-room .dossier-sleeve .cover,.music-room .session-card .cover{position:relative;overflow:hidden}
+.mu-lookup{min-height:50vh;margin:var(--pad)}.mu-lookup button{margin-right:8px}.mu-lookup h2{margin-bottom:20px}
+.mu-src{min-height:28px;display:grid;align-content:center}.album-caption,.album-grain{pointer-events:none}
+@media(pointer:coarse){.mu-src{min-width:44px;min-height:44px;top:0;right:0;align-content:start;padding:7px;background:linear-gradient(180deg,#111d,transparent)}}
+.music-room .record-table:is(:hover,:active,.groove-open) .dossier-sleeve .cover,.music-room .session-card:is(:hover,:focus-visible,:active) .cover{filter:none}

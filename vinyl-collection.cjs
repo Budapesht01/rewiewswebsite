@@ -1,8 +1,9 @@
 'use strict';
 
-// These are the ten public exhibit IDs used by the existing signed album reviews.
+const {musicId:externalMusic}=require('./discovery-catalog.cjs');
+// The ten historic exhibit IDs keep their original signed reviews.
 // Neither a listening mark nor shelf order changes a review. The collection stores
-// no artwork, audio, title overrides, journals, scores or third-party account data.
+// no artwork bytes, audio, client title overrides, journals, scores or third-party account data.
 const releases = new Map([
   ['kiasmos','Kiasmos','Kiasmos'], ['pastel-blues','Nina Simone','Pastel Blues'],
   ['in-rainbows','Radiohead','In Rainbows'], ['donuts','J Dilla','Donuts'],
@@ -14,7 +15,8 @@ const releases = new Map([
 const musicTitles = new Map(Array.from(releases, ([id,{title}])=>[id,title]));
 const statuses = ['want','listening','listened'];
 const onShelf = e=>e.status==='listened';
-const max = releases.size;
+const max = 1000;
+const validId=id=>releases.has(id)||externalMusic(id);
 const validRevision = n=>Number.isSafeInteger(n) && n>=0 && n<Number.MAX_SAFE_INTEGER;
 const problem = (code,message,revision)=>Object.assign(new Error(message), {client:true,code,revision});
 const conflict = rev=>problem(409,'Фонотека изменилась в другом окне. Обновите коллекцию и повторите действие.',rev);
@@ -25,19 +27,22 @@ const exactFields = (b,fields)=>b && typeof b==='object' && !Array.isArray(b) &&
 // removed with its owner. No collection document or migration is needed for old users.
 function privateVinylField(mongoose) {
   const entry = new mongoose.Schema({
-    albumId:{type:String,enum:[...releases.keys()],required:true},
+    albumId:{type:String,validate:validId,required:true},
+    snapshot:{type:new mongoose.Schema({title:String,artist:String,kind:String,year:Number,genre:String,albumTitle:String,coverUrl:String,source:String},{_id:false}),default:undefined},
     status:{type:String,enum:statuses,required:true}, listenedAt:{type:Date,default:null}
   },{_id:false});
   return {type:new mongoose.Schema({
     revision:{type:Number,required:true,min:0}, entries:{type:[entry],default:undefined}
   },{_id:false}), default:undefined, select:false};
 }
-function mark(entries,albumId,status) {
+function mark(entries,albumId,status,meta) {
   const old=entries.find(e=>e.albumId===albumId);
   if(status==='none') return old ? entries.filter(e=>e.albumId!==albumId) : null;
   if(old?.status===status) return null;
   if(!old && entries.length>=max) throw problem(400,'Достигнут предел пластинок каталога.');
-  return [...entries.filter(e=>e.albumId!==albumId),{albumId,status,listenedAt:status==='listened' ? new Date() : null}];
+  const snapshot=old?.snapshot||meta;
+  if(externalMusic(albumId)&&!snapshot?.title)throw problem(404,'Запись не найдена в каталоге.');
+  return [...entries.filter(e=>e.albumId!==albumId),{...(externalMusic(albumId)?{snapshot}:{}),albumId,status,listenedAt:status==='listened' ? new Date() : null}];
 }
 function reorder(entries,ids) {
   const items = new Map(entries.filter(onShelf).map(e=>[e.albumId,e]));
@@ -46,7 +51,7 @@ function reorder(entries,ids) {
   if([...items.keys()].every((id,i)=>id===ids[i])) return null;
   return [...ids.map(id=>items.get(id)),...entries.filter(e=>!onShelf(e))];
 }
-function installVinylCollection(app,{auth,User,Review}) {
+function installVinylCollection(app,{auth,User,Review,discovery}) {
   const denied=()=>problem(401,'Войдите в свой аккаунт.');
   async function load(id) {
     const row=await User.findOne({_id:id},{vinylCollection:1}).lean();
@@ -56,7 +61,7 @@ function installVinylCollection(app,{auth,User,Review}) {
   async function update(id,expected,edit) {
     const current=await load(id);
     if(expected!==current.revision)throw conflict(current.revision);
-    const entries=edit(current.entries);
+    const entries=await edit(current.entries);
     if(entries===null)return current; // no change, no extra revision
     const next={revision:current.revision+1,entries};
     const query=expected===0 ? {_id:id,$or:[{'vinylCollection.revision':0},{vinylCollection:{$exists:false}}]} :
@@ -73,7 +78,7 @@ function installVinylCollection(app,{auth,User,Review}) {
     const scores=new Map(ratings.filter(r=>Number.isFinite(r.totalScore)&&r.totalScore>=0&&r.totalScore<=110)
       .map(r=>[r.exhibitId,r.totalScore]));
     return {revision:state.revision,entries:ordered.map((e,i)=>({
-      albumId:e.albumId,...releases.get(e.albumId),status:e.status,listenedAt:onShelf(e)?e.listenedAt:null,
+      albumId:e.albumId,...(releases.get(e.albumId)||e.snapshot),status:e.status,listenedAt:onShelf(e)?e.listenedAt:null,
       position:onShelf(e)?i:-1,score:scores.get(e.albumId)??null
     }))};
   }
@@ -92,16 +97,21 @@ function installVinylCollection(app,{auth,User,Review}) {
   app.put(path+'/order',auth,route((req,id)=>{
     const b=req.body;
     if(!exactFields(b,['revision','ids'])||!validRevision(b.revision)||!Array.isArray(b.ids)||b.ids.length>max||
-      !b.ids.every(k=>releases.has(k))||new Set(b.ids).size!==b.ids.length)
+      !b.ids.every(validId)||new Set(b.ids).size!==b.ids.length)
       throw problem(400,'Нужны версия коллекции и список пластинок без повторов.');
     return update(id,b.revision,entries=>reorder(entries,b.ids));
   }));
   app.put(path+'/:albumId',auth,route((req,id)=>{
     const {albumId}=req.params,b=req.body;
-    if(!releases.has(albumId))throw problem(404,'Пластинка не найдена в каталоге.');
+    if(!validId(albumId))throw problem(404,'Пластинка не найдена в каталоге.');
     if(!exactFields(b,['status','revision'])||!validRevision(b.revision)||!(b.status==='none'||statuses.includes(b.status)))
       throw problem(400,'Укажите статус прослушивания и версию коллекции.');
-    return update(id,b.revision,entries=>mark(entries,albumId,b.status));
+    return update(id,b.revision,async entries=>{
+      const snapshot=externalMusic(albumId)&&b.status!=='none'&&!entries.some(e=>e.albumId===albumId)
+        ? await discovery.get('music',albumId) : null;
+      if(snapshot){const {id,...safe}=snapshot;return mark(entries,albumId,b.status,safe);}
+      return mark(entries,albumId,b.status);
+    });
   }));
 }
 module.exports={installVinylCollection,privateVinylField,musicTitles};

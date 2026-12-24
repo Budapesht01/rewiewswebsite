@@ -1,7 +1,7 @@
 /* Public literary observations; never reads or sends the private shelf. */
 (() => {
   'use strict';
-  const IDs = /^L00[1-9]$|^L01[0-4]$/;
+  const IDs = /^(?:L00[1-9]|L01[0-4]|OL[1-9]\d{0,13}W)$/;
   const keys = ['language','structure','depth','voice','development','detail','rhythm','atmosphere','originality','impact','impression'];
   const seals = ['/museum-seal-folio.svg','/museum-seal-orbit.svg','/museum-seal-index.svg'];
   const math = n => typeof n === 'number' && Number.isFinite(n);

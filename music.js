@@ -31,75 +31,20 @@ function read(){
 function refresh(){try{journalRows=read().entries;readFault=''}catch(e){readFault=e.message;journalRows=[]}get('journal-count').textContent=readFault?'?':pad(journalRows.length);if(active==='journal')drawJournal()}
 function write(action){try{const doc=read();action(doc.entries);localStorage.setItem(KEY,JSON.stringify(doc));refresh();return true}catch(e){const msg=e.name==='QuotaExceededError'?'Память браузера заполнена. Скачай резервную копию журнала.':e.message.startsWith('Не удалось')||e.message.startsWith('Запись уже')?e.message:'Сохранение недоступно. Проверь разрешение браузера на хранение данных.';if(editor.open)get('form-error').textContent=msg;else toast(msg);return false}}
 function toast(msg){const t=get('toast');clearTimeout(toastTimer);t.textContent=msg;toastTimer=setTimeout(()=>{t.textContent=''},4400)}
-function select(which){if(which!=='catalog')clearPreview();active=which;catalog.hidden=which!=='catalog';journal.hidden=which!=='journal';for(const id of ['catalog','journal']){const t=get(id+'-tab');t.classList.toggle('selected',which===id);t.setAttribute('aria-pressed',String(which===id))}if(which==='journal')refresh()}
-function draw(){
- const text=fold(search.value),sel=genre.value;
- const a=data.filter(x=>(!sel||x.genre===sel) && fold([x.artist,x.title,x.track,x.genre,x.year,code(x)].join(' ')).includes(text));
- if(order.value==='recent')a.sort((x,y)=>y.year-x.year||x.n-y.n);
- else if(order.value==='early')a.sort((x,y)=>x.year-y.year||x.n-y.n);
- else if(order.value==='alpha')a.sort((x,y)=>x.title.localeCompare(y.title,'ru',{sensitivity:'base'}));
- clearPreview();const grid=get('titles');grid.replaceChildren(...a.map(albumTile));
- get('count').textContent='Найдено: '+a.length+' из '+data.length;get('empty-catalog').hidden=!!a.length;
-}
-const option=get('cover-hover');
-let scheduled=null,preview=null,lastAutoStart=0;
-function clearPreview(){
- if(scheduled){clearTimeout(scheduled.timer);scheduled=null}
- if(preview){const prior=preview;preview=null;prior.work?.abort();prior.tile.root.classList.remove('has-preview','preview-wait','preview-error');
-  prior.tile.panel.hidden=true;prior.tile.panel.replaceChildren();prior.tile.status.textContent='';
-  prior.tile.toggle.setAttribute('aria-expanded','false');prior.tile.toggle.setAttribute('aria-label','Показать обложку: '+prior.tile.x.title);
-  prior.tile.toggle.textContent='Обложка'}
-}
-function considerPreview(tile){
- if(!option.checked||!detail.hidden||preview?.pinned||preview?.tile===tile||scheduled?.tile===tile)return;
- clearPreview();
- const timer=setTimeout(()=>{if(scheduled?.tile!==tile)return;scheduled=null;lastAutoStart=Date.now();openTilePreview(tile,false)},Math.max(420,1300-(Date.now()-lastAutoStart)));
- scheduled={tile,timer};
-}
-function leavePreview(tile){
- if(scheduled?.tile===tile || preview?.tile===tile && !preview.pinned)clearPreview();
-}
-async function openTilePreview(tile,pinned){
- if(!detail.hidden||active!=='catalog')return;
- if(preview?.tile===tile && !tile.root.classList.contains('preview-error')){
-  if(pinned && !preview.pinned){preview.pinned=true;return}
-  if(pinned)clearPreview();return;
- }
- clearPreview();const work=new AbortController(),session={tile,pinned,work};preview=session;
- tile.root.classList.add('preview-wait');tile.status.textContent='Загружаем обложку…';
- const timer=setTimeout(()=>work.abort(),6500);
- try{
-  const {img,go}=await loadStoreEdition(tile.x,work.signal);
-  if(preview!==session)return;
-  tile.panel.replaceChildren(img,go);tile.panel.hidden=false;tile.root.classList.add('has-preview');
-  tile.toggle.setAttribute('aria-expanded','true');tile.toggle.setAttribute('aria-label','Скрыть обложку: '+tile.x.title);
-  tile.toggle.textContent='Скрыть';tile.status.textContent='Обложка загружена.';
- }catch(e){
-  if(preview!==session)return;
-  tile.root.classList.add('preview-error');tile.status.textContent='Обложка недоступна.';
- }finally{clearTimeout(timer);if(preview===session)tile.root.classList.remove('preview-wait')}
-}
+function select(which){active=which;catalog.hidden=which!=='catalog';journal.hidden=which!=='journal';for(const id of ['catalog','journal']){const t=get(id+'-tab');t.classList.toggle('selected',which===id);t.setAttribute('aria-pressed',String(which===id))}if(which==='journal')refresh()}
 function albumTile(x){
  const root=node('article','album-tile cinema-frame cinema-frame--square');
  const main=btn('',()=>showDetail(x),'record-card');main.setAttribute('aria-label','Открыть: '+x.artist+' · '+x.title);
- const artBox=art(x,false);artBox.classList.add('cinema-art');
- const overlay=node('span','album-caption');overlay.append(node('span','card-title',x.title),node('span','card-sub',x.artist),node('span','card-foot',x.year+' / '+x.genre));
+ const artBox=art(x,false);artBox.classList.add('cinema-art');window.ArchiveMusicLibrary.decorate(artBox,x,{lazy:true});
+ const overlay=node('span','album-caption');overlay.append(node('span','card-title',x.title),node('span','card-sub',x.artist),node('span','card-foot',[x.kind==='track'?'ТРЕК':'АЛЬБОМ',x.year,x.genre].filter(Boolean).join(' / ')));
  main.append(artBox,node('span','album-grain'),overlay,node('span','card-idx',code(x)));
- const panel=node('div','album-preview'),status=node('p','album-status'),toggle=btn('Обложка',()=>openTilePreview(tile,true),'album-toggle');
- panel.id='catalog-cover-'+x.id;panel.hidden=true;toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
- toggle.setAttribute('aria-label','Показать обложку: '+x.title);status.setAttribute('role','status');
- const tile={root,x,main,toggle,panel,status};
- root.append(main,toggle,panel,status);
- root.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&matchMedia('(hover:hover)').matches)considerPreview(tile)});
- root.addEventListener('pointerleave',()=>{if(!root.querySelector(':focus-visible'))leavePreview(tile)});
- root.addEventListener('focusin',e=>{if(e.target===main && main.matches(':focus-visible'))considerPreview(tile)});
- root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget) && !root.matches(':hover'))leavePreview(tile)});
+ root.append(main);
+ const src=x.external?x.source:x.coverSource;
+ if(src){const credit=node('a','mu-src',x.external||x.coverProvider==='Deezer'?'Deezer ↗': 'iTunes ↗');credit.setAttribute('aria-label','Источник обложки: '+x.artist+' · '+x.title);credit.href=src;credit.target='_blank';credit.rel='noopener noreferrer';root.append(credit)}
+ // On phones, hold to see colour without losing the normal single-tap dossier action.
+ main.addEventListener('pointerdown',()=>root.classList.add('mu-touch'));for(const event of ['pointerup','pointercancel','pointerleave'])main.addEventListener(event,()=>root.classList.remove('mu-touch'));
  return root;
 }
-option.addEventListener('change',()=>{if(!option.checked)clearPreview()});
-get('titles').addEventListener('keydown',e=>{if(e.key==='Escape'&&(preview||scheduled)){
- const trigger=preview?.tile.toggle||scheduled?.tile.toggle;clearPreview();trigger?.focus();e.preventDefault()
-}});
 let closeEdition=()=>{};
 function storeEdition(x){
  if(!Number.isSafeInteger(editions[x.id]))return node('div');
@@ -174,7 +119,7 @@ function dossierMedia(state){
  view.setAttribute('aria-hidden','true');
  const sleeve=node('div','dossier-sleeve'),disc=node('div','vinyl-disc'),round=node('div','vinyl-press');
  const stamp=node('span','vinyl-stamp',String(x.n+1).padStart(3,'0'));
- round.append(stamp,node('i'));disc.append(round);sleeve.append(art(x,false),node('span','sleeve-number',code(x)));
+ round.append(stamp,node('i'));disc.append(round);const faceArt=art(x,false);window.ArchiveMusicLibrary.decorate(faceArt,x,{lazy:false});sleeve.append(faceArt,node('span','sleeve-number',code(x)));
  const needle=node('i','vinyl-needle');
  view.append(disc,sleeve,needle);
  const panel=node('div','vinyl-controls'),play=btn('Показать пластинку',()=>{
@@ -187,15 +132,16 @@ function dossierMedia(state){
  const inspect=btn('Осмотреть в 3D',()=>window.ArchiveVinylUI.inspect(x,inspect),'primary vinyl-inspect-link');
  panel.prepend(inspect);face.append(view,panel);media.append(face);
  const info=node('div','dossier-info'),title=node('h1','dossier-heading',x.title);title.id='dossier-title';title.tabIndex=-1;
- const artCode=node('p','eyebrow','// ЗАЛ ЗВУКА / АЛЬБОМ'),meta=node('p','dossier-meta',x.artist+'  /  '+x.year+'  /  '+x.genre);
+ const itemType=x.kind==='track'?'ТРЕК':'АЛЬБОМ';
+ const artCode=node('p','eyebrow','// ЗАЛ ЗВУКА / '+itemType),meta=node('p','dossier-meta',[x.artist,x.kind==='track'?x.albumTitle:'',x.year,x.genre].filter(Boolean).join('  /  '));
  const scoreBox=node('div','dossier-score');state.scoreMount=scoreBox;scoreBox.setAttribute('aria-live','polite');
- const quickRate=btn('Оценить альбом ↓',()=>{const destination=get('rate-title');destination.focus({preventScroll:true});destination.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})},'primary dossier-rating-link');
+ const quickRate=btn(x.kind==='track'?'Оценить трек ↓':'Оценить альбом ↓',()=>{const destination=get('rate-title');destination.focus({preventScroll:true});destination.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})},'primary dossier-rating-link');
  const cue=node('div','dossier-cue');cue.append(node('p','code','ТОЧКА ВХОДА / 01'),node('h2','entry-track',x.track),node('p','note-copy',x.prompt));
  const privateOps=node('div','dossier-actions');
  const month=node('a','secondary','В мой месяц ↗');
  month.href='personal-wing.html#'+new URLSearchParams({kind:'music',title:x.artist+' · '+x.title,ref:x.id}).toString();
  privateOps.append(btn('Записать в личный журнал',()=>openEditor(null,x),'secondary'),month);
- const source=node('a','source','Страница релиза у артиста или издателя ↗');source.href=x.source;source.target='_blank';source.rel='noopener noreferrer';
+ const source=node('a','source',x.external?'Карточка в каталоге Deezer ↗':'Страница релиза у артиста или издателя ↗');source.href=x.source;source.target='_blank';source.rel='noopener noreferrer';
  const mark=node('section','vinyl-mark');mark.setAttribute('aria-label','Статус прослушивания');
  window.ArchiveVinylUI.mark(mark,x,state.abort.signal);
  info.append(artCode,title,meta,scoreBox,quickRate,mark,cue,privateOps,source,storeEdition(x));
@@ -268,7 +214,7 @@ function paintRating(d,focusForm=false){
  const sum=node('div','music-live-score'),out=node('output','score-glyph');out.setAttribute('aria-live','off');out.id='music-total';
  sum.append(node('span','code','Σ  /  ВАШ ИТОГ'),out,node('span','score-denom','/ '+MAX_PUBLIC));
  const sumStatus=node('p','music-sheet-status');sumStatus.setAttribute('aria-live','polite');f.append(sum,sumStatus);
- const label=node('label','rate-comment-label'),comment=node('textarea','public-comment');comment.maxLength=6000;comment.rows=4;comment.placeholder='Что вы услышали в этом альбоме?';comment.value=inProgress?.comment??own?.comment??'';label.append(node('span','','Комментарий к отзыву · необязательно'),comment);
+ const label=node('label','rate-comment-label'),comment=node('textarea','public-comment');comment.maxLength=6000;comment.rows=4;comment.placeholder=d.album.kind==='track'?'Что запомнилось в этом треке?':'Что вы услышали в этом альбоме?';comment.value=inProgress?.comment??own?.comment??'';label.append(node('span','','Комментарий к отзыву · необязательно'),comment);
  const consent=node('label','public-consent'),check=node('input');check.type='checkbox';check.required=true;const sealNote=node('span');sealNote.append(node('b','','Подписать отзыв'),node('small','','Поставить личную архивную печать рядом с оценкой'));consent.append(check,sealNote);
  const error=node('p','error');error.setAttribute('role','alert');const actions=node('div','public-actions'),send=node('button','primary',own?'Обновить оценку':'Опубликовать оценку');send.type='submit';actions.append(send);
  if(own)actions.append(btn('Удалить оценку',()=>{publicRemoval={d,own,source:document.activeElement};deletePublic.showModal()},'secondary'));
@@ -345,7 +291,7 @@ get('public-remove-yes').addEventListener('click',async()=>{
 });
 function mountDossier(x){
  if(dossier?.album===x)return;
- if(dossier)dossier.abort.abort();clearPreview();closeEdition();
+ if(dossier)dossier.abort.abort();closeEdition();
  const d=dossier={album:x,abort:new AbortController(),reviews:null,criteria:null,draft:null,scoreMount:null,loading:0,needLogin:false};
  get('dossier-hero').replaceChildren(dossierMedia(d));get('dossier-code').textContent='ЭКСПОНАТ '+code(x);
  get('shelves').hidden=true;$('.hero').hidden=true;detail.hidden=false;
@@ -373,11 +319,26 @@ function exitAlbum(){
  if(history.state?.musicFromShelf)history.back();
  else{history.replaceState(null,'','#shelves');unmountDossier();get('shelves').scrollIntoView({behavior:'instant'})}
 }
+let lookupTask=null,lookupId='';
+function clearLookup(){lookupTask?.abort();lookupTask=null;lookupId='';get('mu-lookup')?.remove()}
 function routeAlbum(){
- const p=new URLSearchParams(location.hash.slice(1)),all=p.getAll('album');
- const album=all.length===1?byId(all[0]):null;
- if(album){mountDossier(album);return}
- unmountDossier();
+ const p=new URLSearchParams(location.hash.slice(1)),all=p.getAll('album'),id=all.length===1?all[0]:'';
+ const x=byId(id);
+ if(x){clearLookup();mountDossier(x);return}
+ if(window.ArchiveMusicLibrary.isExternal(id)){
+  if(lookupId===id)return;
+  clearLookup();unmountDossier({restore:false});lookupId=id;
+  const panel=node('section','mu-lookup section-head');panel.id='mu-lookup';
+  const notice=node('h2','','Открываем запись…');notice.setAttribute('role','status');
+  const back=btn('← В каталог',()=>{clearLookup();location.hash='album-index'});panel.append(notice,back);get('shelves').before(panel);
+  get('shelves').hidden=true;$('.hero').hidden=true;
+  const job=lookupTask=window.ArchiveMusicDiscovery.deadline();
+  window.ArchiveMusicDiscovery.lookup(id,job.sig).then(item=>{
+   if(lookupTask!==job)return;if(!item)throw Error('missing');clearLookup();mountDossier(item)
+  }).catch(err=>{if(lookupTask!==job)return;notice.textContent=err.status===404?'Записи больше нет в каталоге.':'Не удалось загрузить запись.';panel.append(btn('Повторить',()=>{clearLookup();routeAlbum()}))}).finally(()=>job.clear());
+  return;
+ }
+ const pending=!!get('mu-lookup')||(!dossier&&get('shelves').hidden);clearLookup();unmountDossier();if(pending){get('shelves').hidden=false;$('.hero').hidden=false}
 }
 get('album-back').addEventListener('click',exitAlbum);
 window.addEventListener('popstate',routeAlbum);
@@ -418,9 +379,7 @@ importFile.addEventListener('change',async()=>{
   }
  }catch(e){toast(e.message==='size'?'Выбери копию журнала размером до 5 МБ.':'Это не копия музыкального журнала. Записи остались без изменений.')}finally{importFile.value=''}
 });
-for(const g of [...new Set(data.map(x=>x.genre))].sort((a,b)=>a.localeCompare(b,'ru'))){const o=node('option','',g);o.value=g;genre.append(o)}
-for(const [t,fn] of [[search,'input'],[genre,'change'],[order,'change']])t.addEventListener(fn,draw);
-get('catalog-tab').onclick=()=>select('catalog');get('journal-tab').onclick=()=>select('journal');get('new-entry').onclick=()=>openEditor();get('custom-empty').onclick=()=>openEditor();get('clear').onclick=()=>{search.value='';genre.value='';order.value='shelf';draw();search.focus()};
+get('catalog-tab').onclick=()=>select('catalog');get('journal-tab').onclick=()=>select('journal');get('new-entry').onclick=()=>openEditor();get('custom-empty').onclick=()=>openEditor();
 for(const d of [editor,ask,reveal,deletePublic]){for(const b of d.querySelectorAll('.close,.close-action'))b.addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
 for(const name of ['rated','sound','craft','echo'])form.elements[name].addEventListener('input',updateScore);
 // Programmes lead to the very same public dossiers as the numbered shelf.
@@ -431,7 +390,7 @@ const sessions=[
 ];
 function renderProgram(i,announce=false){
  const ses=sessions[i],cards=ses.albums.map(([id,cue],n)=>{
-  const x=byId(id),open=btn('',()=>showDetail(x,open),'session-card'),image=art(x,false);
+  const x=byId(id),open=btn('',()=>showDetail(x,open),'session-card'),image=art(x,false);window.ArchiveMusicLibrary.decorate(image,x,{lazy:true});
   image.append(node('span','session-sigil',code(x)),node('span','session-side','SIDE '+['A','B','C'][n]));
   const label=node('span','session-label');label.append(node('small','',x.artist+'  /  '+x.year),node('strong','',x.title));
   const trace=node('span','session-trace');trace.append(node('b','','↗︎'),node('span','',cue));
@@ -444,6 +403,8 @@ function renderProgram(i,announce=false){
 document.querySelectorAll('[data-program]').forEach(b=>b.addEventListener('click',()=>renderProgram(Number(b.dataset.program),true)));
 document.querySelectorAll('.stage-links a').forEach(a=>a.addEventListener('click',()=>select('catalog')));
 get('open-first-disc').addEventListener('click',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();showDetail(byId('pastel-blues'),e.currentTarget)}});
+window.ArchiveMusicDiscovery.mount({library:window.ArchiveMusicLibrary,albumTile,fold});
+document.addEventListener('music-covers-change',()=>renderProgram(Number(document.querySelector('[data-program][aria-pressed=true]')?.dataset.program)||0));
 renderProgram(0);
-window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});draw();refresh();routeAlbum();
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});refresh();routeAlbum();
 })();
