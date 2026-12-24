@@ -15,17 +15,21 @@ const visualKey=id=>lib.byId(id);
 function msg(txt=''){notice.textContent=txt;notice.hidden=!txt}
 function speak(txt){id('crate-live').textContent=txt}
 function focusRecord(k,dir){const s=host.querySelector('[data-id="'+k+'"]');if(!s)return;const b=dir?s.querySelector('[data-move="'+dir+'"]:not(:disabled)'):null;(b||s.querySelector('.crate-open'))?.focus({preventScroll:true})}
-function makeCover(x){const c=el('span','crate-cover');c.style.setProperty('--ink',x.fg);c.style.setProperty('--stock',x.bg);c.append(lib.art(x,false),el('b','',x.title));return c}
-function model(x){return {id:x.id,artist:x.artist,title:x.title,year:x.year,color:lib.foil(x)}}
+function makeCover(x){const c=el('span','crate-cover');c.style.setProperty('--ink',x.fg);c.style.setProperty('--stock',x.bg);const picture=lib.art(x,false);lib.decorate(picture,x);c.append(picture,el('b','',x.title));return c}
+function model(x,artwork){return {id:x.id,artist:x.artist,title:x.title,year:x.year,color:lib.foil(x),artwork:artwork?.naturalWidth?artwork:undefined}}
 function wakeThumb(){
  if(thRAF||!thTab.length||document.hidden)return;
  thRAF=requestAnimationFrame(()=>{
   thRAF=0;
   let slot;
   while(thTab.length){const a=thTab.shift();if(a.isConnected&&!a.querySelector('canvas')){slot=a;break}}
-  if(slot){const x=visualKey(slot.dataset.coverId),render=window.ArchiveVinylMesh?.thumbnail;
-   if(x&&render){let cache=seenThumb.get(x.id);
-    try{if(!cache){cache=render(model(x),{width:242,height:199,yaw:-20,pitch:9,roll:-5,pull:.27});if(cache)seenThumb.set(x.id,cache)}
+  if(slot){const x=visualKey(slot.dataset.coverId),img=slot.querySelector('img.mu-catalog-cover'),render=window.ArchiveVinylMesh?.thumbnail;
+   if(x&&render){if(img&&!img.complete){
+    img.addEventListener('load',()=>{if(slot.isConnected){thTab.push(slot);wakeThumb()}},{once:true});
+    img.addEventListener('error',()=>{if(slot.isConnected){thTab.push(slot);wakeThumb()}},{once:true});wakeThumb();return;
+   }
+   const photoKey=x.id+(img?.naturalWidth?':photo':'');let cache=seenThumb.get(photoKey);
+    try{if(!cache){cache=render(model(x,img),{width:242,height:199,yaw:-20,pitch:9,roll:-5,pull:.27});if(cache){if(seenThumb.size>=64)seenThumb.delete(seenThumb.keys().next().value);seenThumb.set(photoKey,cache)}}
      if(cache){const s=document.createElement('canvas');s.width=cache.width;s.height=cache.height;s.getContext('2d').drawImage(cache,0,0);s.setAttribute('aria-hidden','true');slot.append(s)}
     }catch{/* CSS sleeve remains fully functional when GPU memory is unavailable. */}
    }
@@ -116,7 +120,7 @@ function down(e,entry,b){
 function beginDrag(e){
  const d=drag;d.live=true;d.b.setPointerCapture(e.pointerId);d.b.closest('.crate-slot').dataset.lift='true';const x=visualKey(d.entry.albumId);
  ghost=el('div','crate-flight');ghost.setAttribute('aria-hidden','true');document.body.append(ghost);ghost.append(makeCover(x));let m=null;
- try{m=window.ArchiveVinylMesh?.mount(ghost,{...model(x),onFallback:()=>{mesh=null;if(ghost&&!ghost.querySelector('.crate-cover'))ghost.append(makeCover(x))}})}catch{}
+ try{m=window.ArchiveVinylMesh?.mount(ghost,{...model(x,d.b.querySelector('img.mu-catalog-cover')),onFallback:()=>{mesh=null;if(ghost&&!ghost.querySelector('.crate-cover'))ghost.append(makeCover(x))}})}catch{}
  mesh=m;if(mesh){ghost.querySelector('.crate-cover')?.remove();mesh.pose({yaw:-18,pitch:10,roll:-5,pull:.28})}
 }
 function moveGhost(){dragRAF=0;if(!drag?.live||!ghost)return;const w=ghost.offsetWidth||150;ghost.style.transform='translate3d('+Math.round(px-w*.5)+'px,'+Math.round(py-w*.64)+'px,0)';

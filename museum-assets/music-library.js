@@ -22,8 +22,31 @@ const editions=Object.freeze({
 const ITUNES_LOOKUP='https://itunes.apple.com/lookup';
 const BADGE_SRC='music-itunes-store-badge.png'; // Apple Identity Guidelines, approved "Get it on" badge.
 const MAX_ART_BYTES=196608;
-const byId=id=>data.find(x=>x.id===id);
-const pad=n=>String(n).padStart(2,'0'), code=x=>'MU / '+String(x.n+1).padStart(3,'0');
+const remote=new Map(),isExternal=id=>typeof id==='string'&&/^dz-[at]-[1-9]\d{0,14}$/.test(id);
+const byId=id=>data.find(x=>x.id===id)||remote.get(id);
+const short=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+function coverAddress(raw){
+ if(!raw)return '';try{const u=new URL(raw);
+  if(u.protocol!=='https:'||u.port||u.username||u.password||u.hash||u.search)return '';
+  if((u.hostname.endsWith('.dzcdn.net')&&/^[a-z0-9.-]+$/.test(u.hostname)&&/^\/images\/cover\/[a-f0-9]+\/[A-Za-z0-9_.-]+\.(jpg|jpeg|png|webp)$/i.test(u.pathname))
+    ||(u.hostname==='api.deezer.com'&&/^\/album\/\d+\/image$/.test(u.pathname)))return u.href;
+ }catch{}return '';
+}
+function register(v){
+ const id=v?.id??v?.albumId;
+ if(!isExternal(id)||!short(v?.title,300)||!short(v?.artist,200))return null;
+ const kind=id[3]==='t'?'track':'album';
+ if(v.kind&&v.kind!==kind)return null;
+ const h=[...id].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7);
+ const n=h%10,prev=remote.get(id),title=short(v.title,300),artist=short(v.artist,200);
+ const year=/^\d{4}$/.test(String(v.year||''))?Number(v.year):null;
+ const x={id,external:true,kind,title,artist,genre:short(v.genre,100)||prev?.genre||'',year:year||prev?.year||null,
+  albumTitle:short(v.albumTitle,300)||prev?.albumTitle||'',coverUrl:coverAddress(v.coverUrl)||prev?.coverUrl||'',
+  source:'https://www.deezer.com/'+kind+'/'+id.slice(5),track:kind==='track'?title:'Заметка о прослушивании',
+  prompt:'Что осталось в памяти после первого прослушивания? Сохрани этот момент в своём журнале.',fg:data[n].fg,bg:data[n].bg,n};
+ remote.set(id,x);return x;
+}
+const pad=n=>String(n).padStart(2,'0'), code=x=>x.external?(x.kind==='track'?'TR / ':'LP / ')+x.id.slice(5):'MU / '+String(x.n+1).padStart(3,'0');
 const node=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 const fold=s=>String(s).trim().toLocaleLowerCase('ru').replace(/ё/g,'е');
 const svgNS='http://www.w3.org/2000/svg';
@@ -35,7 +58,7 @@ function art(x,badge=true){
  const path=(d,stroke,w=1,fill='none')=>add('path',{d,stroke,'stroke-width':w,fill});
  const rect=(x,y,width,height,fill)=>add('rect',{x,y,width,height,fill});
  rect(0,0,240,192,x.bg);const c=x.fg;
- switch(x.n){
+ if(x.external){for(let k=0;k<6;k++)circ(120,96,26+k*12,c,.8)}else switch(x.n){
  case 0:for(let k=0;k<23;k++){const a=35+k*3.4;add('ellipse',{cx:120,cy:97,rx:a,ry:27+k*2,stroke:c,'stroke-width':.85,fill:'none',transform:'rotate(-28 120 97)'})}break;
  case 1:for(let k=0;k<25;k++)path('M '+(-50+k*11)+' 202 Q '+(162+k*1.6)+' 86 '+(39+k*7)+' -9',c,k%5===0?2.1:.7);break;
  case 2:for(let k=0;k<24;k++){path('M -8 '+(144-k*2.7)+' L '+(44+k)+' '+(75-k*1.3)+' L '+(101+k*1.6)+' '+(125+k*.5)+' L '+(142+k*.7)+' '+(42+k*2.6)+' L 248 '+(102-k),c,1.15)}break;
@@ -75,7 +98,22 @@ async function coverBlob(response) {
 }
 // Cache only validated public lookup metadata for this page session, never any cover bytes.
 const verified=new Map();
+async function loadPublicCover(x,signal){
+ if(!x.coverUrl)throw Error('artwork');
+ const r=await fetch(x.coverUrl,{mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal});
+ const kind=(r.headers.get('content-type')||'').split(';')[0].trim();
+ if(!r.ok||!r.body||!['image/jpeg','image/webp','image/png'].includes(kind)||Number(r.headers.get('content-length'))>2000000)throw Error('artwork');
+ const reader=r.body.getReader(),pieces=[];let size=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2000000){await reader.cancel();throw Error('artwork')}pieces.push(value)}}finally{reader.releaseLock()}
+ if(!size||signal.aborted)throw Error('artwork');
+ const img=node('img','itunes-cover'),go=node('a','mu-source-badge','Deezer ↗'),url=URL.createObjectURL(new Blob(pieces,{type:kind}));
+ const revoke=()=>URL.revokeObjectURL(url);signal.addEventListener('abort',revoke,{once:true});
+ try{img.width=250;img.height=250;img.alt='Обложка «'+(x.albumTitle||x.title)+'»';img.src=url;await img.decode();
+ if(signal.aborted)throw Error('artwork');go.href=x.source;go.target='_blank';go.rel='noopener noreferrer';return {img,go}
+ }catch(e){revoke();signal.removeEventListener('abort',revoke);throw e}
+}
 async function loadStoreEdition(x,signal){
+ if(x.external)return loadPublicCover(x,signal);
  const id=editions[x.id];if(!Number.isSafeInteger(id))throw Error('edition');
  const external={credentials:'omit',mode:'cors',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal};
  let edition=verified.get(id);
@@ -98,8 +136,28 @@ async function loadStoreEdition(x,signal){
   return {img,go};
  }catch(e){release();signal.removeEventListener('abort',release);throw e}
 }
+// Image-only Deezer catalogue records. All ten artist / title pairs matched the public metadata on 2026-12-24.
+const records=[["Pastel Blues", 80676782, "61090513a8b756be9d25bd2d1bbab432"], ["In Rainbows", 14880659, "a175af9b7d329bc678cb4d26fc13d6de"], ["Donuts", 54294542, "20dca341e5524df8e34036fa076bf42f"], ["Black Sands", 935909, "2d7466fa488d38bc56ac9da0bdbc0082"], ["Shadow Work", 246083882, "f29a526fcdebfe4b40cb17a3363df345"], ["Crush", 112709642, "ce5c846ef4e3b73616feb21cc5243c35"], ["Art in the Age of Automation", 247483922, "af3dc19d307c6d489ef5d886107d6808"], ["Kiasmos", 85958832, "ffe51156e68495e7464438beb077e2fc"], ["Esja", 247470922, "6d141159ea8f89633022789d54f00414"], ["Every Day", 936166, "54321e817dec0b9a2fec82251feda9de"]];
+const equivalents=new Map();
+for(const [title,id,hash] of records){const x=data.find(a=>a.title===title);if(!x)continue;
+ x.coverUrl='https://cdn-images.dzcdn.net/images/cover/'+hash+'/250x250-000000-80-0-0.jpg';
+ x.coverProvider='Deezer';x.coverSource='https://www.deezer.com/album/'+id;equivalents.set('dz-a-'+id,x)}
+const canonical=x=>equivalents.get(x.id)||x;
+function coversOn(){try{return localStorage.getItem('ta.music.covers')!=='off'}catch{return true}}
+function coverImage(x,lazy=true){
+ if(!coversOn()||!x.coverUrl)return null;
+ const img=new Image();img.className='mu-catalog-cover';img.alt='Обложка «'+(x.albumTitle||x.title)+'»';
+ img.loading=lazy?'lazy':'eager';img.decoding='async';img.referrerPolicy='no-referrer';img.crossOrigin='anonymous';img.width=250;img.height=250;
+ img.src=x.coverUrl;return img;
+}
+function decorate(box,x,opts={}){
+ const img=coverImage(x,opts.lazy!==false);
+ const placeholder=()=>{if(!box.querySelector('.mu-note-art'))box.append(node('span','mu-note-art','АРХИВНАЯ ГРАФИКА'))};
+ if(!img){placeholder();return null}
+ box.append(img);img.addEventListener('error',()=>{img.remove();placeholder()},{once:true});return img;
+}
 // Individual catalogue inks, not guesses at the colours of original pressings.
 const foils=['#b8b188','#d5a28a','#95bba1','#e1b06a','#a4b7ca','#a6b27b','#d5b79e','#ba9bcc','#d7ad71','#8bb7ad'];
 const foil=x=>foils[x.n]||x.fg;
-window.ArchiveMusicLibrary=Object.freeze({data,editions,byId,code,art,foil,loadStoreEdition});
+window.ArchiveMusicLibrary=Object.freeze({data,editions,byId,register,isExternal,canonical,decorate,coverImage,coversOn,code,art,foil,loadStoreEdition});
 })();

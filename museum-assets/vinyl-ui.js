@@ -22,14 +22,14 @@ async function request(path='',body,signal){
   const d=await r.json();if(t!==token()||ctrl.signal.aborted)throw fail(401);
   if(!Array.isArray(d?.entries)||!Number.isSafeInteger(d?.revision)||d.revision<0)throw fail(502);
   const ids=new Set();
-  for(const a of d.entries){if(!lib.byId(a?.albumId)||ids.has(a.albumId)||!['want','listening','listened'].includes(a.status)||!(a.score==null||(Number.isFinite(a.score)&&a.score>=0&&a.score<=110)))throw fail(502);ids.add(a.albumId)}
+  for(const a of d.entries){if(!(lib.byId(a?.albumId)||lib.register({...a,id:a?.albumId}))||ids.has(a.albumId)||!['want','listening','listened'].includes(a.status)||!(a.score==null||(Number.isFinite(a.score)&&a.score>=0&&a.score<=110)))throw fail(502);ids.add(a.albumId)}
   return d;
  }finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort)}
 }
 const labels={none:'Без отметки',want:'Хочу послушать',listening:'Слушаю',listened:'Прослушано'};
 function mark(host,x,signal){
  let snapshot=null,owner='',run=0,mode='loading',busy=false,feedback='';
- const header=el('div','vm-header'),title=el('h2','vm-title','Моя отметка'),line=el('p','vm-note','Проставь статус независимо от оценки. Прослушанный альбом попадёт в твою коллекцию.');
+ const header=el('div','vm-header'),title=el('h2','vm-title','Моя отметка'),line=el('p','vm-note','Статус не зависит от оценки. Отметь «Прослушано», чтобы добавить запись на свою полку.');
  header.append(title,link('Мои пластинки ↗︎','vinyl-collection.html','vm-link'));
  const controls=el('div','vm-controls'),note=el('p','vm-status');note.setAttribute('role','status');host.append(header,line,controls,note);
  const paint=()=>{
@@ -82,7 +82,7 @@ function inspect(x,opener,entry=null){
  const controller=new AbortController();let mesh=null,pointer=null,raf=0,spin=false,disposed=false,artwork=null,timer=0,currentArt=null;
  let yaw=-16,pitch=8,pull=.10,target=pull,phase=0,frameAt=0,ad=null;
  const CSSback=fallback(x);object.append(CSSback);stage.style.setProperty('--ink',lib.foil(x));stage.style.setProperty('--stock',x.bg);
- find('.vv-code').textContent=lib.code(x)+'   /   '+String(x.year);
+ find('.vv-code').textContent=[lib.code(x),x.year].filter(Boolean).join('   /   ');
  find('#vv-title').textContent=x.title;find('.vv-by').textContent=x.artist;
  find('.vv-score').textContent=entry?(entry.score==null?'Без личной оценки':'Твоя оценка: '+num(entry.score)+' / 110'):'';
  const act=(key,txt,fn)=>{const b=button(txt,fn);b.dataset.vaction=key;return b};
@@ -98,9 +98,15 @@ function inspect(x,opener,entry=null){
  function animate(){if(raf)cancelAnimationFrame(raf);raf=0;frameAt=0;if(reduce()){pull=target;draw();return}const tick=t=>{if(disposed)return;const dt=frameAt?Math.min(50,t-frameAt):16;frameAt=t;pull+=(target-pull)*(1-Math.exp(-dt/75));if(Math.abs(target-pull)<.003)pull=target;draw();raf=pull===target?0:requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
  const liner=el('details','vv-liner');liner.hidden=true;liner.append(el('summary','','Вкладыш · '+x.track),el('small','','Заметка куратора / с чего начать'),el('p','',x.prompt));find('.vv-actions').after(liner);
  const buttons=find('.vv-actions');buttons.append(pullBtn,reverse,spinBtn);pullBtn.setAttribute('aria-pressed','false');setSpin(false);
- const artButton=act('art','Показать обложку iTunes',artClick),artStatus=el('p','vv-art-status'),artLink=el('div','vv-store');artStatus.setAttribute('role','status');artButton.setAttribute('aria-pressed','false');
+ const artButton=act('art',x.external?'Показать обложку издания':'Показать обложку iTunes',artClick),artStatus=el('p','vv-art-status'),artLink=el('div','vv-store');artStatus.setAttribute('role','status');artButton.setAttribute('aria-pressed','false');
  artbox.append(artButton,artStatus,artLink);
- const consent=el('p','vv-private','Только по нажатию Apple получит IP и номер издания, но не данные коллекции.');artbox.append(consent);
+ const consent=el('p','vv-private',x.external?'Личные отметки не передаются источнику изображения.':'Дополнительный вариант издания можно запросить из iTunes Store.');artbox.append(consent);
+ const printed=lib.coverImage(x,false);let realReady=false;
+ if(printed){printed.className='vv-actual-art vv-base-photo';printed.addEventListener('load',()=>{
+   if(disposed||currentArt)return;realReady=true;ad=printed;mesh?.setArtwork(ad);CSSback.querySelector('.vv-front').append(printed);
+   find('.vv-credit').textContent='Лицевая обложка цифрового издания: Deezer. Оборот и диск реконструированы. Без звука.';
+ },{once:true})}
+ if(x.external)artbox.hidden=true;
  async function artClick(){
   if(artwork)return;
   if(currentArt){releaseArt();artStatus.textContent='Архивный конверт.';return}
@@ -113,8 +119,8 @@ function inspect(x,opener,entry=null){
  }
  function releaseArt(){if(!currentArt)return;
   // A fresh object also removes uploaded GPU texture when reverting to the archival study.
-  ad?.remove();ad=null;mesh?.dispose();mesh=null;currentArt.abort();currentArt=null;artLink.replaceChildren();startMesh();draw();
-  artButton.textContent='Показать обложку iTunes';artButton.setAttribute('aria-pressed','false');
+  ad?.remove();ad=realReady?printed:null;mesh?.dispose();mesh=null;currentArt.abort();currentArt=null;artLink.replaceChildren();startMesh();draw();
+  artButton.textContent=x.external?'Показать обложку издания':'Показать обложку iTunes';artButton.setAttribute('aria-pressed','false');
  }
  if(!location.pathname.endsWith('music.html')&&!location.pathname.endsWith('/music'))find('.vv-links').append(link('Открыть досье альбома ↗︎','music.html#album='+encodeURIComponent(x.id),'vv-link'));
  const lost=()=>{if(disposed)return;stage.classList.remove('vv-has-mesh');stage.dataset.renderer='css';mesh=null};

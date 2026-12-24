@@ -10,10 +10,11 @@
   function node(tag, cls, value) {
     const n = document.createElement(tag); n.className=cls; if(value)n.textContent=value; return n;
   }
-  function valid(e){return e&&(e.provider==='openlibrary'&&/^OL[0-9]{1,14}M$/.test(e.key||'')||e.provider==='internetarchive'&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,119}$/.test(e.key||''));}
-  function entry(id,selected) { return valid(selected)?Promise.resolve(selected):known(id) ? editions.then(list => list?.[id] || null) : Promise.resolve(null); }
+  const work=e=>e?.provider==='openlibrary-work'&&/^OL[1-9]\d{0,13}W$/.test(e.key||'');
+  function valid(e){return e&&(work(e)||e.provider==='openlibrary'&&/^OL[0-9]{1,14}M$/.test(e.key||'')||e.provider==='internetarchive'&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,119}$/.test(e.key||''));}
+  function entry(id,selected) { return valid(selected)&&(!work(selected)||selected.key===id)?Promise.resolve(selected):known(id) ? editions.then(list => list?.[id] || null) : Promise.resolve(null); }
   function sourceFor(id,e){
-    if(valid(e))return e.provider==='openlibrary'&&e.showCover&&Number.isSafeInteger(e.coverId)&&e.coverId>0?'https://covers.openlibrary.org/b/id/'+e.coverId+'-L.jpg?default=false':null;
+    if(valid(e))return (e.provider==='openlibrary'||work(e))&&e.showCover===true&&Number.isSafeInteger(e.coverId)&&e.coverId>0?'https://covers.openlibrary.org/b/id/'+e.coverId+'-L.jpg?default=false':null;
     return known(id)?new URL(id+'.webp',base).href:null;
   }
   function art(host, id, title, lazy=false, selected=null) {
@@ -45,6 +46,10 @@
     Promise.resolve(binding||entry(id,selected)).then(e=>{
       if(pending.get(host)!==ticket)return;
       if(!e){if(appendix)host.append(appendix);else host.textContent='Для этой книги нет подтверждённой обложки.';return;}
+      if(work(e)){
+        const line=node('span','edition-credit-line');line.append(document.createTextNode('Произведение: '),external('Open Library','https://openlibrary.org/works/'+e.key,['openlibrary.org']));host.append(line);
+        host.append(appendix||node('small','edition-credit-by',e.coverId?(e.showCover?'Обложка одного из изданий, не скан всего переплёта.':'Обложка из сети пока отключена.'):'У этой записи нет обложки.'));return;
+      }
       if(valid(e)){
         const line=node('span','edition-credit-line');line.append(document.createTextNode('Издание: '),external(e.label||'Библиографическая запись',e.source,['openlibrary.org','archive.org']));host.append(line);
         const info=[e.publisher,e.year,e.language?'Язык: '+e.language:'',e.pageCount?e.pageCount+' стр.':'',e.dimensionsText?'Размеры по каталогу: '+e.dimensionsText:''].filter(Boolean).join(' · ');

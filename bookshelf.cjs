@@ -2,6 +2,7 @@
 
 // The same catalogue supplies exhibit reviews and the private shelf. Private titles never
 // become public exhibits. IDs and author credits match the published Literature catalogue.
+const {bookId:externalBook}=require('./discovery-catalog.cjs');
 const {selection}=require('./book-editions.cjs');
 const catalogue = new Map([
   ['L001','Моби Дик, или Белый Кит','Герман Мелвилл'], ['L002','Франкенштейн','Мэри Шелли'],
@@ -15,7 +16,7 @@ const catalogue = new Map([
 const bookTitles = new Map(Array.from(catalogue, ([id, book]) => [id, book.title]));
 const MAX_ENTRIES = 1000;
 const customId = id => typeof id === 'string' && /^U[0-9a-z-]{1,63}$/.test(id);
-const validId = id => catalogue.has(id) || customId(id);
+const validId = id => catalogue.has(id) || customId(id) || externalBook(id);
 const validRevision = rev => Number.isSafeInteger(rev) && rev >= 0;
 const validStatus = status => ['none','want','reading','read'].includes(status);
 const read = e => e.status === 'read';
@@ -26,7 +27,7 @@ function fields(body, keys) {
 function textField(s, max) {
   return typeof s === 'string' && s.length <= max && !/[\u0000-\u001f\u007f-\u009f]/u.test(s);
 }
-function mark(entries, id, body) {
+function mark(entries, id, body, external) {
   const old = entries.find(e => e.bookId === id);
   if (body.status === 'none') return old ? entries.filter(e => e !== old) : null;
   const e = {bookId:id, status: body.status, readAt: body.status === 'read' ? (old?.readAt || new Date()) : null};
@@ -34,6 +35,11 @@ function mark(entries, id, body) {
     e.title = (body.title ?? old?.title ?? '').trim();
     e.author = (body.author ?? old?.author ?? '').trim();
     if (!e.title) throw problem(400,'Укажите название своей книги.');
+  }
+  if(externalBook(id)){
+    const info=old||external;
+    if(!info?.title)throw problem(404,'Книга не найдена в каталоге.');
+    Object.assign(e,{title:info.title,author:info.author||'',coverId:info.coverId||null,year:info.year||null,source:'https://openlibrary.org/works/'+id});
   }
   if (old && old.status === e.status) {
     if (e.title === old.title && e.author === old.author) return null;
@@ -51,8 +57,8 @@ function rearrange(entries, ids) {
   return [...ids.map(id => byId.get(id)), ...entries.filter(e => !read(e))];
 }
 
-function installBookshelf(app, {mongoose, auth, User, Review}) {
-  const entrySchema = new mongoose.Schema({bookId:String, status:String, title:String, author:String, readAt:Date}, {_id:false});
+function installBookshelf(app, {mongoose, auth, User, Review, discovery}) {
+  const entrySchema = new mongoose.Schema({bookId:String, status:String, title:String, author:String, year:Number, coverId:Number, source:String, readAt:Date}, {_id:false});
   // One bounded document per account: both book changes and a complete rearrangement
   // are atomic on standalone MongoDB as well as a replica set. Keep empty rows for CAS.
   const Shelf = mongoose.model('PersonalBookshelf', new mongoose.Schema({
@@ -65,7 +71,7 @@ function installBookshelf(app, {mongoose, auth, User, Review}) {
     for (let i=0; i<5; i++) {
       const state = await stateOf(id);
       if (expected !== undefined && expected !== state.revision) throw conflict(state.revision);
-      const items = transform(state[target]||[], state);
+      const items = await transform(state[target]||[], state);
       if (items === null) return state; // idempotent; no synthetic extra revision
       const revision = state.revision + 1;
       const updated={revision,entries:state.entries||[],editions:state.editions||[],[target]:items};
@@ -81,7 +87,7 @@ function installBookshelf(app, {mongoose, auth, User, Review}) {
     throw conflict((await stateOf(id)).revision);
   }
   async function display(userId, {entries,revision,editions=[]}) {
-    const canonicalIds = entries.map(e => e.bookId).filter(id => catalogue.has(id));
+    const canonicalIds = entries.map(e => e.bookId).filter(id => catalogue.has(id)||externalBook(id));
     // Ratings never imply that the reader finished a book. Only use their own signed review.
     const scores = canonicalIds.length ? await Review.find({userId, mediaType:'book',
       exhibitId:{$in:canonicalIds}, signatureData:{$type:'string',$ne:''}}).select('exhibitId totalScore -_id').lean() : [];
@@ -91,7 +97,7 @@ function installBookshelf(app, {mongoose, auth, User, Review}) {
     const selected=new Map(editions.map(e=>[e.bookId,e.edition]));
     return {revision,...(editions.length?{editions}:{}), entries:ordered.map((e, i) => {
       const book = catalogue.get(e.bookId) || e;
-      return {bookId:e.bookId, title:book.title, author:book.author || '', status:e.status,
+      return {...(externalBook(e.bookId)?{year:e.year||null,coverId:e.coverId||null,source:'https://openlibrary.org/works/'+e.bookId}:{}),bookId:e.bookId, title:book.title, author:book.author || '', status:e.status,
         position:read(e)? i : -1, readAt:read(e)? e.readAt : null, score:byId.get(e.bookId) ?? null,...(selected.has(e.bookId)?{edition:selected.get(e.bookId)}:{})};
     })};
   }
@@ -142,7 +148,12 @@ function installBookshelf(app, {mongoose, auth, User, Review}) {
       (b.revision !== undefined && !validRevision(b.revision)) ||
       (b.title !== undefined && !textField(b.title,160)) || (b.author !== undefined && !textField(b.author,120)))
       throw problem(400,'Укажите статус чтения и корректные данные книги.');
-    return change(id,b.revision,entries => mark(entries,bookId,b));
+    return change(id,b.revision,async entries => {
+      // Render, reordering and removal never call a third party about a private shelf.
+      const meta=externalBook(bookId)&&b.status!=='none'&&!entries.some(e=>e.bookId===bookId)
+        ? await discovery.get('books',bookId) : null;
+      return mark(entries,bookId,b,meta);
+    });
   }));
 }
 module.exports = {installBookshelf, bookTitles};
