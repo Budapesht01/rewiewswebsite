@@ -1,0 +1,26 @@
+/* Scanned editions occupy a reserved, uncropped surface. No new layout animation. */
+.edition-jacket,.edition-placeholder,.edition-image{position:absolute;inset:0;display:block;width:100%;height:100%;box-sizing:border-box}
+.edition-jacket{overflow:hidden;background:#171816;color:#ddd9cd;pointer-events:none}
+.edition-jacket .edition-image{object-fit:contain;opacity:0}
+.edition-jacket.has-image .edition-image{opacity:1}
+.edition-jacket .edition-placeholder{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:9%;background:#272722;border:1px solid #47473e}
+.edition-jacket .edition-placeholder[hidden]{display:none}
+.edition-empty-mark,.edition-empty-note{font:500 clamp(8px,1vw,11px)/1.4 ui-monospace,monospace;letter-spacing:.08em}
+.edition-empty-note{letter-spacing:.04em;color:#cbc7bc}
+.edition-empty-title{font:500 clamp(12px,1.8vw,22px)/1.12 Georgia,serif;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.face-front>.edition-jacket,.peek-binding>.edition-jacket{border:0}
+.solid-book .face-front{padding:0;border:1px solid #34312c;background:#292722}
+.solid-book .face-front::before,.solid-book .face-front::after,.peek-binding::before{display:none}
+.solid-book .edition-empty-title{font-size:clamp(10px,1.15vw,14px)}
+.edition-credit{font:400 12px/1.53 system-ui,sans-serif;letter-spacing:.01em;color:#c1bdb1;overflow-wrap:anywhere;margin:12px 0}
+.edition-credit:empty{display:none}
+.edition-credit-by{display:block;color:inherit;font-size:11px}
+.edition-credit .edition-source{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.edition-credit .edition-source:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#record-edition{color:#c6c4bd}
+.edition-credit small{display:block}
+@media (hover:hover) and (pointer:fine){
+  .book .edition-image{filter:grayscale(1);transition:filter .25s ease}
+  .book:hover .edition-image,.book:focus-visible .edition-image{filter:none}
+}
+@media(prefers-reduced-motion:reduce){.book .edition-image{transition:none}}

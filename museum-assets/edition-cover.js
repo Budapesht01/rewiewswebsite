@@ -1,0 +1,53 @@
+/* Only public catalogue IDs can select an edition. The list and the photographs
+   ship with the site: opening a private shelf never calls a book-image service. */
+(() => {
+  'use strict';
+  const base = new URL('book-covers/', document.currentScript.src);
+  const known = id => typeof id === 'string' && /^L0(?:0[1-9]|1[0-4])$/.test(id);
+  const editions = fetch(new URL('editions.json', base), {credentials:'omit', referrerPolicy:'no-referrer'})
+    .then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  const pending = new WeakMap();
+  function node(tag, cls, value) {
+    const n = document.createElement(tag); n.className=cls; if(value)n.textContent=value; return n;
+  }
+  function entry(id) { return known(id) ? editions.then(list => list?.[id] || null) : Promise.resolve(null); }
+  function art(host, id, title, lazy=false) {
+    const leaf=node('span','edition-jacket'), blank=node('span','edition-placeholder');
+    const note=node('span','edition-empty-note',known(id)?'Обложка издания…':'Нет обложки');
+    blank.append(node('span','edition-empty-mark','EX LIBRIS'),node('span','edition-empty-title',title),note);
+    leaf.append(blank); host.replaceChildren(leaf);
+    entry(id).then(e=>{
+      if(!e){note.textContent='Нет обложки';return;}
+      const img=new Image(); img.className='edition-image'; img.alt=''; img.draggable=false;
+      img.width=e.width||600; img.height=e.height||900; img.decoding='async'; img.loading=lazy?'lazy':'eager';
+      img.addEventListener('load',()=>{leaf.classList.add('has-image');blank.hidden=true;},{once:true});
+      img.addEventListener('error',()=>{img.remove();note.textContent='Не загрузилась обложка';blank.hidden=false;leaf.classList.remove('has-image');},{once:true});
+      img.src=new URL(id+'.webp',base).href; leaf.append(img);
+    });
+  }
+  function external(name, address, hosts) {
+    try {
+      const url=new URL(address);
+      if(url.protocol!=='https:' || !hosts.includes(url.hostname))return document.createTextNode(name);
+      const a=node('a','edition-source',name); a.href=url.href;a.rel='noopener noreferrer';a.target='_blank';return a;
+    } catch {return document.createTextNode(name);}
+  }
+  function credit(host,id) {
+    const ticket=Symbol();pending.set(host,ticket);host.replaceChildren();
+    entry(id).then(e=>{
+      if(pending.get(host)!==ticket)return;
+      if(!e){host.textContent='Для этой книги нет подтверждённой обложки.';return;}
+      const line=node('span','edition-credit-line');
+      line.append(document.createTextNode('Обложка: '),external(e.label,e.source,['standardebooks.org','commons.wikimedia.org']));
+      host.append(line);
+      if(e.credit){
+        const by=node('small','edition-credit-by');
+        by.append(document.createTextNode(e.credit));
+        if(e.licenseLabel&&e.licenseUrl)by.append(document.createTextNode(' · '),external(e.licenseLabel,e.licenseUrl,['creativecommons.org']));
+        if(e.changes)by.append(document.createTextNode(' · '+e.changes));
+        host.append(by);
+      }
+    });
+  }
+  window.archiveEditionCover=Object.freeze({art,credit});
+})();
