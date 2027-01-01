@@ -118,6 +118,7 @@ const httpFetch = global.fetch;
       assert(!options.body?.includes("Fixture-only journal"));
       return httpFetch(host + url, options);
     };
+    global.IDBKeyRange = require("fake-indexeddb").IDBKeyRange;
     global.indexedDB = new IDBFactory();
     const first = await clientOne.connect(true, () => {});
     const phrase = "long test passphrase";
@@ -149,6 +150,70 @@ const httpFetch = global.fetch;
     assert.deepEqual(await reopened.unlock(phrase), data);
     console.log("PASS two isolated stores and real API + MongoDB round trip");
     console.log("PASS auth, owner, guest, CAS, profiles, 100KB+, routes", host);
+    const erase = { revision: 2, iv: snap.iv, confirm: "DELETE MEMORIA" };
+    assert.equal((await read(route, "", erase, "DELETE")).status, 401);
+    assert.equal((await read(route, b, erase, "DELETE")).status, 409);
+    assert.equal((await read(route, a, { ...erase, owner: mine.owner }, "DELETE")).status, 400);
+    assert.equal((await read(route, a, { ...erase, confirm: "" }, "DELETE")).status, 400);
+    assert.equal((await read(route, a, { ...erase, revision: 1 }, "DELETE")).status, 409);
+    assert.equal((await read(route, a, { ...erase, iv: "x".repeat(16) }, "DELETE")).status, 409);
+    assert.equal((await read(route, a)).data.snapshot.ciphertext, snap.ciphertext);
+    assert.equal((await read(route, a, erase, "DELETE")).data.deletedRevision, 3);
+    assert.equal((await read(route, a, erase, "DELETE")).status, 409);
+    assert.equal((await read(route, a, snap)).status, 409);
+    assert.equal((await read(route, a, { ...snap, revision: 3 })).status, 409);
+    const { MongoClient, ObjectId } = require("mongoose").mongo;
+    const audit = new MongoClient(mongo.getUri());
+    try {
+      await audit.connect();
+      const marker = await audit
+        .db()
+        .collection("memoriavaults")
+        .findOne({ _id: new ObjectId(mine.owner) });
+      assert.deepEqual(Object.keys(marker).sort(), ["_id", "deleted", "revision"]);
+      assert.equal(marker.deleted, true);
+      assert.equal(marker.revision, 3);
+    } finally {
+      await audit.close();
+    }
+    assert.equal((await read("/api/auth/me", a)).data.username, "TestA");
+    assert.equal((await read(route, b)).data.snapshot, null);
+    console.log("PASS explicit deletion, actor scope, stale delete, marker contents, preserved account");
+    // A saved change from another device invalidates the revision displayed in settings.
+    const copy = await reopened.backup(data);
+    await second.save(data);
+    await second.sync();
+    await assert.rejects(reopened.erase("both", "УДАЛИТЬ"), /Другая версия/);
+    assert(reopened.conflict);
+    assert.equal((await read(route, test)).data.snapshot.revision, 3);
+    await reopened.resolve(false);
+    const current = await clientOne.connect(true, () => {});
+    await current.unlock(phrase);
+    await assert.rejects(current.erase("both", ""), /Подтвердите/);
+    await current.erase("both", "УДАЛИТЬ");
+    assert.deepEqual(await clientOne.restore(copy, phrase), data);
+    const gone = (await read(route, test)).data;
+    assert.equal(gone.snapshot, null);
+    assert.equal(gone.deletedRevision, 4);
+    const old = await clientTwo.connect(true, () => {});
+    assert(old.detached);
+    await old.unlock(phrase);
+    await assert.rejects(old.resolve(true));
+    await assert.rejects(old.save(data));
+    assert.equal((await read(route, test)).data.snapshot, null);
+    const replacement = await clientOne.connect(true, () => {});
+    assert(!replacement.exists);
+    await replacement.unlock("new phrase after erase");
+    await replacement.save(initial());
+    await replacement.sync();
+    assert.equal((await read(route, test)).data.snapshot.revision, 5);
+    await old.erase("device", "УДАЛИТЬ");
+    const clean = await clientTwo.connect(true, () => {});
+    assert.deepEqual((await clean.unlock("new phrase after erase")).entries, []);
+    assert.equal((await read(route, test)).data.snapshot.revision, 5);
+    console.log(
+      "PASS conflict, backup, erase, stale client isolation, explicit recreation and local discard"
+    );
     if (!process.argv.includes("--serve")) await stop();
   } catch (e) {
     await stop();

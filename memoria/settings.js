@@ -1,3 +1,4 @@
+import { storagePanel } from "./space.js";
 import { el, button, input, submit, hint, dialog, close, notify, download } from "./ui.js";
 import { today, csv, validate } from "./model.js";
 import { printDiary } from "./journal.js";
@@ -116,15 +117,62 @@ function transfer(db, vault, save) {
     }
   };
 }
-export function settings(root, db, vault, save, lock, section) {
-  el(root, "h2", "", "Настройки");
+function confirmErase(vault, scope, backup, erased) {
+  const both = scope === "both";
+  const form = dialog(both ? "Удалить MEMORIA?" : "Очистить этот браузер?");
+  const modal = form.closest("dialog");
   hint(
-    root,
-    (vault.account ? "Хранилище аккаунта" : "Гостевой дневник · доступен только в этом браузере") +
-      " · " +
-      vault.size +
-      " КиБ из 10 МиБ"
+    form,
+    both
+      ? "Будут удалены записи, вложения, цели и настройки этого дневника на сервере и в этом браузере. На сервере останется только служебная отметка с номером версии и владельцем."
+      : vault.account
+        ? "Удалится только местная копия этого дневника. Изменения, которые ещё не отправлены, будут потеряны. Серверная версия останется без изменений."
+        : "Это единственная копия гостевого дневника в этом браузере. Будут удалены записи, вложения, цели и настройки."
   );
+  hint(
+    form,
+    "Аккаунт, личный архив, другие устройства и скачанные файлы сохранятся. Действие нельзя отменить."
+  );
+  const downloadCopy = button(form, "Скачать зашифрованную копию", backup);
+  const word = input(form, "Введите УДАЛИТЬ для подтверждения", "text", "", {
+    required: true,
+    autocomplete: "off",
+  });
+  const controls = el(form, "div", "actions");
+  const cancel = button(controls, "Отмена", close);
+  const action = submit(controls, both ? "Удалить здесь и на сервере" : "Удалить с устройства");
+  action.className = "danger";
+  action.disabled = true;
+  word.oninput = () => {
+    action.disabled = word.value !== "УДАЛИТЬ";
+  };
+  const failure = el(form, "p", "hint");
+  failure.setAttribute("role", "alert");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (action.disabled || word.value !== "УДАЛИТЬ") return;
+    const exit = modal.querySelector(".cross");
+    const controls = [action, cancel, word, exit, downloadCopy];
+    const onCancel = modal.oncancel;
+    controls.forEach((x) => (x.disabled = true));
+    modal.oncancel = (e) => e.preventDefault();
+    try {
+      await vault.erase(scope, word.value);
+      if (form.isConnected) erased(vault.identity, both);
+    } catch (err) {
+      if (!form.isConnected) return;
+      controls.forEach((x) => (x.disabled = false));
+      modal.oncancel = onCancel;
+      word.value = "";
+      action.disabled = true;
+      failure.textContent = err.message;
+    }
+  };
+  word.focus();
+}
+export function settings(root, db, vault, save, lock, section, erased) {
+  el(root, "h2", "", "Настройки");
+  hint(root, vault.account ? "Хранилище аккаунта" : "Гостевой дневник · доступен только в этом браузере");
   const data = el(root, "div", "chips");
   const backup = async () => {
     try {
@@ -135,7 +183,7 @@ export function settings(root, db, vault, save, lock, section) {
     }
   };
   button(data, "Скачать копию", backup, "primary");
-  button(data, "Восстановить / Daylio", () => transfer(db, vault, save));
+  if (!vault.detached) button(data, "Восстановить / Daylio", () => transfer(db, vault, save));
   hint(
     root,
     "Копия включает вложения и настройки. Для восстановления нужна фраза дневника. При очистке браузера гостевые записи пропадут."
@@ -146,7 +194,12 @@ export function settings(root, db, vault, save, lock, section) {
       root,
       "Дневник закроется. При открытии он загрузит последнюю версию. Изменения с устройства отправляются при сохранении и возвращении сети."
     );
-    if (vault.conflict) {
+    if (vault.detached) {
+      hint(
+        root,
+        "Серверная версия удалена или заменена. Скачайте местную копию, затем удалите её из этого браузера. Она не будет отправлена."
+      );
+    } else if (vault.conflict) {
       const conflict = el(root, "div", "alert");
       el(conflict, "h3", "", "Версии разошлись");
       hint(
@@ -184,6 +237,33 @@ export function settings(root, db, vault, save, lock, section) {
     )
       printDiary(db);
   });
+  if (!vault.detached) storagePanel(root, db, save, backup);
+  function eraseControls() {
+    const box = el(root, "section", "erase-box");
+    el(box, "h3", "", "Удаление MEMORIA");
+    hint(box, "Скачайте копию, если хотите сохранить записи. Содержимое других разделов останется на месте.");
+    const options = el(box, "div", "chips");
+    button(
+      options,
+      vault.account ? "Очистить этот браузер" : "Удалить гостевой дневник",
+      () => confirmErase(vault, "device", backup, erased),
+      "danger erase-device"
+    );
+    if (vault.account && !vault.detached) {
+      if (vault.conflict) hint(box, "Перед удалением на сервере разрешите конфликт версий.");
+      else
+        button(
+          options,
+          "Удалить здесь и на сервере",
+          () => confirmErase(vault, "both", backup, erased),
+          "danger erase-both"
+        );
+    }
+  }
+  if (vault.detached) {
+    eraseControls();
+    return;
+  }
   const theme = input(root, "Тема", "select");
   for (const [id, title] of Object.entries({ paper: "Бумага", ink: "Графит", system: "Как на устройстве" }))
     theme.add(new Option(title, id));
@@ -236,4 +316,5 @@ export function settings(root, db, vault, save, lock, section) {
         notify("Доступны напоминания внутри дневника.");
       }
     });
+  eraseControls();
 }

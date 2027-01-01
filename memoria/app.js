@@ -97,6 +97,34 @@ function login(error) {
   button(content, "К выбору дневника", () => boot());
   email.focus();
 }
+// Invalidate other open tabs of this diary without broadcasting any diary content.
+const changes = window.BroadcastChannel ? new window.BroadcastChannel("memoria-erased") : null;
+function erased(who, both = false, otherTab = false) {
+  if (session?.identity !== who) return;
+  const guest = !session.account;
+  clear();
+  state.textContent = "Закрыто";
+  el(
+    content,
+    "h2",
+    "",
+    otherTab ? "Копия удалена в другой вкладке" : both ? "Дневник удалён" : "Местная копия удалена"
+  );
+  hint(
+    content,
+    guest
+      ? "Гостевой дневник удалён из этого браузера."
+      : both
+        ? "Записи удалены из этого браузера и с сервера. Проверьте другие устройства и скачанные копии."
+        : "Серверная версия не менялась. При следующем входе она снова станет доступна, если есть на сервере."
+  );
+  button(content, "К началу MEMORIA", () => boot(guest));
+  if (!otherTab) changes?.postMessage({ who, both });
+}
+if (changes)
+  changes.onmessage = (e) => {
+    if (e.data?.who) erased(e.data.who, e.data.both, true);
+  };
 async function boot(guest = false) {
   clear();
   const seq = generation;
@@ -121,6 +149,11 @@ async function boot(guest = false) {
     const card = el(content, "section", "gate");
     el(card, "div", "folio", vault.exists ? "Личный доступ" : "Дневник настроения");
     el(card, "h2", "", vault.exists ? "Открыть дневник" : "Начать дневник");
+    if (vault.detached)
+      hint(
+        card,
+        "На сервере дневник удалён или заменён. Откройте старую местную копию, чтобы скачать или удалить её. Отправка остановлена."
+      );
     if (!account) {
       if (lastToken) button(card, "К дневнику аккаунта", () => boot());
       else {
@@ -179,7 +212,7 @@ async function boot(guest = false) {
           glyph.append(path);
           b.prepend(glyph);
         }
-        go("journal");
+        go(vault.detached ? "settings" : "journal");
         sync();
       } catch (err) {
         if (seq === generation) notify(err.message);
@@ -230,7 +263,7 @@ function render() {
   const current = db;
   const persist = (next) => save(current, next);
   if (page === "journal") journal(content, db, persist, filter);
-  else if (page === "settings") settings(content, db, session, persist, relock, section);
+  else if (page === "settings") settings(content, db, session, persist, relock, section, erased);
   else insights(content, page, db, { save: persist, openDay, notify });
 }
 async function save(current, next) {

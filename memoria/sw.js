@@ -1,5 +1,5 @@
 // Install one complete shell at a time. Never intercept API calls or other wings.
-const name = "archive-memoria-v1";
+const name = "archive-memoria-v2";
 const shell = [
   "./",
   "index.html",
@@ -13,6 +13,8 @@ const shell = [
   "journal.js",
   "daylio.js",
   "settings.js",
+  "space.js",
+  "space.css",
   "vault.js",
   "app.webmanifest",
   "icon-192.png",

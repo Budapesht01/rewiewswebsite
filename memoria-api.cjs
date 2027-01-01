@@ -31,6 +31,7 @@ module.exports = function installMemoria(app, { express, mongoose, auth, User, p
         salt: String,
         iv: String,
         ciphertext: String,
+        deleted: Boolean,
       },
       { versionKey: false }
     )
@@ -60,7 +61,35 @@ module.exports = function installMemoria(app, { express, mongoose, auth, User, p
     try {
       const owner = res.locals.owner;
       const snapshot = await Vault.findById(owner).select("-_id").lean();
+      if (snapshot?.deleted) return res.json({ owner, snapshot: null, deletedRevision: snapshot.revision });
       res.json({ owner, snapshot });
+    } catch (error) {
+      next(error);
+    }
+  });
+  // Keep a monotonic fence, never a deleted payload. A previous device must
+  // not re-create an erased diary by replaying an old revision or first PUT.
+  app.delete(route, express.json({ limit: "1kb", inflate: false }), async (req, res, next) => {
+    const b = req.body;
+    if (
+      !b ||
+      Object.keys(b).sort().join() !== "confirm,iv,revision" ||
+      Object.keys(req.query).length ||
+      b.confirm !== "DELETE MEMORIA" ||
+      !Number.isSafeInteger(b.revision) ||
+      b.revision < 1 ||
+      b.revision >= Number.MAX_SAFE_INTEGER ||
+      typeof b.iv !== "string" ||
+      !/^[a-zA-Z0-9+/]{16}$/.test(b.iv)
+    )
+      return res.sendStatus(400);
+    try {
+      const result = await Vault.updateOne(
+        { _id: res.locals.owner, revision: b.revision, iv: b.iv, deleted: { $ne: true } },
+        { $inc: { revision: 1 }, $set: { deleted: true }, $unset: { salt: 1, iv: 1, ciphertext: 1 } }
+      );
+      if (!result.matchedCount) return res.sendStatus(409);
+      res.json({ deletedRevision: b.revision + 1 });
     } catch (error) {
       next(error);
     }
@@ -91,7 +120,12 @@ module.exports = function installMemoria(app, { express, mongoose, auth, User, p
     try {
       if (b.revision === 0) await Vault.create({ _id, ...update });
       else {
-        const updated = await Vault.updateOne({ _id, revision: b.revision }, { $set: update });
+        const restarting = req.get("X-Memoria-Start") === "new";
+        const match = restarting ? { deleted: true } : { deleted: { $ne: true }, salt: b.salt };
+        const updated = await Vault.updateOne(
+          { _id, revision: b.revision, ...match },
+          { $set: update, $unset: { deleted: 1 } }
+        );
         if (!updated.matchedCount) return res.sendStatus(409);
       }
       res.json({ revision });

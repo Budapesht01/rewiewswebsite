@@ -86,7 +86,7 @@ function sound(blob) {
   });
 }
 
-export function mediaEditor(root, initial = [], notify) {
+export function mediaEditor(root, initial = [], notify, onChange) {
   const values = [...initial];
   const preview = element(root, "div");
   const controls = element(root, "div", "media-controls");
@@ -121,6 +121,7 @@ export function mediaEditor(root, initial = [], notify) {
         : values.length + " / 4 · Фото или звук" + (supported ? "" : " · Микрофон недоступен");
   }
   function render() {
+    onChange?.(values);
     preview.replaceChildren();
     showMedia(preview, values, (i) => {
       values.splice(i, 1);

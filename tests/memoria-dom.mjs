@@ -1,6 +1,6 @@
 // Nonvisual DOM integration tests. No production service, personal entries or real browser profile.
 import { JSDOM } from "jsdom";
-import { indexedDB } from "fake-indexeddb";
+import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import assert from "node:assert/strict";
@@ -18,6 +18,7 @@ Object.assign(globalThis, {
   localStorage: w.localStorage,
   matchMedia: () => ({ addEventListener() {} }),
   indexedDB,
+  IDBKeyRange,
   confirm: () => true,
 });
 Object.assign(w, { scrollTo() {}, indexedDB });
@@ -123,6 +124,31 @@ test("Guest journal • create twice, edit, search, views, delete, lock, reopen"
   click("#lock");
   await until(() => one(".unlock"));
 });
+test("Guest clear • backup offered, cancel, typed confirmation, no calls or unrelated changes", async () => {
+  localStorage.setItem("ta.personal.v1", "synthetic-month");
+  one(".unlock input").value = phrase;
+  click(".unlock button");
+  await until(() => one(".entry"));
+  click("[data-page=settings]");
+  click(".erase-device");
+  assert(one("dialog").textContent.includes("Скачать зашифрованную копию"));
+  assert.equal(one("dialog button[type=submit]").disabled, true);
+  click(".cross");
+  assert(!one("dialog").open);
+  click(".erase-device");
+  const field = one("dialog input");
+  field.value = "НЕТ";
+  field.oninput();
+  assert(one("dialog button[type=submit]").disabled);
+  field.value = "УДАЛИТЬ";
+  field.oninput();
+  click("dialog button[type=submit]");
+  await until(() => !one("dialog").open);
+  assert(!document.body.textContent.includes(note));
+  assert.equal((await connect(false, () => {})).exists, false);
+  assert.equal(localStorage.getItem("ta.personal.v1"), "synthetic-month");
+  assert.equal(calls, 0);
+});
 test("Encrypted account, backup, reload offline, reconnect, second tab, conflict and account switch", async () => {
   const A = "a".repeat(24),
     B = "b".repeat(24);
@@ -185,6 +211,34 @@ test("Encrypted account, backup, reload offline, reconnect, second tab, conflict
   assert.equal(server[B].revision, 1);
   assert.notEqual(server[A].ciphertext, server[B].ciphertext);
 });
+test("No local loss on unconfirmed delete, stale tab and unsent changes • selective purge", async () => {
+  const A = "a".repeat(24),
+    B = "b".repeat(24);
+  localStorage.rated_token = A;
+  const a = await connect(true, () => {});
+  const data = await a.unlock(phrase);
+  const stale = await connect(true, () => {});
+  await stale.unlock(phrase);
+  offline = true;
+  await assert.rejects(a.erase("both", "УДАЛИТЬ"), /Нет подтверждения/);
+  assert.deepEqual(await (await connect(true, () => {})).unlock(phrase), data);
+  await a.save(data);
+  await assert.rejects(stale.erase("device", "УДАЛИТЬ"), /другой вкладке/);
+  await assert.rejects(a.erase("both", "УДАЛИТЬ"), /Сначала сверьте/);
+  const guest = await connect(false, () => {});
+  await guest.unlock(phrase);
+  await guest.save(initial());
+  await a.erase("device", "УДАЛИТЬ");
+  await assert.rejects(
+    connect(true, () => {}),
+    /первого входа/
+  );
+  assert.equal(localStorage.rated_token, A);
+  assert((await connect(false, () => {})).exists);
+  localStorage.rated_token = B;
+  assert((await connect(true, () => {})).exists);
+  offline = false;
+});
 test("Service worker only caches static shell URLs and all files exist", async () => {
   const code = readFileSync("memoria/sw.js", "utf-8");
   const { runInNewContext } = await import("node:vm");
@@ -199,7 +253,7 @@ test("Service worker only caches static shell URLs and all files exist", async (
   };
   const caches = {
     open: async () => ({ addAll: async (paths) => shell.push(...paths), match: async () => "cached" }),
-    keys: async () => ["archive-memoria-v1", "archive-memoria-previous", "other-wing"],
+    keys: async () => ["archive-memoria-v2", "archive-memoria-previous", "other-wing"],
     delete: async (k) => deleted.push(k),
   };
   runInNewContext(code, { URL, self, caches });

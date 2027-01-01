@@ -99,7 +99,7 @@ def run(browser, w):
     p.locator('.unlock button').click()
     expect(p.locator('.entry')).to_have_count(2)
     expect(p.locator('.entry').first).to_contain_text('Updated')
-    cached=p.evaluate("async()=> (await (await caches.open('archive-memoria-v1')).keys()).map(x=>x.url)")
+    cached=p.evaluate("async()=> (await (await caches.open('archive-memoria-v2')).keys()).map(x=>x.url)")
     assert cached and all(u.startswith(origin) for u in cached)
     p.evaluate(pathlib.Path("node_modules/axe-core/axe.min.js").read_text())
     violations=p.evaluate("async()=>(await axe.run({runOnly: ['color-contrast','label','button-name','link-name']})).violations.map(v=>[v.id,v.nodes.map(n=>n.target)])")

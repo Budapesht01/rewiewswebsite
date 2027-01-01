@@ -1,3 +1,4 @@
+import { usage, describeBytes } from "./space.js";
 import { el, button, input, submit, hint, dialog, close, notify, face } from "./ui.js";
 import { today, clock, labels } from "./model.js";
 import { mediaEditor, showMedia } from "./media.js";
@@ -73,7 +74,18 @@ export function editor(db, save, old, day, level) {
     };
   }
   el(form, "h3", "", "Вложения");
-  media = mediaEditor(el(form, "div"), old?.media, notify);
+  const { bytes, limit } = usage(db);
+  const free = hint(form, "");
+  const oldSize = JSON.stringify(old?.media || []).length;
+  media = mediaEditor(el(form, "div"), old?.media, notify, (values) => {
+    const left = limit - bytes + oldSize - JSON.stringify(values).length;
+    free.textContent =
+      left <= 0
+        ? "Места не хватает. Уберите вложение или освободите место в настройках."
+        : "До учёта правок текста свободно около " +
+          describeBytes(left) +
+          (left < limit * 0.2 ? ". В настройках можно удалить тяжёлые вложения." : "");
+  });
   const bar = el(form, "div", "actions");
   if (old)
     button(

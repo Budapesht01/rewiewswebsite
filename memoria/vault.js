@@ -71,16 +71,46 @@ async function record(id, value, expected) {
       fail(Error("Изменения не записаны. Проверьте место и другие вкладки, затем откройте дневник заново."));
   });
 }
+// One transaction removes only this diary and its offline login mappings.
+async function purge(owner, stamp, active) {
+  const store = await local();
+  active();
+  return new Promise((resolve, reject) => {
+    const tx = store.transaction("vaults", "readwrite");
+    const table = tx.objectStore("vaults");
+    const current = table.get(owner);
+    current.onsuccess = () => {
+      if (!stamp || current.result?.stamp !== stamp) return tx.abort();
+      table.delete(owner);
+      if (owner !== "guest") {
+        const refs = table.openCursor(IDBKeyRange.bound("session:", "session;"));
+        refs.onsuccess = () => {
+          const c = refs.result;
+          if (!c) return;
+          if (c.value.owner === owner) c.delete();
+          c.continue();
+        };
+      }
+    };
+    tx.oncomplete = () => resolve();
+    tx.onabort = () =>
+      reject(Error("Копия на устройстве изменилась или недоступна. Откройте дневник заново."));
+  });
+}
 export const token = () => localStorage.getItem("rated_token") || "";
-async function request(t, body) {
+async function request(t, body, method = body ? "PUT" : "GET", restart = false) {
   if (t !== token()) throw Error("Сменился аккаунт.");
   const response = await fetch("/api/memoria", {
-    method: body ? "PUT" : "GET",
+    method,
     cache: "no-store",
     redirect: "error",
     credentials: "omit",
     signal: AbortSignal.timeout?.(15000),
-    headers: { Authorization: "Bearer " + t, ...(body ? { "Content-Type": "application/json" } : {}) },
+    headers: {
+      ...(restart ? { "X-Memoria-Start": "new" } : {}),
+      Authorization: "Bearer " + t,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
     body: body && JSON.stringify(body),
   });
   if (!response.ok) throw Object.assign(Error("Сервер недоступен."), { status: response.status });
@@ -90,6 +120,8 @@ export async function connect(account, onState) {
   const t = token();
   let owner = "guest",
     remote,
+    deletedRevision = 0,
+    detached = false,
     online = false;
   if (account) {
     if (!t) throw Error("Войдите в THE ARCHIVE.");
@@ -99,6 +131,9 @@ export async function connect(account, onState) {
       if (!/^[a-f0-9]{24}$/i.test(reply.owner)) throw Error();
       owner = reply.owner;
       remote = reply.snapshot;
+      deletedRevision = reply.deletedRevision || 0;
+      if (!Number.isSafeInteger(deletedRevision) || deletedRevision < 0 || (remote && deletedRevision))
+        throw Error();
       online = true;
       await record(ref, { owner }, false);
     } catch (error) {
@@ -120,7 +155,15 @@ export async function connect(account, onState) {
     row = await record(owner, { ...recordData, stamp: crypto.randomUUID() }, row?.stamp);
   };
   if (online) {
-    if (row?.dirty) {
+    if (
+      row &&
+      ((deletedRevision && !(row.restart && row.snapshot.revision === deletedRevision)) ||
+        (remote && remote.salt !== row.snapshot.salt))
+    ) {
+      // Other devices can retain independent or unsent edits. Offer backup
+      // and local discard only. Never upload these into a different diary.
+      detached = conflict = true;
+    } else if (row?.dirty) {
       if (
         remote &&
         remote.ciphertext === row.snapshot.ciphertext &&
@@ -128,7 +171,7 @@ export async function connect(account, onState) {
         remote.salt === row.snapshot.salt
       )
         await update({ snapshot: remote, dirty: false });
-      else conflict = row.snapshot.revision !== (remote?.revision || 0);
+      else conflict = row.snapshot.revision !== (remote?.revision || deletedRevision);
     } else if (remote && (!row || remote.revision > row.snapshot.revision)) incoming = remote;
     else if (
       row &&
@@ -169,7 +212,7 @@ export async function connect(account, onState) {
       return;
     }
     try {
-      const { revision } = await request(t, row.snapshot);
+      const { revision } = await request(t, row.snapshot, "PUT", row.restart);
       active();
       await update({ snapshot: { ...row.snapshot, revision }, dirty: false });
       online = true;
@@ -189,8 +232,14 @@ export async function connect(account, onState) {
     get conflict() {
       return conflict;
     },
-    get size() {
-      return Math.ceil(((row?.snapshot.ciphertext.length || 0) * 0.75) / 1024);
+    get detached() {
+      return detached;
+    },
+    get dirty() {
+      return !!row?.dirty;
+    },
+    get identity() {
+      return salt;
     },
     async unlock(phrase) {
       const k = await derive(phrase, salt);
@@ -212,8 +261,13 @@ export async function connect(account, onState) {
     save(db) {
       return enqueue(async () => {
         if (!key) throw Error("Дневник закрыт.");
-        const snapshot = { ...(await seal(db, key, salt, owner)), revision: row?.snapshot.revision || 0 };
-        await update({ snapshot, dirty: account });
+        if (detached)
+          throw Error("Дневник на сервере удалён или заменён. Сохраните местную копию в настройках.");
+        const snapshot = {
+          ...(await seal(db, key, salt, owner)),
+          revision: row?.snapshot.revision ?? deletedRevision,
+        };
+        await update({ snapshot, dirty: account, restart: row ? !!row.restart : !!deletedRevision });
         active();
         status();
       });
@@ -225,11 +279,62 @@ export async function connect(account, onState) {
       active();
       return JSON.stringify({ format: "MEMORIA/1", ...(await seal(db, key, salt, "backup")) });
     },
+    erase(scope, confirmation) {
+      return enqueue(async () => {
+        if (!key || !row || confirmation !== "УДАЛИТЬ" || !["device", "both"].includes(scope))
+          throw Error("Подтвердите удаление MEMORIA.");
+        if ((await record(owner))?.stamp !== row.stamp)
+          throw Error("Копия изменилась в другой вкладке. Откройте дневник заново.");
+        active();
+        if (scope === "both") {
+          if (!account || conflict || row.dirty || !row.snapshot.revision)
+            throw Error("Сначала сверьте версии дневника с сервером. Удаление не выполнено.");
+          const { revision, iv } = row.snapshot;
+          try {
+            const reply = await request(t, { revision, iv, confirm: "DELETE MEMORIA" }, "DELETE");
+            if (reply.deletedRevision !== revision + 1) throw Error();
+          } catch (error) {
+            if (error.status === 409) {
+              conflict = true;
+              status();
+              throw Error("Другая версия на сервере. Ничего не удалено. Сверьте версии.");
+            }
+            if (error.status === 401) throw Error("Войдите заново. Ничего не удалено.");
+            throw Error(
+              "Нет подтверждения от сервера. Местная копия сохранена. Откройте дневник заново и проверьте статус."
+            );
+          }
+        }
+        try {
+          await purge(owner, row.stamp, active);
+        } catch (error) {
+          if (scope === "both") {
+            detached = conflict = true;
+            throw Error(
+              "Серверная копия удалена. На устройстве остались данные. Откройте дневник заново и очистите местную копию."
+            );
+          }
+          throw error;
+        }
+        closed = true;
+        key = null;
+        row = null;
+      });
+    },
     // Explicit conflict resolution requires the caller to confirm discarding one side.
     resolve(useLocal) {
       return enqueue(async () => {
         const fresh = await request(t);
         if (fresh.owner !== owner) throw Error("Сменился аккаунт.");
+        if (
+          !key ||
+          !row ||
+          !conflict ||
+          detached ||
+          !fresh.snapshot ||
+          fresh.snapshot.salt !== row.snapshot.salt
+        )
+          throw Error("Дневник удалён или заменён. Откройте его заново.");
         if (useLocal) {
           await update({
             snapshot: { ...row.snapshot, revision: fresh.snapshot?.revision || 0 },
@@ -237,6 +342,7 @@ export async function connect(account, onState) {
           });
           conflict = false;
           await push();
+          if (row.dirty) throw Error("Отправка не подтверждена.");
         } else {
           if (!fresh.snapshot) throw Error("На сервере нет копии.");
           await decrypt(fresh.snapshot, key, owner);
