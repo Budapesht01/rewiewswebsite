@@ -58,3 +58,67 @@
   .i-pane :is(.i-step,.i-form,.i-remove,.i-toolbar) { display:none }
   .i-pane :is(.i-day,.i-pixels-row) { display:grid; place-content:center }
 }
+
+/* Brass register. The day cells retain their full hit area under the engraving. */
+@media screen {
+ .i-pane { --rule:color-mix(in srgb,var(--brass) 26%,transparent) }
+ .i-pane h2 { font-size:clamp(32px,6vw,72px); line-height:1.04; letter-spacing:-.045em }
+ .i-pane h2::after {
+   content:""; display:block; height:9px; margin-top:16px;
+   background:linear-gradient(var(--brass) 1px,transparent 1px),
+     repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 9px);
+   mask-image:linear-gradient(90deg,#000,transparent)
+ }
+ .i-pane .i-period { font-weight:550; letter-spacing:-.025em }
+ .i-pane .i-step { color:var(--brass); border-radius:50%; font-size:19px; padding:0; aspect-ratio:1 }
+ .i-pane .i-weekday,.i-metric span,.i-goal>.i-hint:first-child,.i-pane .i-tab {
+   font:500 clamp(11px,1.2vw,13px)/1.4 var(--mono); text-transform:uppercase; letter-spacing:.035em
+ }
+ .i-grid,.i-pixels,.i-metrics,.i-dist,.i-awards,.i-goal {
+   background:var(--leaf); border:1px solid var(--line); box-shadow:var(--shade);
+   padding:clamp(9px,2vw,20px)
+ }
+ .i-grid { gap:1px; background:linear-gradient(135deg,var(--leaf),var(--panel)) }
+ .i-weekday { padding-block:.35rem .75rem; color:var(--brass) }
+ .i-pane .i-day {
+   background:var(--leaf); border-color:var(--line);
+   background-image:radial-gradient(circle at top right,transparent 7px,var(--rule) 7px 8px,transparent 8px)
+ }
+ .i-pane .i-day[aria-current] {
+   background:var(--ink); color:var(--paper); outline:1px solid var(--paper); outline-offset:-4px
+ }
+ .i-pane .i-day:focus-visible { outline:3px solid var(--accent); outline-offset:1px; z-index:1 }
+ .i-pane .i-day:hover { box-shadow:inset 0 0 0 1px var(--brass) }
+ .i-star { font-size:11px; top:1px; right:2px; line-height:1 }
+ .i-stripe { height:6px; bottom:2px; border:1px solid var(--leaf); border-radius:4px }
+ .i-pane .i-pixels-row { min-height:29px }
+ .i-pixel,.i-key { border-radius:1px; box-shadow:inset 0 1px 2px #15140929 }
+ .i-metrics { border-top:2px solid var(--brass); gap:0; text-align:center; padding-inline:0 }
+ .i-metric { padding-inline:4px }
+ .i-metric+.i-metric { border-left:1px solid var(--line) }
+ .i-chart {
+   position:relative; height:clamp(165px,24vw,260px); margin-left:22px;
+   border-inline:1px solid var(--line);
+   background:repeating-linear-gradient(to top,var(--rule) 0 1px,transparent 1px 20%),
+     repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 12px) bottom/100% 7px no-repeat,
+     linear-gradient(var(--leaf),transparent)
+ }
+ .i-chart::before {
+   content:"5\A 4\A 3\A 2\A 1"; white-space:pre; position:absolute; right:calc(100% + 8px); top:-10%;
+   font:11px/clamp(33px,4.8vw,52px) var(--mono); color:var(--muted)
+ }
+ .i-fill {
+   background:repeating-linear-gradient(130deg,#ffffff26 0 1px,transparent 1px 5px),var(--tone);
+   box-shadow:inset 0 3px var(--tone); border-radius:2px 2px 0 0
+ }
+ .i-group { border-left:3px solid var(--brass); background:var(--leaf) }
+ .i-group b,.i-activity b,.i-dist b { font-family:var(--mono) }
+ .i-goal {
+   margin:1rem 0; border-left:4px double var(--brass);
+   background:radial-gradient(circle at 100% 0,transparent 41px,var(--rule) 41px 42px,transparent 42px 49px,var(--rule) 49px 50px,transparent 50px),var(--leaf)
+ }
+ .i-goal>.i-hint:first-child,.i-awards span:nth-child(even) { color:var(--brass) }
+ .i-goal progress { accent-color:var(--brass); height:.8rem; margin-block:1rem }
+ .i-remove { margin-top:.5rem }
+ .i-pane :focus-visible { transition:none }
+}

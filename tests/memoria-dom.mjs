@@ -253,7 +253,7 @@ test("Service worker only caches static shell URLs and all files exist", async (
   };
   const caches = {
     open: async () => ({ addAll: async (paths) => shell.push(...paths), match: async () => "cached" }),
-    keys: async () => ["archive-memoria-v2", "archive-memoria-previous", "other-wing"],
+    keys: async () => ["archive-memoria-v3", "archive-memoria-previous", "other-wing"],
     delete: async (k) => deleted.push(k),
   };
   runInNewContext(code, { URL, self, caches });
