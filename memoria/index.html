@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#191a18" />
+    <title>MEMORIA · THE ARCHIVE</title>
+    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="insights.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">К содержанию</a>
+    <header>
+      <a href="/personal.html" class="brand">THE ARCHIVE</a
+      ><a href="/personal.html" class="back">← Личное крыло</a> <button id="lock" hidden>Закрыть</button>
+    </header>
+    <div id="shell">
+      <div class="mast">
+        <div class="folio">02 / 02 &nbsp; · &nbsp; PERSONAL WING</div>
+        <h1>MEMORIA</h1>
+        <div id="state" role="status"></div>
+        <nav id="nav" hidden aria-label="Дневник"></nav>
+      </div>
+      <main id="content" tabindex="-1">
+        <noscript>Для дневника нужен JavaScript.</noscript>
+      </main>
+    </div>
+    <dialog id="modal" aria-labelledby="modal-title"></dialog>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <section id="print"></section>
+  </body>
+</html>

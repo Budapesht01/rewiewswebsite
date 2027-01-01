@@ -1,0 +1,60 @@
+.i-pane { min-width:0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+.i-pane h2 { margin:0 0 1.3rem }
+.i-pane h3 { margin:1.75rem 0 .55rem }
+.i-pane .i-hint { color:var(--muted); font:400 .875rem/1.5 system-ui,sans-serif; margin:.5rem 0 }
+.i-m1 { --tone:var(--m1) }
+.i-m2 { --tone:var(--m2) }
+.i-m3 { --tone:var(--m3) }
+.i-m4 { --tone:var(--m4) }
+.i-m5 { --tone:var(--m5) }
+.i-toolbar,.i-pager,.i-tabs,.i-metrics,.i-form,.i-calendar { display:grid; gap:.6rem; align-items:center }
+.i-toolbar { grid-template-columns:minmax(0,1fr) auto; max-width:24rem }
+.i-pane :is(button,input,select) { min-width:0; max-width:100% }
+.i-pane .i-step,.i-pane .i-tab { padding-inline:2px; min-height:44px }
+.i-pane :is(.i-add,.i-tab[aria-pressed=true]) { color:var(--paper); background:var(--ink) }
+.i-pager { grid-template-columns:44px minmax(0,1fr) 44px; margin:1.25rem 0 }
+.i-pane .i-period { margin:0; text-align:center; font-size:clamp(16px,4vw,22px); line-height:1.25; text-transform:capitalize }
+.i-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px }
+.i-weekday { font:12px var(--mono); color:var(--muted); text-align:center; padding-bottom:.6rem }
+.i-pane .i-day { font:15px var(--mono); padding:0; border-radius:0; min-height:44px; position:relative }
+.i-day[aria-current] { outline:2px solid var(--ink); outline-offset:-4px }
+.i-star { position:absolute; top:0; right:1px; font-size:10px }
+.i-stripe { background:var(--tone); height:5px; position:absolute; inset:auto 12% 4px }
+.i-pane .i-pixels-row { display:grid; grid-template-columns:32px repeat(31,minmax(0,1fr)); align-items:center;
+  gap:1px; border:none; padding:0; width:100%; min-height:26px; border-radius:0; font:11px var(--mono); text-align:left }
+.i-pixels-row[aria-current],.i-pixels-row:hover { background:var(--panel); text-decoration:underline; color:var(--ink) }
+.i-pixel { height:19px; background:var(--tone,var(--line)) }
+.i-legend { display:flex; flex-wrap:wrap; gap:.5rem 1rem; margin-top:.8rem; font-size:.8rem }
+.i-key { display:inline-block; width:.8em; height:.8em; background:var(--tone); margin-right:.6em }
+.i-tabs,.i-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px }
+.i-metrics { padding:1rem 0; border-block:1px solid var(--line); align-items:start }
+.i-metric { display:grid; gap:4px; font-size:.8rem; color:var(--muted) }
+.i-metric b { color:var(--ink); font:400 clamp(22px,6vw,48px)/1.2 var(--mono); letter-spacing:-.06em }
+.i-chart { display:flex; gap:2px; justify-content:space-around; height:140px; margin:1.5rem 0 2rem;
+  background:repeating-linear-gradient(to top,var(--line) 0 1px, transparent 1px 20%) }
+.i-bar { flex:1 1 0; display:flex; align-items:end; max-width:46px; position:relative }
+.i-fill { background:var(--tone); width:100% }
+.i-bar span { position:absolute; top:100%; left:50%; transform:translateX(-50%); font:11px/2 var(--mono); color:var(--muted) }
+.i-dist,.i-group,.i-activity,.i-awards { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem;
+  border-top:1px solid var(--line); padding:.75rem 0 }
+.i-group { margin-top:1rem; padding-inline:.5rem; background:var(--panel) }
+.i-activity { margin-left:.9rem }
+.i-pane :is(.i-group,.i-activity) p { grid-column:1/-1; margin:0 }
+.i-goal { border-bottom:1px solid var(--line); padding:1rem 0 }
+.i-goal h3 { margin-top:0 }
+.i-goal progress { width:100%; display:block; accent-color:var(--ink); margin:.6rem 0 }
+.i-form { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end }
+.i-field { display:grid; gap:.3rem; min-width:0; font-size:.875rem }
+.i-field select { width:100%; font-size:16px; text-overflow:ellipsis }
+.i-field:first-child,.i-add { grid-column:1/-1 }
+.i-awards span:nth-child(even) { text-align:right; font-size:.875rem }
+@media(min-width:900px){
+  .i-calendar { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:2rem }
+  .i-pane .i-day { min-height:60px }
+  .i-year h3 { margin-top:1.25rem }
+}
+@media print {
+  .i-pane { print-color-adjust:exact }
+  .i-pane :is(.i-step,.i-form,.i-remove,.i-toolbar) { display:none }
+  .i-pane :is(.i-day,.i-pixels-row) { display:grid; place-content:center }
+}

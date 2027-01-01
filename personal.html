@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <meta name="referrer" content="no-referrer">
+  <title>Личное крыло · THE ARCHIVE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="museum-rooms.css">
+  <link rel="stylesheet" href="museum-threshold.css">
+  <link rel="stylesheet" href="museum-scale.css">
+  <script defer src="museum-threshold.js"></script>
+  <style>
+    header, main { padding-inline:var(--scale-gutter) }
+    header, .caption, .open { display:flex; align-items:center; justify-content:space-between; gap:8px; font:11px/1.45 var(--mono) }
+    header { min-height:60px; border-bottom:1px solid var(--scale-line); color:#cccac5 }
+    header a { display:grid; align-content:center; min-height:44px }
+    .brand { font:400 27px/.95 var(--display); letter-spacing:.115em; color:var(--scale-white) }
+    .brand small { color:#aaa; font:9px/1.5 var(--mono); letter-spacing:.21em }
+    .heading { padding-block:clamp(28px,5vh,80px) }
+    .heading h1 { font-size:clamp(36px,7vw,116px); margin-top:12px; text-transform:uppercase }
+    #rooms { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px; padding-bottom:40px }
+    .door { display:flex; flex-direction:column; background:#10110f; border:1px solid #2e2f2c; color:#ededeb }
+    .door:is(:hover,:focus-visible) { z-index:1; border-color:#aaa89f }
+    .caption { padding:10px 12px; border-bottom:1px solid #32332e; color:#c1bfb6; font-size:10px; letter-spacing:.08em }
+    .door svg { color:#dac6a0; filter:grayscale(1); display:block; width:100%; height:clamp(170px,29vh,380px);
+      background:radial-gradient(ellipse at 50% 68%,#24251f,transparent 65%),#121310 }
+    .door:last-child svg { color:#adc4bb }
+    .door:is(:hover,:focus-visible) svg { filter:none }
+    .copy { padding:clamp(16px,1.8vw,30px); display:flex; flex:1; flex-direction:column; border-top:1px solid #292a26 }
+    .copy h2 { font:400 clamp(29px,3vw,54px)/1 var(--display); text-transform:uppercase; letter-spacing:.015em }
+    .copy p { margin:10px 0 29px; color:#b1b1a9; font:15px/1.5 var(--sans); max-width:42ch }
+    .open { margin-top:auto; color:#e3e3da; padding-top:12px; border-top:1px solid #43443d }
+    .open span { font-size:20px; line-height:1 }
+    @media (max-width:700px) {
+      .brand { font-size:21px }
+      header { font-size:10px }
+      #rooms { grid-template-columns:minmax(0,1fr); gap:12px }
+      .door { display:grid; grid-template-columns:35% minmax(0,1fr) }
+      .caption { grid-column:1/-1 }
+      .door svg { height:100%; min-height:134px }
+      .copy { border-top:0; border-left:1px solid #292a26; padding:16px 13px }
+      .copy p { font-size:14px; margin:6px 0 12px }
+      .copy h2 { font-size:clamp(24px,7vw,32px) }
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      .door { transition:border-color .26s ease }
+      .door svg { transition:filter .35s ease }
+    }
+  </style>
+</head>
+<body class="museum scale-wing" data-museum-threshold="personal">
+  <a class="skip" href="#rooms">Перейти к залам</a>
+  <header>
+    <a class="brand" href="index.html">THE ARCHIVE<small>PERSONAL DIVISION</small></a>
+    <a href="index.html#wings">← Все крылья</a>
+  </header>
+  <main class="scale-frame">
+    <div class="heading">
+      <p class="scale-kicker" data-threshold-mark>02 / Personal Wing</p>
+      <h1 class="scale-section-title">Личное крыло</h1>
+    </div>
+    <nav id="rooms" aria-label="Залы личного крыла">
+      <a class="door" href="personal-wing.html" data-threshold-link>
+        <span class="caption"><span>02.01 / CHRONICLE</span><span>МЕСЯЦ</span></span>
+        <svg viewBox="0 0 250 210" aria-hidden="true" fill="none" stroke="currentColor">
+          <defs>
+            <pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse">
+              <path d="M17 0H0V17" opacity=".55"/>
+            </pattern>
+          </defs>
+          <g transform="translate(125 105) skewY(-9) translate(-125 -105)">
+            <g fill="#191a16">
+              <rect x="64" y="46" width="138" height="138" opacity=".45"/>
+              <rect x="56" y="38" width="138" height="138" opacity=".7"/>
+              <rect x="48" y="30" width="138" height="138"/>
+            </g>
+            <path d="M48 61h138M65 41h30m-30 6h16m72 0h16M70 23v13m47-13v13m47-13v13"/>
+            <g transform="translate(57 69)">
+              <rect width="119" height="85" fill="url(#grid)" stroke-opacity=".4"/>
+              <path fill="currentColor" d="M51 0h17v17H51zM17 34h17v17H17zM85 51h17v17H85z"/>
+              <circle cx="59.5" cy="76.5" r="6"/>
+            </g>
+          </g>
+        </svg>
+        <div class="copy">
+          <h2>Личный архив</h2>
+          <p>Собери свой месяц из встреч, мест, книг и заметок.</p>
+          <span class="open">Войти в зал <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+      <a class="door" href="/memoria/" data-threshold-link>
+        <span class="caption"><span>02.02 / MEMORIA</span><span>ДЕНЬ</span></span>
+        <svg viewBox="0 0 250 210" aria-hidden="true" fill="none" stroke="currentColor">
+          <defs>
+            <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+              <path d="M0 0v4" stroke-width="2"/>
+            </pattern>
+          </defs>
+          <g opacity=".38">
+            <circle cx="125" cy="105" r="81"/>
+            <circle cx="125" cy="105" r="69" stroke-dasharray="1 5"/>
+            <path d="M125 14v182M20 105h210M47 148h156M47 62h156" stroke-dasharray="3 4"/>
+          </g>
+          <path d="M39 121 82 78l43 27 43-59 43 41v60H39Z" fill="url(#hatch)" stroke="none" opacity=".33"/>
+          <path d="M39 121 82 78l43 27 43-59 43 41" stroke-width="2"/>
+          <g fill="#181915" stroke-width="2">
+            <circle cx="39" cy="121" r="7"/><circle cx="82" cy="78" r="7"/>
+            <circle cx="125" cy="105" r="7"/><circle cx="168" cy="46" r="9" fill="currentColor"/>
+            <circle cx="211" cy="87" r="7"/>
+          </g>
+        </svg>
+        <div class="copy">
+          <h2>MEMORIA</h2>
+          <p>Отметь настроение и дела дня. Проследи, как меняются привычки.</p>
+          <span class="open">Войти в зал <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+    </nav>
+  </main>
+</body>
+</html>

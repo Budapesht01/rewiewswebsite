@@ -32,13 +32,12 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.use(express.json({ limit: '100kb' }));
 
 // Only browser-facing files are mounted; the deployment directory also contains server code.
 const publicDir = require('fs').existsSync(path.join(__dirname, 'public'))
   ? path.join(__dirname, 'public')
   : __dirname;
-const pages = ['index', 'archive', 'cinema', 'game', 'cultural-wing', 'music',
+const pages = ['personal', 'index', 'archive', 'cinema', 'game', 'cultural-wing', 'music',
   'literature', 'bookshelf', 'vinyl-collection', 'personal-wing', 'collector-wing', 'research-wing', 'digital-ark'];
 const rootAssets = ['literature-catalog.js', 'literature-catalog.css', 'music-discovery.js', 'music-discovery.css', 'responsive.css', 'museum-rooms.css', 'museum-scale.css', 'cinema-language.css', 'museum-threshold.css', 'museum-threshold.js', 'literature-dossier.css', 'literature-ratings.js', 'museum-entry.js', 'museum-media-link.js', 'literature-titles.js', 'music-itunes-store-badge.png',
   'museum-seal-folio.svg', 'museum-seal-orbit.svg', 'museum-seal-index.svg',
@@ -353,6 +352,8 @@ function auth(req, res, next) {
   }
 }
 
+require('./memoria-api.cjs')(app,{express,mongoose,auth,User,publicDir});
+app.use(express.json({ limit: '100kb' }));
 installCatalog(app,discovery);
 installBookshelf(app, { mongoose, auth, User, Review, discovery });
 installBookEditions(app);
